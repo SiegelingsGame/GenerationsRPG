@@ -409,10 +409,30 @@ Game.travel = function (path) {
   step();
 };
 
+// The prophecy's marked place (the gold ◆): a herald to slay or a beacon to light.
+// Being close to it counts; nobody has to land on the exact spot.
+Game.questNear = function (maxD = 1.25) {
+  const q = G && G.world && G.world.doom.quest;
+  if (!q || q.x == null || !['herald', 'beacon'].includes(q.type)) return null;
+  const p = G.ppos || G.pos;
+  return Math.hypot(p.x - q.x, p.y - q.y) <= maxD ? q : null;
+};
+Game.questVerb = function (q) { return q.type === 'herald' ? 'Confront the Herald' : 'Rekindle the beacon'; };
+// walk the last few steps to the marker and act there
+Game.goQuest = function () {
+  const q = this.questNear(2.2);
+  if (!q || Battle.active) return;
+  UI.closeAll(); UI.closeDrawer();
+  Living.stop();
+  G.ppos = { x: q.x, y: q.y };
+  G.pos = { x: q.x, y: q.y };
+  this.arrive();
+};
 Game.arrive = function () {
   const t = tileAt(G.pos.x, G.pos.y);
-  const q = G.world.doom.quest;
-  if (q && q.x === t.x && q.y === t.y) {
+  const near = this.questNear(0.75);
+  const q = near || G.world.doom.quest;
+  if (q && ((q.x === t.x && q.y === t.y) || q === near)) {
     if (q.type === 'herald') return this.heraldBattle();
     if (q.type === 'beacon') {
       if (R.chance(0.5)) {

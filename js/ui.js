@@ -915,6 +915,15 @@ UI.hereTile = function () {
 UI.locationActs = function () {
   const t = this.hereTile();
   const body = [];
+  const qn = !Living.moving && Game.questNear(2.2);
+  if (qn) {
+    const lvl = Math.max(3, Math.ceil(partyLevel()) + 1);
+    body.push(h('div', { class: 'quest-here' },
+      h('div', { class: 'quest-here-tag' }, '◆ The prophecy'),
+      h('b', {}, qn.title), h('p', {}, qn.desc),
+      qn.type === 'herald' ? h('p', { class: 'small dim' }, `The Herald and its servants, around level ${lvl}. Your party: ${partyLevel().toFixed(1)}.`) : null,
+      act(`${qn.type === 'herald' ? '⚔' : '✦'} ${Game.questVerb(qn)}`, () => Game.goQuest(), { cls: 'quest-go', sub: qn.type === 'herald' ? 'a hard battle · completing it raises a ward' : 'raises a ward against the dark' })));
+  }
   if (Living.moving) {
     body.push(
       h('h3', {}, 'On the road'),

@@ -57,6 +57,9 @@ Living.go = function (tile, agent) { return this.goPoint({ x: tile.x, y: tile.y 
 // pull a click onto the nearest town, estate, ruin, shrine, or other landmark
 Living.snapTarget = function (pt) {
   const map = G.world.map;
+  // the prophecy's gold marker is a destination in its own right
+  const q = G.world.doom && G.world.doom.quest;
+  if (q && q.x != null && ['herald', 'beacon'].includes(q.type) && Math.hypot(pt.x - q.x, pt.y - q.y) <= 0.8) return { x: q.x, y: q.y, quest: q };
   let best = null, bd = Infinity;
   for (const t of map.tiles) {
     if (!t.feature || (t.feature === 'town' && G.world.towns[t.townIdx]?.fallen)) continue;
@@ -144,6 +147,8 @@ Living.estimateDays = function (path, from) {
 };
 // settle onto a nearby landmark when a march ends beside it
 Living.settleAt = function () {
+  // standing at the prophecy's marker: stay there, don't slide onto a nearby landmark
+  if (Game.questNear && Game.questNear(0.75)) return null;
   const near = LocationPrompt.nearby(2.1);
   if (near && Math.hypot(G.ppos.x - near.x, G.ppos.y - near.y) <= 1.2) {
     G.ppos = { x: near.x, y: near.y };

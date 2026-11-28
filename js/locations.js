@@ -86,8 +86,8 @@ const LocationPrompt = {
       'aria-controls': 'place-tag-actions',
       onclick: (e) => { e.stopPropagation(); this.toggle(); },
     }, this.iconEl, this.title, this.chevron);
-    this.enter = act('Enter', (e) => { e.stopPropagation(); this.choose(this.tile, 'enter'); });
-    this.pass = act('Pass through', (e) => { e.stopPropagation(); this.choose(this.tile, 'pass'); });
+    this.enter = act('Enter', (e) => { e.stopPropagation(); if (this.quest) return Game.goQuest(); this.choose(this.tile, 'enter'); });
+    this.pass = act('Pass through', (e) => { e.stopPropagation(); if (this.quest) return this.collapse(); this.choose(this.tile, 'pass'); });
     this.actions = h('div', { id: 'place-tag-actions', class: 'place-tag-actions', role: 'group', 'aria-label': 'Place actions' },
       this.enter, this.pass);
     this.el = h('section', {
@@ -129,7 +129,12 @@ const LocationPrompt = {
 
   render() {
     this.ensure();
-    const t = this.nearby();
+    let t = this.nearby();
+    // the prophecy's marker wins when it is the closest thing to act on
+    // the prophecy's marker outranks any landmark within reach
+    const q = Game.questNear(1.9);
+    this.quest = q || null;
+    if (this.quest) t = tileAt(q.x, q.y);
     const blocked = !t || Battle.active || TownView.open || ChurchView.open || Campfire.open || UI.modalStack.length > 0 || Game.busy || Living.moving;
     if (blocked) {
       if (this.lastKey) { this.collapse(); this.lastKey = null; }
@@ -139,7 +144,7 @@ const LocationPrompt = {
       return;
     }
 
-    const key = `${t.x},${t.y},${t.feature}`;
+    const key = `${t.x},${t.y},${t.feature},${this.quest ? 'q' : ''}`;
     if (key !== this.lastKey) {
       this.collapse();
       this.lastKey = key;
@@ -152,11 +157,11 @@ const LocationPrompt = {
     this.tile = t;
     this.el.hidden = false;
     this.el.classList.add('is-near');
-    this.el.dataset.feature = t.feature || '';
-    this.iconEl.textContent = this.icon(t);
-    this.title.textContent = this.name(t);
-    this.enter.textContent = t.feature === 'town' || t.feature === 'church' ? 'Enter' : 'Explore';
-    this.pass.textContent = 'Pass through';
+    this.el.dataset.feature = this.quest ? 'quest' : (t.feature || '');
+    this.iconEl.textContent = this.quest ? '◆' : this.icon(t);
+    this.title.textContent = this.quest ? this.quest.title : this.name(t);
+    this.enter.textContent = this.quest ? Game.questVerb(this.quest) : t.feature === 'town' || t.feature === 'church' ? 'Enter' : 'Explore';
+    this.pass.textContent = this.quest ? 'Not yet' : 'Pass through';
 
     // pin the chip exactly where the painted nametag sat
     const p = Render.iso(t.x, t.y, Render.flat ? 0 : t.h);

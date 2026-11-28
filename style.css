@@ -1337,3 +1337,12 @@ body.scene-open .toast { z-index: 34; }
   body.battle-intro #sheet { visibility: hidden; }
 }
 @media (max-width: 900px) { #sheet .blog div:not(:nth-last-child(-n+2)) { display: none; } #sheet .blog { overflow: hidden; } }
+
+/* the prophecy's marker, when the party is beside it */
+.quest-here { border: 1.5px solid #e0b84c; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; background: linear-gradient(180deg, #3a2f15, #221d14); box-shadow: 0 0 16px rgba(224, 184, 76, .25); }
+.quest-here-tag { color: #ffd86b; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.quest-here > b { display: block; font-size: 18px; margin: 2px 0; }
+.quest-here p { margin: 4px 0 8px; }
+button.act.quest-go { border-color: #e0b84c; background: linear-gradient(180deg, #f1cf6e, #c99a32); color: #1f170b; font-weight: bold; }
+button.act.quest-go small { color: #4a3812; }
+.place-tag[data-feature="quest"] .place-tag-head { border-color: #e0b84c; color: #ffd86b; }
