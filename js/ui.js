@@ -401,7 +401,7 @@ UI.openHere = function () {
 UI.modal = function (content, opts = {}) {
   const sheet = opts.sheet && this.isMobile();
   const body = h('div', { class: 'modal-body' }, content);
-  const wrap = h('div', { class: 'modal-wrap' + (sheet ? ' sheet-wrap' : '') },
+  const wrap = h('div', { class: 'modal-wrap' + (sheet ? ' sheet-wrap' : '') + (opts.cls ? ' ' + opts.cls : '') },
     h('div', { class: 'modal ' + (opts.wide ? 'wide' : '') },
       sheet ? h('div', { class: 'grip', 'aria-hidden': 'true' }) : null,
       opts.title ? h('h2', {}, opts.title) : null,
@@ -409,7 +409,7 @@ UI.modal = function (content, opts = {}) {
       body,
       sheet && !opts.locked ? h('button', { class: 'sheet-close', onclick: () => this.closeModal() }, 'Close') : null));
   // any screen that asks for money shows how much the House has
-  if (G && G.mcId && /\d\s?g\b|\bgold\b/.test(body.textContent)) wrap.firstChild.insertBefore(this.goldPill(), body);
+  if (G && G.mcId && !opts.noGold && /\d\s?g\b|\bgold\b/.test(body.textContent)) wrap.firstChild.insertBefore(this.goldPill(), body);
   if (sheet && !opts.locked) {
     wrap.addEventListener('click', (e) => { if (e.target === wrap) this.closeModal(); });
     this.swipeToClose(wrap.firstChild, () => { if (this.modalStack.length && this.modalStack[this.modalStack.length - 1].el === wrap) this.closeModal(); });

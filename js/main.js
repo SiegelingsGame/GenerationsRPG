@@ -145,45 +145,82 @@ Game.found = function (sel, random = false) {
 };
 
 // The final page reviews the actual founder and chosen partner before play begins.
+// The founding screen: one glance, no scrolling. Two character cards (colour = class), the House's
+// starting wealth as tiles, the goal, and big buttons.
+GD.CLASS_COLOR = { warrior: '#d0624f', berserker: '#c4432b', sorcerer: '#6f86ff', priest: '#e9d47e', bard: '#d982d6',
+  knight: '#9db6d6', ranger: '#62b86c', thief: '#8fa07a', noble: '#dcb04f', warlock: '#a565dd' };
+GD.RACE_ICON = { human: '🧑', elf: '🍃', dwarf: '⛏', orc: '🐗', halfling: '🌾' };
+GD.BIRTH_LOOK = { highborn: ['👑', '#e0b84c'], lowborn: ['🌾', '#9a8f7c'], bastard: ['⚡', '#c77b52'], orphan: ['🕯', '#8aa0b8'] };
 Game.creationSummary = function (random = false, draftName) {
   const mc = ch(G.mcId), partner = spouseOf(mc);
   let houseName = draftName ?? G.house.name;
-  const detail = (label, value) => h('div', {}, h('dt', {}, label), h('dd', {}, value));
-  UI.modal(h('div', { class: 'create house-summary' },
-    h('p', { class: 'dim small' }, random ? 'Random Lineage · Ready to play' : 'Step 8 of 8 · Review your House'),
-    random ? h('p', {}, 'Your lineage is ready. Random Lineage is the intended way to start: discover your family as you play. Keep this House name or make it your own.') : null,
-    random ? h('label', {}, 'House name ', h('input', { value: houseName, maxlength: 20, oninput: e => { houseName = e.target.value; } })) : null,
-    h('h2', {}, `House ${G.house.name}`),
-    Heraldry.canvas(G.house.heraldry),
-    act('Edit flag & sigil', () => UI.modal([Heraldry.editor(G.house.heraldry, flag => { G.house.heraldry=flag; G.house.color=Heraldry.color(flag.primary); }), act('Done', () => { UI.closeModal(); UI.closeModal(); this.creationSummary(random, houseName); })], { title: 'House heraldry', wide: true, locked: true })),
-    h('div', { class: 'row' }, portrait(mc, 100), partner ? portrait(partner, 100) : null),
-    h('dl', {},
-      detail('Founder', mc.name),
-      detail('Sex & preferences', `${GD.GENDERS[mc.gender].name} · ${GD.ORIENTATIONS[mc.orientation].name} · ${GD.PREFERENCES[mc.pref].name}`),
-      detail('Race', GD.RACES[mc.race].name), detail('Class', GD.CLASSES[mc.cls].name),
-      detail('Appearance', `${GD.HEIGHTS[mc.height].name} · ${GD.BUILDS[mc.build].name}`),
-      detail('Background', mc.orphaned ? 'Orphan' : GD.BIRTH[birthKey(mc)].name),
-      detail('Partner', partner ? `${partner.name} · ${GD.RACES[partner.race].name} · ${GD.CLASSES[partner.cls]?.name || 'Adventurer'}` : 'None'),
-      detail('Starting resources', `${Math.round(G.house.gold)} gold · ${Math.round(G.house.prestige)} prestige · ${G.house.potions} potions`),
-      detail('Estate', GD.ESTATE[G.house.tier].name),
-      detail('Heirloom', G.house.heirloom.name)),
-    h('p', {}, 'Travel, earn prestige and raise an heir. Your family will carry the House into the next generation.'),
-    h('div', { class: 'row creation-nav' },
-      act('Back to start options', () => { UI.closeAll(); this.title(); }),
-      act('Start the game', () => {
-        const name = houseName.trim().slice(0, 20);
-        if (!name) return UI.toast('Give your House a name.');
-        if (name !== G.house.name) {
-          // Rename only this founding family, never an unrelated NPC House.
-          for (const c of [mc, partner].filter(Boolean)) c.house = name;
-          const flag=G.house.heraldry;
-          delete G.heraldry[G.house.name];
-          G.house.name = name;
-          G.heraldry[name]=flag;
-        }
-        UI.closeAll(); this.enterWorld(true);
-      }, { cls: 'hl' }))),
-    { title: 'Your House', wide: true, locked: true });
+  const flagEditor = () => UI.modal([Heraldry.editor(G.house.heraldry, flag => { G.house.heraldry = flag; G.house.color = Heraldry.color(flag.primary); }),
+    act('Done', () => { UI.closeModal(); UI.closeModal(); this.creationSummary(random, houseName); })], { title: 'House heraldry', wide: true, locked: true });
+  const loves = (c) => {
+    if (c.orientation === 'ace') return '♡ Little desire';
+    const g = compatibleGenders(c);
+    return '♥ ' + (g.length > 1 ? 'Anyone' : g[0] === 'man' ? 'Men' : 'Women');
+  };
+  const card = (c, role) => {
+    const k = classFor(c), cl = GD.CLASSES[k], col = GD.CLASS_COLOR[k] || '#c9a24a';
+    const r = GD.RACES[c.race];
+    const bk = c.orphaned ? 'orphan' : birthKey(c), [bIcon, bCol] = GD.BIRTH_LOOK[bk] || ['•', '#999'];
+    const vals = STATS.map((s2) => Math.round(stat(c, s2))), top = Math.max(...vals), cap = Math.max(12, top);
+    return h('div', { class: 'fd-card', style: `--cc:${col}` },
+      h('div', { class: 'fd-role' }, role),
+      h('div', { class: 'fd-port' }, portrait(c, 72), h('span', { class: 'fd-gender', title: GD.GENDERS[c.gender].name }, GD.GENDERS[c.gender].sym)),
+      h('b', { class: 'fd-name' }, c.name),
+      h('div', { class: 'fd-class', title: cl.desc }, h('span', {}, cl.icon), cl.name),
+      h('div', { class: 'fd-chips' },
+        h('span', { class: 'fd-chip', title: r.desc }, `${GD.RACE_ICON[c.race] || '•'} ${r.name}`),
+        h('span', { class: 'fd-chip', style: `color:${bCol};border-color:${bCol}`, title: GD.BIRTH[bk].desc }, `${bIcon} ${GD.BIRTH[bk].name}`)),
+      h('div', { class: 'fd-life', title: `Comes of age at ${r.maturity}; lives about ${r.life[0]}–${r.life[1]} years` },
+        `⏳ ${ageStr(c)} of ~${Math.round((r.life[0] + r.life[1]) / 2)} yrs`),
+      h('div', { class: 'fd-stats' }, STATS.map((s2, i) => h('div', { class: 'fd-stat' + (vals[i] === top ? ' top' : '') },
+        h('small', {}, STAT_NAMES[s2]), h('i', {}, h('em', { style: `width:${Math.min(100, vals[i] / cap * 100)}%` })), h('b', {}, Math.round(vals[i]))))),
+      h('div', { class: 'fd-love', title: `${GD.ORIENTATIONS[c.orientation].name} · ${GD.PREFERENCES[c.pref].name}` },
+        loves(c), c.pref !== 'none' ? h('span', {}, ` · ${GD.PREFERENCES[c.pref].name.replace('Drawn to ', '')}`) : null),
+      h('div', { class: 'fd-body' }, `${GD.HEIGHTS[c.height].name} · ${GD.BUILDS[c.build].name}`));
+  };
+  const tile = (icon, value, label, cls = '') => h('div', { class: 'fd-tile ' + cls }, h('span', { class: 'fd-ti' }, icon), h('b', {}, value), h('small', {}, label));
+  const nameInput = h('input', { class: 'fd-nameinput', value: houseName, maxlength: 20, 'aria-label': 'House name', oninput: (e) => { houseName = e.target.value; } });
+  const start = () => {
+    const name = houseName.trim().slice(0, 20);
+    if (!name) { nameInput.focus(); return UI.toast('Give your House a name.'); }
+    if (name !== G.house.name) {
+      // Rename only this founding family, never an unrelated NPC House.
+      for (const c of [mc, partner].filter(Boolean)) c.house = name;
+      const flag = G.house.heraldry;
+      delete G.heraldry[G.house.name];
+      G.house.name = name;
+      G.heraldry[name] = flag;
+    }
+    UI.closeAll(); this.enterWorld(true);
+  };
+  UI.modal(h('div', { class: 'fd' },
+    h('div', { class: 'fd-head' },
+      h('button', { class: 'fd-flag', onclick: flagEditor, 'aria-label': 'Edit flag and sigil' }, Heraldry.canvas(G.house.heraldry, 96), h('span', { class: 'fd-edit' }, '✎')),
+      h('div', { class: 'fd-title' },
+        h('small', {}, random ? '🎲 Random lineage · ready' : 'Step 8 of 8 · your House'),
+        h('label', { class: 'fd-name-row' }, h('span', {}, 'House'), nameInput, h('span', { class: 'fd-pen', 'aria-hidden': 'true' }, '✎')),
+        h('small', { class: 'fd-sub' }, `${GD.ESTATE[G.house.tier].name} · ${seasonName()} ${year()} · ${era().name}`))),
+    h('div', { class: 'fd-couple' },
+      card(mc, 'Founder'),
+      partner ? h('div', { class: 'fd-bond', title: 'Married' }, '💍') : null,
+      partner ? card(partner, 'Partner') : h('div', { class: 'fd-card fd-empty' }, h('div', { class: 'fd-role' }, 'Partner'), h('p', {}, 'Unwed. Seek a match in town.'))),
+    h('div', { class: 'fd-tiles' },
+      tile('💰', Math.round(G.house.gold), 'gold', 'gold'),
+      tile('⭐', Math.round(G.house.prestige), 'fame'),
+      tile('🧪', G.house.potions, 'potions', 'potion'),
+      tile('🗡', `+${G.house.heirloom.power}`, G.house.heirloom.name, 'heirloom')),
+    h('div', { class: 'fd-goal' },
+      h('div', {}, h('span', {}, '👶'), h('b', {}, 'Raise an heir'), h('small', {}, ' before you fall')),
+      h('div', { class: 'doom' }, h('span', {}, '☠'), h('b', {}, `${Math.max(0, doomYearsLeft())} years`), h('small', {}, ` until ${GD.VILLAIN.name} wakes`))),
+    h('div', { class: 'fd-actions' },
+      h('button', { class: 'fd-btn ghost', onclick: () => { UI.closeAll(); this.title(); }, title: 'Back to start options' }, '◀', h('small', {}, 'Back')),
+      random ? h('button', { class: 'fd-btn ghost', onclick: () => { UI.closeAll(); this.beginRandomLineage(); }, title: 'Roll a different family' }, '🎲', h('small', {}, 'Reroll')) : null,
+      h('button', { class: 'fd-btn go', onclick: start }, '▶ Begin the line'))),
+    { title: null, wide: true, locked: true, noGold: true, cls: 'founding' });
 };
 
 // Find a spouse for someone of the House (the head, or one of their kin).
