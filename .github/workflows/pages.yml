@@ -19,11 +19,10 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Build and deploy are separate jobs: the deploy step only starts once the uploaded site is fully
+  # registered, which avoids the intermittent "No artifacts named github-pages were found" failure.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Assemble the site
@@ -32,12 +31,19 @@ jobs:
           cp -r index.html style.css js assets pixelforge icon.svg icon-180.png icon-192.png icon-512.png favicon.ico favicon-16.png favicon-32.png manifest.webmanifest _site/
           # PixelForge's Node-only build tools are not needed on the site
           rm -f _site/pixelforge/cli.js _site/pixelforge/test.js _site/pixelforge/sync.sh
-          touch _site/.nojekyll
           # stamp this build's version on every asset so installed apps cannot keep stale files
           sed -i "s/__VERSION__/${GITHUB_SHA::7}/g" _site/index.html _site/manifest.webmanifest
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
