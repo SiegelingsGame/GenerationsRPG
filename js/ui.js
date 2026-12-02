@@ -142,6 +142,7 @@ UI.sceneHouseBtn = function () {
   } }, h('span', { 'aria-hidden': 'true' }, '♛'), ' House');
 };
 UI.openDrawer = function () {
+  if(G && G.mode==='world' && !Battle.active && Living.moving)Living.pauseForEncounter();
   this.closeModalQuiet();
   document.body.classList.toggle('scene-open', this.inScene());
   if (this.mob.camera) this.mob.camera.open = false;

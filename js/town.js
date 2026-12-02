@@ -6,6 +6,7 @@ const TownView = { open: false };
 
 // ---------------------------------------------------------------- open / close
 TownView.start = function (tile) {
+  Living.pauseForEncounter();
   if (this.open) return;
   const town = G.world.towns[tile.townIdx];
   if (!town) return;

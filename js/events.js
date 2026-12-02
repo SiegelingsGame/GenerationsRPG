@@ -48,6 +48,12 @@ Events.vignette = function (kind, tile) {
       npc(380, '#7b6a52'); if (kind === 'child') npc(420, '#5a7a8a', { stage: 'child', gender: R.chance(0.5) ? 'man' : 'woman' }); else { npc(415, '#6b5a4a', { gender: 'woman', hs: 'long' }); npc(450, '#4a5a6a', { stage: 'child' }); }
     } else if (kind === 'wanderer' || kind === 'prospect') {
       npc(400, kind === 'prospect' ? '#6a4c93' : '#3f6b3a', { weapon: kind === 'prospect' ? undefined : 'staff', gender: R.chance(0.5) ? 'woman' : 'man', hs: 'long' });
+    } else if (['stranded','healer','pilgrims','waystone','herbs','courier','celebration','tracks'].includes(kind)) {
+      npc(400, {healer:'#d6ceaf',pilgrims:'#715a8a',courier:'#355f91',celebration:'#ba7842'}[kind] || '#5b7848', {weapon:kind==='tracks'?'bow':undefined});
+      if(kind==='stranded'){Render.drawBox(465,130,1,.7,14,'#735136','#b18a52',5);c.fillStyle='#302821';c.beginPath();c.arc(450,136,7,0,Math.PI*2);c.fill();}
+      if(kind==='waystone'){c.fillStyle='#929488';c.fillRect(450,76,25,62);c.fillStyle='#d7cba6';c.fillRect(454,90,17,3);c.fillRect(454,106,12,3);}
+      if(kind==='herbs')for(let i=0;i<6;i++){c.fillStyle=i%2?'#56813d':'#96b66d';c.fillRect(445+i*9,122-i%3*5,5,14);}
+      if(kind==='pilgrims'||kind==='celebration')npc(465,'#9a7562',{beard:true});
     } else if (kind === 'mine' || kind === 'cave') {
       c.fillStyle = '#5a5550'; c.beginPath(); c.moveTo(330, 140); c.lineTo(380, 60); c.lineTo(470, 52); c.lineTo(540, 140); c.closePath(); c.fill();
       c.fillStyle = '#0c0a0e'; c.beginPath(); c.ellipse(440, 125, 28, 32, 0, Math.PI, 0); c.fill(); c.fillRect(412, 125, 56, 15);
@@ -65,7 +71,7 @@ Events.vignette = function (kind, tile) {
 };
 
 // ---------------------------------------------------------------- rolling events on the road
-Events.roll = function (tile) {
+Events.weights = function (tile) {
   const E = G.world.era.type;
   const hard = E === 'war' || E === 'famine';
   const good = E === 'peace' || E === 'abundance' || E === 'golden';
@@ -74,9 +80,12 @@ Events.roll = function (tile) {
   const mc = ch(G.mcId);
   const w = {
     ambush: 3 * era().enc * (nearCamp ? 1.8 : 1),
-    trader: (good ? 2.4 : hard ? 0.8 : 1.6) * (['swamp', 'snow'].includes(t) ? 0.5 : 1),
+    trader: (good ? 0.28 : hard ? 0.12 : 0.2) * (['swamp', 'snow'].includes(t) ? 0.5 : 1),
     needy: hard ? 2.4 : 1.2,
-    child: 0.35,
+    stranded: 1.0, healer: 0.8, pilgrims: 0.8, waystone: 0.7,
+    herbs: ['forest','jungle','swamp','grass'].includes(t) ? 1.1 : 0.2,
+    courier: 0.75, celebration: good ? 0.9 : 0.2, tracks: ['forest','hills','snow'].includes(t) ? 1.0 : 0.5,
+    child: 0.55,
     wanderer: 0.7,
     mine: ['hills', 'mountain', 'desert'].includes(t) ? 1.4 : 0,
     cave: ['hills', 'mountain', 'forest', 'jungle', 'snow'].includes(t) ? 1.2 : 0.3,
@@ -84,16 +93,24 @@ Events.roll = function (tile) {
     // Remarriage prospect: only when the head is widowed (monogamy: no living spouse).
     prospect: (mc && isWidowed(mc)) ? (good ? 1.6 : 1.1) : 0,
   };
-  const kind = R.weighted(w);
-  return { kind, tile, camp: nearCamp };
+  const recent=G.world.roadHistory||[];
+  for(const kind of recent.slice(-2))if(w[kind])w[kind]*=kind==='trader'?0.1:0.25;
+  return w;
+};
+Events.roll = function(tile) {
+  const kind=R.weighted(this.weights(tile));
+  return {kind,tile,camp:campsList().find(cp=>Math.abs(cp.x-tile.x)+Math.abs(cp.y-tile.y)<=4)};
 };
 
 Events.show = function (ev) {
+  Living.pauseForEncounter();
+  G.world.roadHistory=[...(G.world.roadHistory||[]),ev.kind].slice(-4);
   const f = this['ev_' + ev.kind];
   if (f) f.call(this, ev);
 };
 
 Events.frame = function (kind, tile, title, text, options) {
+  Living.pauseForEncounter();
   UI.modal(h('div', { class: 'event' },
     this.vignette(kind, tile),
     h('p', {}, text),
@@ -528,6 +545,7 @@ Events.panel = function (t) {
 const Campfire = { open: false, el: null, cv: null, sparks: [], talked: new Set(), stories: false, sound: null };
 
 Campfire.start = function () {
+  Living.pauseForEncounter();
   const mc = ch(G.mcId);
   if (!mc) return;
   this.open = true; this.talked = new Set(); this.stories = false; this.sparks = []; this.say = null;

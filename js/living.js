@@ -107,8 +107,9 @@ Living.goPoint = function (pt, agent) {
   if (typeof Render !== 'undefined' && Render.updateTravelCtl) Render.updateTravelCtl();
   if (typeof UI !== 'undefined' && UI.renderPanel) UI.renderPanel();
 };
-Living.stop = function () {
-  this.suspended = null; this.pendingResume = null;
+Living.stop = function (preserveJourney = false) {
+  if(!preserveJourney){this.suspended = null; this.pendingResume = null;}
+  this._resumeIdleAt=0;
   const was = this.moving;
   this.moving = false; this.path = []; this.dest = null; this.targetId = null;
   if (typeof Render !== 'undefined' && Render.updateTravelCtl) Render.updateTravelCtl();
@@ -116,6 +117,7 @@ Living.stop = function () {
 };
 // Keep the travel intent, not stale path corners: combat advances the world.
 Living.captureJourney = function () {
+  if(this.suspended)return this.suspended;
   if(this.moving && this.dest)return {dest:{...this.dest},targetId:this.targetId,location:LocationPrompt.pending&&{...LocationPrompt.pending},world:G.world,leader:G.mcId};
   return this.pendingResume || this.suspended || null;
 };
@@ -126,10 +128,11 @@ Living.resumeJourney = function () {
   const journey=this.pendingResume;
   if(!journey)return;
   if(journey.world!==G.world || journey.leader!==G.mcId || !ch(G.mcId)?.alive || G.world.doom?.ended){this.pendingResume=null;return;}
-  if(Battle.active || UI.modalStack.length || TownView.open || ChurchView.open || Campfire.open || Game.busy || G.pendingSuccession || G.pendingDoom || G.pendingWorldEnd)return;
+  if(Battle.active || UI.modalStack.length || document.body.classList.contains('drawer-open') || TownView.open || ChurchView.open || Campfire.open || Game.busy || G.pendingSuccession || G.pendingDoom || G.pendingWorldEnd)return;
   const agent=journey.targetId&&G.world.parties.find(a=>a.id===journey.targetId&&!a.dead);
   if(journey.targetId&&!agent){this.pendingResume=null;return;}
   this.pendingResume=null;
+  if(!agent && Math.hypot(G.ppos.x-journey.dest.x,G.ppos.y-journey.dest.y)<0.35)return;
   // A fresh route respects changed terrain, bridges, and the party's post-battle position.
   this.goPoint(agent?{x:agent.x,y:agent.y}:journey.dest,agent||undefined);
   if(this.moving){
@@ -195,9 +198,13 @@ Living.settleAt = function () {
 Living.frame = function (ts) {
   const dt = Math.min(0.05, Math.max(0, (ts - (this.lastTs || ts)) / 1000));
   this.lastTs = ts;
-  if(G && this.pendingResume)this.resumeJourney();
-  // Non-combat road choices finish their own flow; do not retain an old itinerary forever.
-  if(this.suspended && !Battle.active && !UI.modalStack.length && !Game.busy)this.suspended=null;
+  if(G && this.suspended && !this.moving && !this.pendingResume){this.pendingResume=this.suspended;this.suspended=null;}
+  if(G && this.pendingResume){
+    const blocked=Battle.active||UI.modalStack.length||document.body.classList.contains('drawer-open')||TownView.open||ChurchView.open||Campfire.open||Game.busy;
+    if(blocked)this._resumeIdleAt=0;
+    else if(!this._resumeIdleAt)this._resumeIdleAt=ts;
+    else if(ts-this._resumeIdleAt>=120){this._resumeIdleAt=0;this.resumeJourney();}
+  }
   if (!this.moving || !G || G.mode !== 'world' || Battle.active || UI.modalStack.length || TownView.open || ChurchView.open || Campfire.open || Game.busy) return;
   if (!this.ensure() || !LS.ensure()) return;
   if (this.targetId) {
@@ -213,7 +220,7 @@ Living.frame = function (ts) {
   }
   const next = this.path[0];
   if (!next) {
-    this.stop();
+    this.stop(!!this.suspended);
     this.settleAt();
     UI.refresh();
     return Game.arrive();
@@ -365,7 +372,7 @@ Living.spawn = function () {
   const P = G.world.parties;
   const towns = liveTowns();
   // caravans between towns on the same land
-  const wantCaravans = Math.max(1, Math.floor(towns.length * 0.6));
+  const wantCaravans = Math.max(1, Math.floor(towns.length * 0.35));
   if (P.filter((a) => a.kind === 'caravan').length < wantCaravans && towns.length >= 2) {
     const from = R.pick(towns);
     const fl = tileAt(from.x, from.y).land;
@@ -400,6 +407,7 @@ Living.spawn = function () {
 
 // ---------------------------------------------------------------- meeting a party
 Living.encounter = function (a, mine) {
+  this.pauseForEncounter();
   const d = this.danger(a);
   const party = G.party.map(ch).filter(Boolean);
   const tile = tileAt(Math.round(a.x), Math.round(a.y));
@@ -434,7 +442,7 @@ Living.encounter = function (a, mine) {
     Game.rivalBattle(rv);
   } else if (a.kind === 'caravan') {
     Events.frame('trader', tile, `A Caravan to ${a.toName}`, `Merchants and their guards, ${a.n * 3} strong, bound for ${a.toName}. They eye your banner warily.`, [
-      act('Trade with them', () => { UI.closeAll(); a.cool = G.day + 5; Events.ev_trader({ kind: 'trader', tile }); }),
+      act('Trade with them', () => { UI.closeAll(); a.cool = G.day + 90; Events.ev_trader({ kind: 'trader', tile }); }),
       act('Rob the caravan', () => fight(`The ${a.toName} Caravan`, Array.from({ length: a.n }, () => ({ type: R.pick(['bandit', 'knight']), lvl: a.lvl })), (res) => {
         if (res.outcome === 'victory') {
           a.dead = true; G.world.parties = G.world.parties.filter((x) => !x.dead);
@@ -444,7 +452,7 @@ Living.encounter = function (a, mine) {
           chron(`${ch(G.mcId).name}'s party robbed a caravan bound for ${a.toName}, taking ${a.gold}g. Word spreads.`, 'bad', G.party.slice(), 'raid');
         }
       }), { cls: 'danger', sub: 'gold, but prestige and reputation suffer' }),
-      act('Wish them well', leave(5)),
+      act('Wish them well', leave(90)),
     ]);
   } else if (a.kind === 'refugees') {
     Events.frame('needy', tile, 'Refugees on the Road', `Families fleeing the ${GD.ERAS[G.world.era.type].short.toLowerCase()}, heading for ${a.toName}. They have little left.`, [

@@ -170,6 +170,7 @@ Church.orphans = function (t) {
 // ---------------------------------------------------------------- the church interior, first person
 const ChurchView = { open: false };
 ChurchView.start = function (tile) {
+  Living.pauseForEncounter();
   if (this.open || !tile || tile.feature !== 'church') return;
   this.open = true;
   this.tile = tile; this.god = GD.GODS[tile.god];

@@ -39,13 +39,15 @@ const LocationPrompt = {
 
   choose(t, mode) {
     if (this.nearby() !== t || Battle.active || UI.modalStack.length) return;
+    const journey=Living.captureJourney();
     Living.stop();
     const p = G.ppos || G.pos;
     if (Math.hypot(p.x - t.x, p.y - t.y) > 0.35) {
       Living.go(t);
-      if (Living.moving) this.pending = { x: t.x, y: t.y, mode };
+      if (Living.moving) { this.pending = { x: t.x, y: t.y, mode }; Living.suspended=journey; }
       return;
     }
+    Living.suspended=journey;
     G.ppos = { x: t.x, y: t.y };
     G.pos = { x: t.x, y: t.y };
     this.open(t, mode);
@@ -59,7 +61,7 @@ const LocationPrompt = {
   },
 
   open(t, mode) {
-    Living.stop(); UI.closeDrawer();
+    Living.pauseForEncounter(); UI.closeDrawer();
     if (mode === 'enter' && t.feature === 'town') return TownView.start(t);
     if (mode === 'enter' && t.feature === 'church') return ChurchView.start(t);
     const rows = t.feature === 'town' ? UI.townPanel(t).filter((e, i) => i !== 2) :
