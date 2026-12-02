@@ -26,7 +26,7 @@ test('road events vary and interrupted interactions keep the original marker',as
   const choices=await p.evaluate(()=>{
     const kinds=['stranded','healer','pilgrims','waystone','herbs','courier','celebration'];
     const oldChance=R.chance;R.chance=()=>true;G.house.gold=10000;G.house.potions=10;
-    for(const kind of kinds){Events.show({kind,tile:tileAt(G.pos.x,G.pos.y)});const buttons=document.querySelectorAll('.event .ev-opts button');buttons[0].click();UI.closeAll();}
+    for(const kind of kinds){Events.show({kind,tile:tileAt(G.pos.x,G.pos.y)});const buttons=document.querySelectorAll('.event .ev-opts button');buttons[['pilgrims','courier'].includes(kind)?1:0].click();UI.closeAll();}
     R.chance=oldChance;return {potions:G.house.potions,positiveGold:G.house.gold>=0};
   });
   assert.ok(choices.potions>=10&&choices.positiveGold);

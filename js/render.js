@@ -1172,10 +1172,13 @@ Render.drawParty = function (pp) {
     c.fillStyle = hasTech('steam') ? '#555' : '#efe6d2';
     if (hasTech('steam')) { c.fillRect(p.x + 8, p.y - 22, 6, 20); } else { c.beginPath(); c.moveTo(p.x + 3, p.y - 44); c.lineTo(p.x + 22, p.y - 10); c.lineTo(p.x + 3, p.y - 8); c.closePath(); c.fill(); }
   }
+  // Temporary escort guests travel visibly with the House but do not fight.
+  party.push(...Escort.guests());
   // followers behind leader
   party.slice(1).forEach((c, i) => {
     this.drawFigure(p.x - 10 - i * 7, p.y + 2 - i * 3, figLook(c), 0.55, { bob: (this.move || Living.moving) ? Math.sin(this.t / 90 + i) : 0 });
   });
+  for(const m of Escort.active())Living.drawDest(this,{x:m.x,y:m.y},{preview:true});
   this.drawFigure(p.x + 4, p.y + 6, figLook(mc), 0.62, { bob: (this.move || Living.moving) ? Math.sin(this.t / 90) : 0, banner: G.house.color });
 };
 

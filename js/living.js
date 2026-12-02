@@ -251,6 +251,7 @@ Living.frame = function (ts) {
 
 // crossing into a new tile: rest a little, and unseen dangers may strike
 Living.enterTile = function (t) {
+  Escort.arrive(t);
   for (const id of G.party) { const c = ch(id); if (c) c.hp = Math.min(maxHp(c), c.hp + maxHp(c) * 0.03); }
   UI.refresh();
   if (isWater(t) || t.feature) return;
@@ -462,6 +463,7 @@ Living.encounter = function (a, mine) {
         chron(`${ch(G.mcId).name} gave aid to refugees bound for ${a.toName}.`, 'good', [G.mcId], 'deed');
         UI.closeAll(); Game.after();
       }, { disabled: G.house.gold < 40 }),
+      act('Escort them to town',()=>Escort.accept({town:Escort.destination(tile,a.toName),label:'Refugees',count:2,reward:{gold:30,prestige:3,xp:25,prosperity:1},agent:a}),{sub:'Guests travel with you · rewards on arrival',disabled:!Escort.destination(tile,a.toName)}),
       act('Ride on', leave(10)),
     ]);
   }

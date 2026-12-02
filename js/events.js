@@ -175,6 +175,7 @@ Events.ev_needy = function (ev) {
   const variant = R.pick(E === 'war' ? ['refugees', 'wounded', 'cart'] : E === 'famine' ? ['refugees', 'starving', 'cart'] : ['cart', 'wounded', 'wolves', 'starving']);
   const mc = ch(G.mcId);
   const ruse = R.chance(0.12);
+  const escortTown=Escort.destination(ev.tile);
   const help = (cost, days, pros, pres, msg) => () => {
     if (cost) G.house.gold -= cost;
     if (days) advanceDays(days);
@@ -192,7 +193,7 @@ Events.ev_needy = function (ev) {
       [act('Help push it free', help(0, 3, 0.5, 1, `${mc.name}'s party helped a farmer on the road.`), { sub: '3 days · prestige, prosperity' })]],
     refugees: ['Refugees', `A column of refugees trudges past, fleeing the ${GD.ERAS[E].short.toLowerCase()}. Children ride on their parents' shoulders.`,
       [act('Give them food and coin', help(50, 1, 1.5, 3, `${mc.name} gave food and coin to refugees on the road.`), { sub: '50g · prestige, prosperity', disabled: G.house.gold < 50 }),
-        act('Escort them to the nearest town', help(0, 12, 2, 4, `${mc.name}'s party escorted refugees to safety.`), { sub: '12 days' })]],
+        act(escortTown?`Escort them to ${escortTown.name}`:'No reachable town for an escort', ()=>Escort.accept({town:escortTown,label:'Refugees',count:2,reward:{gold:30,prestige:4,xp:25,prosperity:2}}), {sub:'Guests join you · rewards on arrival',disabled:!escortTown})]],
     starving: ['Hungry Travelers', 'A family sits by the road, too weak to walk on. They have not eaten in days.',
       [act('Share your supplies', help(25, 1, 1, 2, `${mc.name} fed a starving family on the road.`), { sub: '25g', disabled: G.house.gold < 25 })]],
     wounded: ['A Wounded Traveler', 'A traveler lies bleeding by the road, robbed and left for dead.',

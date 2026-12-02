@@ -241,6 +241,9 @@ Object.assign(GD.ENCOUNTERS, {
 GD.DOOM_YEARS = 1000;
 GD.VILLAIN = { name: 'The Hollow King', seat: 'the Black Spire' };
 GD.WARDS_NEEDED = 7;
+// Fixed world progression, not a cap tied to whichever heir currently leads.
+GD.BEACON_LEVELS = [4, 8, 13, 19, 26, 34, 44];
+GD.BEACON_PREP_YEARS = [0, 12, 30, 55, 85, 120, 165];
 GD.QUESTS = {
   seal:     { name: 'Recover a Seal',      desc: 'A Seal of Warding lies in {place}. Clear it and bring the Seal home.' },
   herald:   { name: 'Slay the Herald',     desc: 'A Herald of the Hollow King has risen near {place}. Destroy it before it spreads the rot.' },

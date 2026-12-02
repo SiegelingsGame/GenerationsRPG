@@ -428,37 +428,60 @@ function reachable(t) {
   if (hasTech('boats')) return true;
   return t.land === G.world.mainland;
 }
-function newQuest() {
-  const d = G.world.doom;
-  const opts = {};
-  const ruins = G.world.map.tiles.filter((t) => t.feature === 'ruins' && reachable(t) && !(t.cleared && year() < (t.clearedYear || 0) + 5));
-  if (ruins.length) opts.seal = 3;
-  const shrines = G.world.map.tiles.filter((t) => t.feature === 'shrine' && !t.lit && reachable(t));
-  if (shrines.length) opts.beacon = 2;
-  opts.herald = 2.5;
-  if (liveTowns().length >= 3) opts.rally = 1.5;
-  opts.champion = 1;
-  const type = R.weighted(opts);
-  const q = { type, gen: G.house.generation, given: year(), progress: [] };
-  if (type === 'seal') { const t = R.pick(ruins); Object.assign(q, { x: t.x, y: t.y, place: questPlace(t) }); }
-  if (type === 'beacon') { const t = R.pick(shrines); Object.assign(q, { x: t.x, y: t.y, place: questPlace(t) }); }
-  if (type === 'herald') {
-    const est = G.world.estate;
-    const spots = G.world.map.tiles.filter((t) => isLand(t) && !t.feature && reachable(t) && Math.abs(t.x - est.x) + Math.abs(t.y - est.y) >= 8);
-    const t = R.pick(spots.length ? spots : G.world.map.tiles.filter((x) => isLand(x) && !x.feature));
-    Object.assign(q, { x: t.x, y: t.y, place: questPlace(t) });
+function ensureBeaconSites() {
+  const map=G.world.map,needed=Math.max(0,GD.WARDS_NEEDED-G.world.doom.wards);
+  const unlit=map.tiles.filter(t=>t.feature==='shrine'&&!t.lit);
+  if(unlit.length>=needed)return unlit;
+  const estate=G.world.estate;
+  const candidates=map.tiles.filter(t=>isLand(t)&&!t.feature&&t.type!=='mountain');
+  candidates.sort((a,b)=>Math.hypot(a.x-estate.x,a.y-estate.y)-Math.hypot(b.x-estate.x,b.y-estate.y));
+  for(const t of candidates){
+    if(unlit.length>=needed)break;
+    if(map.tiles.some(n=>n.feature&&Math.hypot(n.x-t.x,n.y-t.y)<3))continue;
+    t.feature='shrine';t.lit=false;unlit.push(t);
   }
-  if (type === 'rally') q.count = 3;
-  if (type === 'champion') q.count = Math.max(5, Math.ceil(partyLevel() + 4));
-  q.title = GD.QUESTS[type].name;
-  q.desc = GD.QUESTS[type].desc.replace('{place}', q.place || '').replace('{count}', q.count || '');
-  d.quest = q;
-  chron(`A new task for House ${G.house.name}: ${q.title}. ${q.desc}`, 'quest', [G.mcId], 'quest');
+  return unlit;
 }
+function beaconThreat(q=G.world.doom.quest) {
+  const d=G.world.doom;
+  if(d.beaconCampaignStart==null)d.beaconCampaignStart=START_YEAR;
+  if(!q.trial){
+    const rank=Math.min(GD.WARDS_NEEDED,d.wards+1);
+    q.trial={rank,baseLevel:GD.BEACON_LEVELS[rank-1],count:rank>=4?4:3,
+      types:rank<3?['cultist','ghoul','wraith']:rank<6?['herald','wraith','cultist','knight']:['herald','wraith','herald','cultist']};
+  }
+  const trial=q.trial,preparation=Math.max(0,year()-d.beaconCampaignStart)+Math.max(0,G.house.generation-1)*25;
+  const yearsRemaining=Math.max(0,GD.BEACON_PREP_YEARS[trial.rank-1]-preparation);
+  const earlyPenalty=Math.ceil(yearsRemaining/6);
+  return {...trial,level:trial.baseLevel+earlyPenalty,earlyPenalty,yearsRemaining};
+}
+function describeBeaconQuest(q) {
+  const threat=beaconThreat(q);
+  q.title=`Beacon ${threat.rank} of ${GD.WARDS_NEEDED}: Light the Beacon`;
+  q.desc=`Defeat ${threat.count} guardians around level ${threat.level} at ${q.place}. `+
+    (threat.earlyPenalty?`Rushing this ancient ward adds ${threat.earlyPenalty} guardian levels. Time and inherited House experience reduce that resistance. `:'')+
+    'Prepare your heirs, equipment and estate. These trials span generations, but an exceptional House may attempt them early.';
+}
+
+function newQuest() {
+  const d=G.world.doom;
+  if(d.wards>=GD.WARDS_NEEDED){d.quest=null;return;}
+  const sites=ensureBeaconSites(),estate=G.world.estate;
+  // Prefer the nearest accessible beacon. Distant island trials become available with sailing.
+  const available=sites.filter(reachable),pool=available.length?available:sites;
+  pool.sort((a,b)=>Math.hypot(a.x-estate.x,a.y-estate.y)-Math.hypot(b.x-estate.x,b.y-estate.y));
+  const t=pool[0];if(!t)return;
+  const q={type:'beacon',gen:G.house.generation,given:year(),progress:[],x:t.x,y:t.y,place:questPlace(t)};
+  describeBeaconQuest(q);
+  d.quest=q;
+  chron(`A new task for House ${G.house.name}: ${q.title}. ${q.desc}`,'quest',[G.mcId],'quest');
+}
+
 function completeQuest() {
   const d = G.world.doom;
   const q = d.quest;
-  if (!q) return;
+  if (!q || d.wards>=GD.WARDS_NEEDED) return;
+  if(q.type==='beacon'&&tileAt(q.x,q.y)?.lit)return;
   d.wards++;
   d.done.push({ title: q.title, year: year(), by: G.mcId, gen: G.house.generation });
   G.house.prestige += Math.round(10 * repMult());

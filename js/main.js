@@ -341,6 +341,8 @@ Game.enterWorld = function (fresh) {
   Equip.ensureHouse();
   Guide.init();
   Church.ensure();
+  Escort.restore();
+  if(G.world.doom.quest?.type==='beacon')describeBeaconQuest(G.world.doom.quest);
   UI.refresh();
   saveGame();
   if (fresh) Guide.welcome();
@@ -430,16 +432,17 @@ Game.goQuest = function () {
 };
 Game.arrive = function () {
   const t = tileAt(G.pos.x, G.pos.y);
+  Escort.arrive(t);
   const near = this.questNear(0.75);
   const q = near || G.world.doom.quest;
   if (q && ((q.x === t.x && q.y === t.y) || q === near)) {
     if (q.type === 'herald') return this.heraldBattle();
     if (q.type === 'beacon') {
-      if (R.chance(0.5)) {
-        return this.battle(buildEncounter(t, { hard: true, count: 3 }), { kind: 'dungeon', title: 'Guardians of the Beacon',
-          after: (res) => { if (res.outcome === 'victory') completeQuest(); } });
-      }
-      completeQuest();
+      const threat=beaconThreat(q);
+      const enemies=Array.from({length:threat.count},(_,i)=>({type:threat.types[i%threat.types.length],lvl:threat.level+(i===0?1:0)}));
+      return this.battle(enemies,{kind:'dungeon',title:`Beacon ${threat.rank}: Guardians of the Ward`,tile:tileAt(q.x,q.y),
+        intro:`Beacon ${threat.rank} is defended by level ${threat.level} guardians. This trial does not weaken when a new heir takes command.`,
+        after:res=>{if(res.outcome==='victory'&&G.world.doom.quest===q)completeQuest();}});
     }
   }
   if (t.feature === 'town') Log.add(`Arrived at ${G.world.towns[t.townIdx].name}.`, 'dim');
@@ -950,6 +953,7 @@ Game.after = function (quiet) {
     return this.succession();
   }
   const q = G.world.doom && G.world.doom.quest;
+  if(q?.type==='beacon')describeBeaconQuest(q);
   if (q && q.type === 'champion' && G.party.map(ch).some((c) => c && c.level >= q.count)) completeQuest();
   if (G.world.doom && !G.world.doom.quest && !G.world.doom.ended) newQuest();
   UI.refresh();

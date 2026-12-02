@@ -368,7 +368,7 @@ UI.renderDrawer = function () {
   this.houseTabs = tabs;
 };
 UI.goHouseTab = function (k) { if (this.houseTabs) this.houseTabs.set(k); };
-UI.fromHouse = function (fn) { return () => { this.closeDrawer(); fn(); }; };
+UI.fromHouse = function (fn) { return () => { const tab=this.houseTab,fromDrawer=document.body.classList.contains('drawer-open');this.closeDrawer();this.nextMenuBack=fromDrawer?()=>{this.houseTab=tab;this.openDrawer();}:null;try{fn();}finally{this.nextMenuBack=null;} }; };
 
 UI.houseCourt = function () {
   const mc = ch(G.mcId), sp = spouseOf(mc), heir = ch(G.heirId);
@@ -443,6 +443,7 @@ UI.houseGuard = function () {
   };
   const waiting = Object.values(G.chars).filter((c) => c.alive && c.status === 'household' && isAdult(c));
   return h('div', { class: 'hv-guard' },
+    Escort.panel(),
     h('p', { class: 'hv-lead' }, 'Your Guard travels with you and fights at your side. Four places.'),
     h('div', { class: 'hv-slots' }, [0, 1, 2, 3].map((i) => slot(party[i]))),
     h('div', { class: 'hv-row' },
@@ -691,11 +692,14 @@ UI.openHere = function () {
 
 // ---------------------------------------------------------------- modal
 UI.modal = function (content, opts = {}) {
+  const onback=opts.onback||this.nextMenuBack;this.nextMenuBack=null;
+  const hasBack=!opts.locked&&(!!onback||this.modalStack.length>0);
   const sheet = opts.sheet && this.isMobile();
   const body = h('div', { class: 'modal-body' }, content);
   const wrap = h('div', { class: 'modal-wrap' + (sheet ? ' sheet-wrap' : '') + (opts.cls ? ' ' + opts.cls : '') },
     h('div', { class: 'modal ' + (opts.wide ? 'wide' : '') },
       sheet ? h('div', { class: 'grip', 'aria-hidden': 'true' }) : null,
+      hasBack ? h('button',{class:'modal-back',type:'button','aria-label':'Back to previous menu',onclick:()=>this.backModal()},'← Back') : null,
       opts.title ? h('h2', {}, opts.title) : null,
       !opts.locked ? h('button', { class: 'close', title: 'Close', onclick: () => this.closeModal() }, '×') : null,
       body,
@@ -707,10 +711,17 @@ UI.modal = function (content, opts = {}) {
     this.swipeToClose(wrap.firstChild, () => { if (this.modalStack.length && this.modalStack[this.modalStack.length - 1].el === wrap) this.closeModal(); });
   }
   document.body.append(wrap);
-  this.modalStack.push({ el: wrap, onclose: opts.onclose, locked: opts.locked });
+  this.modalStack.push({ el: wrap, onclose: opts.onclose, onback, locked: opts.locked });
   return wrap;
 };
+UI.backModal = function () {
+  const top=this.modalStack[this.modalStack.length-1];
+  if(top?.onback){this.modalStack.pop();top.el.remove();top.onback();this.refresh();}
+  else this.closeModal();
+};
 UI.closeModal = function () {
+  const top=this.modalStack[this.modalStack.length-1];
+  if(top?.onback)return this.backModal();
   const m = this.modalStack.pop();
   if (!m) return;
   m.el.remove();
@@ -718,7 +729,7 @@ UI.closeModal = function () {
   this.refresh();
 };
 UI.closeAll = function () { while (this.modalStack.length) { const m = this.modalStack.pop(); m.el.remove(); } };
-UI.replaceModal = function (content, opts) { const m = this.modalStack.pop(); if (m) m.el.remove(); return this.modal(content, opts); };
+UI.replaceModal = function (content, opts = {}) { const m = this.modalStack.pop(); if (m) m.el.remove(); return this.modal(content, {...opts,onback:opts.onback||m?.onback}); };
 UI.toast = function (text) {
   const t = h('div', { class: 'toast' }, text);
   document.body.append(t);
@@ -842,6 +853,7 @@ UI.renderParty = function () {
           h('div', { class: 'lifebar', title: 'Lifespan used (estimate)' }, h('div', { style: `width:${clamp(life * 100, 0, 100)}%`, class: 'st-' + stage })),
         ));
     }),
+    Escort.panel(),
     this.heirBox(),
   );
 };
@@ -1210,7 +1222,7 @@ UI.charBody = function (c) {
   const sp = ch(c.spouse);
   const parents = c.parents.map(ch).filter(Boolean);
   const kids = c.children.map(ch).filter(Boolean);
-  const link = (p) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); this.replaceModal(this.charBody(p), { title: p.name, wide: true }); } }, p.name + (p.alive ? '' : ' †'));
+  const link = (p) => h('a', { href: '#', onclick: (e) => { e.preventDefault(); this.showChar(p); } }, p.name + (p.alive ? '' : ' †'));
   const r = GD.RACES[c.race];
   const lifeLeft = c.alive ? `${Math.max(0, Math.round(r.elder - age(c)))} yrs until elder` : `Died ${year(c.died)}: ${c.cause}`;
   const statRows = STATS.map((k) => h('tr', {}, h('td', {}, STAT_NAMES[k]), h('td', {}, stat(c, k).toFixed(1)),

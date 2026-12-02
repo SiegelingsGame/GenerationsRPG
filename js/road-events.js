@@ -20,8 +20,9 @@ Events.ev_healer = function(ev) {
     act('Wish them well',()=>this.roadFinish('You leave the healer to their work.',0))]);
 };
 Events.ev_pilgrims = function(ev) {
+  const escortTown=Escort.destination(ev.tile);
   this.frame('pilgrims',ev.tile,'Pilgrims at a Crossroads','A small procession asks which road is safest. They offer a quiet prayer beneath your banner.',[
-    act('Escort them to safety',()=>{G.house.prestige+=2;addProsperity(.3);this.roadLesson(15);this.roadFinish('The pilgrims reach shelter and remember your House in their prayers.',3);},{sub:'3 days · prestige'}),
+    act(escortTown?`Escort them to ${escortTown.name}`:'No reachable town for an escort',()=>Escort.accept({town:escortTown,label:'Pilgrims',count:2,reward:{gold:25,prestige:2,xp:20,prosperity:.3}}),{sub:'Travel there together · rewards on arrival',disabled:!escortTown}),
     act('Share a meal',()=>{G.house.gold-=8;for(const c of G.party.map(ch).filter(c=>c?.alive))c.hp=Math.min(maxHp(c),c.hp+maxHp(c)*.08);this.roadFinish('Food and conversation restore a little of the party’s strength.');},{sub:'8 gold · 1 day',disabled:G.house.gold<8}),
     act('Offer directions and continue',()=>this.roadFinish('The procession takes the safer fork.',0))]);
 };
@@ -38,7 +39,9 @@ Events.ev_herbs = function(ev) {
     act('Leave the plants undisturbed',()=>this.roadFinish('You continue along the road.',0))]);
 };
 Events.ev_courier = function(ev) {
+  const escortTown=Escort.destination(ev.tile);
   this.frame('courier',ev.tile,'An Exhausted Courier','A messenger has lost the trail and fears missing an important meeting. Your scouts might find the missing route.',[
+    act(escortTown?`Guide the courier to ${escortTown.name}`:'No reachable town for an escort',()=>Escort.accept({town:escortTown,label:'Courier',reward:{gold:45,prestige:1,xp:20}}),{sub:'Travels with you · paid on arrival',disabled:!escortTown}),
     act('Scout a route',()=>{const r=check('agi',8+partyLevel());this.roadLesson(r.ok?24:10);if(r.ok){G.house.gold+=35;G.house.prestige++;}this.roadFinish(r.ok?`${r.c.name} finds the trail. The courier pays 35 gold in thanks.`:'The trail proves difficult. You lose time but help the courier find their bearings.',2);},{sub:'Agility check · 2 days'}),
     act('Give them supplies',()=>{G.house.gold-=10;G.house.prestige++;this.roadFinish('The courier presses on with fresh supplies.');},{sub:'10 gold · 1 day',disabled:G.house.gold<10}),
     act('Point toward the nearest town',()=>this.roadFinish('The courier thanks you and hurries on.',0))]);

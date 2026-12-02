@@ -630,7 +630,7 @@ function yearTickInner() {
     }
   }
 
-  const living = Object.values(G.chars).filter((c) => c.alive);
+  const living = Object.values(G.chars).filter((c) => c.alive && !c.escortId);
   const adults = living.filter((c) => isAdult(c) && !c.evil && stageKey(c) !== 'venerable');
 
   // bonds grow between people who live and travel together
