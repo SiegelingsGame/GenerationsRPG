@@ -62,7 +62,7 @@ function makeEnemyUnit(type, lvl, slot) {
 
 function unitPos(u) {
   const col = u.side === 'party' ? 1.5 : 5.4;
-  const side = Battle.units.filter((x) => x.side === u.side);
+  const side = Battle.units.filter((x) => x.side === u.side && !x.squire);
   const n = side.length;
   const hasGiant = side.some((x) => x.giant || (x.scale || 1) > 1.4);
   const step = hasGiant && u.side === 'enemy' ? 1.55 : 1.2;
@@ -74,6 +74,7 @@ function unitPos(u) {
 }
 
 Battle.start = function (opts) {
+  this.generation = (this.generation || 0) + 1;
   PackArt.effects = [];
   ForgeFX.reset();
   if(typeof FxLayer!=='undefined') FxLayer.attacks=[];
@@ -92,7 +93,7 @@ Battle.start = function (opts) {
   this.feature = (tile && tile.feature) || null;
   this.units = [];
   if (opts.partyUnits) opts.partyUnits.forEach((u, i) => { u.side = 'party'; u.slot = i; this.units.push(u); });
-  else G.party.map(ch).filter((c) => c && c.alive).forEach((c, i) => this.units.push(unitFromChar(c, 'party', i)));
+  else G.party.map(ch).filter((c) => c && c.alive && (!c.squireOf || !G.party.some(id=>id===c.squireOf&&ch(id)?.alive))).forEach((c, i) => this.units.push(unitFromChar(c, 'party', i)));
   // Accept pre-built enemy units (uid / kind) so cinematic scripts keep the same object
   // Battle.start positions — otherwise PackArt aims at a discarded clone with no gx/gy.
   (opts.enemies || []).forEach((e, i) => {
@@ -100,7 +101,21 @@ Battle.start = function (opts) {
     this.units.push(built ? e : makeEnemyUnit(e.type, e.lvl, i));
   });
   this.units.filter((u) => u.side === 'enemy').forEach((u, i) => { u.slot = i; });
-  this.units.forEach((u) => Object.assign(u, unitPos(u)));
+  // Legacy saves may still list squires in G.party. Attach each once, outside Guard slots.
+  if (!opts.partyUnits && !this.cinematic) {
+    const masters = new Map(this.units.filter(u => u.side === 'party' && u.charId).map(u => [u.charId,u]));
+    for (const c of Object.values(G.chars)) {
+      const master=masters.get(c.squireOf);
+      if (!master || !c.alive || !isAdult(c) || c.evil || !['party','household','court','squire'].includes(c.status)) continue;
+      const s=unitFromChar(c,'party',master.slot);s.squire=true;s.masterUid=master.uid;this.units.push(s);
+    }
+  }
+  this.units.filter(u=>!u.squire).forEach((u) => Object.assign(u, unitPos(u)));
+  for(const s of this.units.filter(u=>u.squire)) {
+    const master=this.units.find(u=>u.uid===s.masterUid);
+    const siblings=this.units.filter(u=>u.squire&&u.masterUid===s.masterUid),i=siblings.indexOf(s);
+    s.gx=master.gx-1.4-i*.35;s.gy=master.gy-.6+i*.8;
+  }
   for(const u of this.units){
     const trait=u.charId?ch(u.charId)?.trait:null;
     if(trait&&['brave','hardy','wise','loyal','ambitious'].includes(trait))ForgeFX.emit('trait',u);
@@ -145,7 +160,7 @@ Battle.next = function () {
       if (!this.alive('enemy').length) return setTimeout(() => this.finish('victory'), 500);
     }
     const spd = (u) => u.spd * (this.st(u, 'slow') ? 0.55 : 1) * R.float(0.8, 1.2);
-    this.queue = this.units.filter((u) => u.alive).map((u) => [spd(u), u]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+    this.queue = this.units.filter((u) => u.alive && (!u.squire || !this.find(u.masterUid)?.alive)).map((u) => [spd(u), u]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
   const u = this.queue.shift();
   if (!u.alive) return this.next();
@@ -158,14 +173,16 @@ Battle.next = function () {
     return setTimeout(() => this.next(), 400);
   }
   this.gainFocus(u, 1);
-  if (u.side === 'party' && !this.auto) {
-    this.waiting = true;
-    UI.battleChanged();
-    return;
-  }
-  this.waiting = false;
-  UI.battleChanged();
-  setTimeout(() => this.ai(u), this.auto ? 250 : 450);
+  const generation=this.generation;
+  const resume=()=>{
+    if(this.generation!==generation || this.over || !this.active)return;
+    if(!this.alive('enemy').length)return this.finish('victory');
+    if(!u.alive)return this.next();
+    if(u.side==='party'&&!u.squire&&!this.auto){this.waiting=true;UI.battleChanged();return;}
+    this.waiting=false;UI.battleChanged();
+    setTimeout(()=>{if(this.generation===generation&&!this.over)this.ai(u);},this.auto?250:450);
+  };
+  this.assistSquires(u,resume);
 };
 
 Battle.ai = function (u) {
@@ -185,9 +202,44 @@ Battle.ai = function (u) {
   this.act('attack', target.uid);
 };
 
+// One support action per living squire, before the master's controls become available.
+Battle.assistSquires = function(master,done) {
+  const squires=this.units.filter(s=>s.squire&&s.masterUid===master.uid&&s.alive);
+  const generation=this.generation;this.waiting=false;
+  const step=()=>{
+    if(this.generation!==generation||this.over||!this.active)return;
+    if(!master.alive||!this.alive('enemy').length||!squires.length)return done();
+    const s=squires.shift();s.defending=false;this.tickStatus(s);
+    if(!s.alive)return step();
+    this.gainFocus(s,1);
+    const foe=this.alive('enemy').find(f=>f.taunt>0)||this.alive('enemy')[0];
+    const heal=(s.abilities||[]).find(id=>GD.ABILITIES[id]?.role==='heal'&&GD.ABILITIES[id].cost<=s.focus);
+    this.say(`${s.name} assists ${master.name}.`);
+    if(master.hp<master.maxHp*.65&&heal)this.useAbility(s,heal,master);
+    else if(master.hp<master.maxHp*.4&&G.house.potions>0){
+      G.house.potions--;this.healUnit(s,master,master.maxHp*.35,'Squire potion');
+    }else if(s.hp<s.maxHp*.3){s.defending=true;PackArt.emit('shield',s);this.say(`${s.name} takes cover beside ${master.name}.`);}
+    else {
+      const skill=(s.abilities||[]).find(id=>['nuke','aoe'].includes(GD.ABILITIES[id]?.role)&&GD.ABILITIES[id].cost<=s.focus);
+      if(skill)this.useAbility(s,skill,foe);
+      else this.basicAttack(s,s.cls==='noble'?master:foe);
+    }
+    UI.battleChanged();
+    setTimeout(step,this.auto?250:500);
+  };
+  step();
+};
+
 Battle.find = function (uid) { return this.units.find((u) => u.uid === uid); };
 
 Battle.damage = function (src, t, dmg, crit, label) {
+  // An active liege screens their squire, but does not make them untargetable.
+  const protector=t.squire&&this.find(t.masterUid);
+  if(protector?.alive&&dmg>0){
+    dmg=Math.max(1,Math.round(dmg*.65));
+    ForgeFX.emit('protection',t);
+    this.fx.push({uid:t.uid,text:`Protected by ${protector.name}`,color:'#8fd3ff',t0:performance.now(),small:true});
+  }
   PackArt.damage(src, t, crit);
   if(t.defending || this.st(t,'guard') || this.st(t,'riposte')) ForgeFX.emit('protection',t);
   // an arcane shield soaks damage first

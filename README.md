@@ -48,3 +48,9 @@ A 2.5D roguelike, turn-based RPG about a family line. You play the head of a Hou
 The game saves to browser storage automatically after most actions.
 
 PixelForge gameplay effects are prebaked into `assets/forge/`. Run `node scripts/bake-game-forge.cjs` after editing presets. Attack skills select element-specific effects; enhancement and protection cues follow existing statuses and shield absorption. Trait sparkles at battle start are cosmetic. The battle camera, reduced-motion preference, and existing VFX fallback remain in control.
+
+### Squires in battle
+
+A living adult squire accompanies their deployed liege as a separate, targetable support unit, outside the four Guard slots. Before the liege's action, each squire automatically assists with an affordable attack skill, a healing skill or potion when the liege needs it, or self-defense when badly hurt. They gain focus and process statuses once per assist, and share normal battle XP and battle-result handling.
+
+A standing liege screens their squire for 35% less direct incoming damage. This ends when the liege falls; a surviving squire then takes ordinary AI turns. Neither side can target a fallen unit. Existing saves with squires in the Guard list deploy each squire only once. Explicit cinematic rosters remain unchanged.

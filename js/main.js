@@ -816,10 +816,12 @@ Game.takeSquire = function (c) {
   Equip.ensureChar(c);
   if (!Equip.worn(c).length) Equip.seedStarter(c, 1);
   c.hp = maxHp(c);
-  if (c.status !== 'party') { if (G.party.length < 4) { c.status = 'party'; G.party.push(c.id); } else c.status = 'household'; }
+  // Squires travel with their liege as support, without taking a Guard slot.
+  G.party = G.party.filter(id => id !== c.id);
+  c.status = 'household';
   c.servedHouse = true;
   recordChoice('martial', 0.5, mc.id);
-  chron(`${c.name} swears to serve ${mc.name} as squire${c.status === 'household' ? ' (waiting at the estate)' : ''}.`, 'good', [c.id, mc.id], 'join');
+  chron(`${c.name} swears to serve ${mc.name} as squire (travelling at their side).`, 'good', [c.id, mc.id], 'join');
   this.after();
 };
 

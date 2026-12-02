@@ -273,7 +273,7 @@ UI.showTakeIn = function (kind = 'ward') {
       h('button', { class: ward ? '' : 'on', role: 'tab', onclick: () => this.showTakeIn('squire') }, h('span', { 'aria-hidden': 'true' }, '🛡'), ' Squire')),
     h('p', { class: 'takein-what' }, ward
       ? 'A child of your court raised in your home. They take your name and can become your heir.'
-      : `A son or daughter of your people who joins your party. They keep their own class and learn ${mc.name}'s ${classOf(mc).name} class on top.`),
+      : `A son or daughter of your people who travels beside ${mc.name} without taking a Guard slot. They assist at the start of their liege’s turn and earn battle XP. Their living liege reduces incoming damage by 35%, but enemies can still target them. They keep their class and learn ${mc.name}'s ${classOf(mc).name} class on top.`),
     h('div', { class: 'tip' }, tipBtn, tipBody),
     broke && list.length ? h('p', { class: 'bad' }, `You need ${cost} gold.`) : null,
     ...(list.length ? list.slice(0, 4).map(card) : empty),
@@ -835,6 +835,7 @@ UI.renderParty = function () {
         h('div', { class: 'pinfo' },
           h('div', { class: 'pname' }, c.id === G.mcId ? '♛ ' : '', c.name, h('span', { class: 'lvl' }, `L${c.level}`)),
           h('div', { class: 'psub' }, this.charLine(c)),
+          ...Object.values(G.chars).filter(s=>s.alive&&s.squireOf===c.id).map(s=>h('small',{class:'squire-link'},`🛡 ${s.name} · Squire · assists before this turn`)),
           bar(hp, mhp, 'hp'),
           h('div', { class: 'psub' }, `HP ${Math.round(hp)}/${mhp} · XP ×${xpMod(c).toFixed(2)}`),
           h('div', { class: 'lifebar', title: 'Lifespan used (estimate)' }, h('div', { style: `width:${clamp(life * 100, 0, 100)}%`, class: 'st-' + stage })),
