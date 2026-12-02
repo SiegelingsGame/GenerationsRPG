@@ -73,6 +73,7 @@ Living.snapTarget = function (pt) {
   return { x: pt.x, y: pt.y };
 };
 Living.goPoint = function (pt, agent) {
+  this.suspended = null; this.pendingResume = null;
   LocationPrompt.pending = null;
   if (!this.ensure() || Battle.active || UI.modalStack.length || TownView.open || ChurchView.open || Campfire.open) return;
   if (!LS.ensure()) return;
@@ -107,13 +108,34 @@ Living.goPoint = function (pt, agent) {
   if (typeof UI !== 'undefined' && UI.renderPanel) UI.renderPanel();
 };
 Living.stop = function () {
+  this.suspended = null; this.pendingResume = null;
   const was = this.moving;
   this.moving = false; this.path = []; this.dest = null; this.targetId = null;
   if (typeof Render !== 'undefined' && Render.updateTravelCtl) Render.updateTravelCtl();
   if (was && typeof UI !== 'undefined' && UI.renderPanel) UI.renderPanel();
 };
+// Keep the travel intent, not stale path corners: combat advances the world.
+Living.captureJourney = function () {
+  if(this.moving && this.dest)return {dest:{...this.dest},targetId:this.targetId,location:LocationPrompt.pending&&{...LocationPrompt.pending},world:G.world,leader:G.mcId};
+  return this.pendingResume || this.suspended || null;
+};
+Living.pauseForEncounter = function () {
+  const journey=this.captureJourney();this.stop();this.suspended=journey;
+};
+Living.resumeJourney = function () {
+  const journey=this.pendingResume;
+  if(!journey)return;
+  if(journey.world!==G.world || journey.leader!==G.mcId || !ch(G.mcId)?.alive || G.world.doom?.ended){this.pendingResume=null;return;}
+  if(Battle.active || UI.modalStack.length || TownView.open || ChurchView.open || Campfire.open || Game.busy || G.pendingSuccession || G.pendingDoom || G.pendingWorldEnd)return;
+  const agent=journey.targetId&&G.world.parties.find(a=>a.id===journey.targetId&&!a.dead);
+  if(journey.targetId&&!agent){this.pendingResume=null;return;}
+  this.pendingResume=null;
+  // A fresh route respects changed terrain, bridges, and the party's post-battle position.
+  this.goPoint(agent?{x:agent.x,y:agent.y}:journey.dest,agent||undefined);
+  if(this.moving)LocationPrompt.pending=journey.location;
+};
 Living.cancel = function (msg) {
-  if (!this.moving) return false;
+  if (!this.moving) { this.suspended=null; this.pendingResume=null; return false; }
   this.stop();
   this.settleAt();
   UI.refresh();
@@ -163,6 +185,9 @@ Living.settleAt = function () {
 Living.frame = function (ts) {
   const dt = Math.min(0.05, Math.max(0, (ts - (this.lastTs || ts)) / 1000));
   this.lastTs = ts;
+  if(G && this.pendingResume)this.resumeJourney();
+  // Non-combat road choices finish their own flow; do not retain an old itinerary forever.
+  if(this.suspended && !Battle.active && !UI.modalStack.length && !Game.busy)this.suspended=null;
   if (!this.moving || !G || G.mode !== 'world' || Battle.active || UI.modalStack.length || TownView.open || ChurchView.open || Campfire.open || Game.busy) return;
   if (!this.ensure() || !LS.ensure()) return;
   if (this.targetId) {
@@ -196,7 +221,7 @@ Living.frame = function (ts) {
   if (G.pendingSuccession || G.pendingVictory || G.pendingDoom) { this.stop(); return Game.after(); }
   for (const a of G.world.parties) {
     if (a.cool > G.day) continue;
-    if (Math.hypot(a.x - G.ppos.x, a.y - G.ppos.y) < 0.6 && AGENTS[a.kind].hostile && a.hunting) { this.stop(); return this.encounter(a, false); }
+    if (Math.hypot(a.x - G.ppos.x, a.y - G.ppos.y) < 0.6 && AGENTS[a.kind].hostile && a.hunting) { this.pauseForEncounter(); return this.encounter(a, false); }
   }
   if (rem - step < 0.001) this.path.shift();
   // crossing into a new region
@@ -216,7 +241,7 @@ Living.enterTile = function (t) {
   if (q && q.x === t.x && q.y === t.y) return;
   const rough = { forest: 1.4, jungle: 1.5, swamp: 1.4, hills: 1.2, mountain: 1.3, desert: 1.1, snow: 1.1 }[t.type] || 1;
   if (R.chance(0.13 * Math.sqrt(era().enc) * rough)) {
-    this.stop();
+    this.pauseForEncounter();
     const ev = Events.roll(t);
     if (ev.kind === 'ambush') UI.toast('An ambush! You never saw them coming.');
     Events.show(ev);

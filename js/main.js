@@ -454,6 +454,7 @@ Game.arrive = function () {
 
 // ---------------------------------------------------------------- battle
 Game.battle = function (enemies, opts) {
+  const journey = Living.captureJourney();
   LocationPrompt.pending = null;
   UI.targeting = null;
   Living.stop();
@@ -468,7 +469,11 @@ Game.battle = function (enemies, opts) {
     onEnd: (res) => {
       UI.refresh();
       if (typeof FxLayer !== 'undefined') FxLayer.playTransition('pixel-dissolve');
-      UI.battleResults(res, () => { if (opts.after) opts.after(res); this.after(); });
+      UI.battleResults(res, () => {
+        if (opts.after) opts.after(res);
+        this.after();
+        if(journey && !Living.moving && (res.outcome==='victory'||res.outcome==='fled') && journey.world===G.world && journey.leader===G.mcId && ch(G.mcId)?.alive) Living.pendingResume=journey;
+      });
     },
   });
   UI.battleChanged();
