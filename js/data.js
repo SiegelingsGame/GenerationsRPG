@@ -106,6 +106,7 @@ GD.TRAITS = {
 GD.ENEMIES = {
   wolf:    { name: 'Wolf',         shape: 'beast',    color: '#6f6f72', s: { str: 5, agi: 7, int: 1, wil: 2, vit: 4 }, xp: 10, gold: 2 },
   boar:    { name: 'Tusked Boar',  shape: 'beast',    color: '#6b4a32', s: { str: 6, agi: 4, int: 1, wil: 2, vit: 7 }, xp: 12, gold: 3 },
+  assassin: { name: 'Assassin', shape: 'humanoid', color: '#35283f', canTargetSquires: true, s: {str:6, agi:10, int:3, wil:3, vit:4}, xp:20, gold:20, skill:'agi' },
   bandit:  { name: 'Bandit',       shape: 'humanoid', color: '#4d3b2a', s: { str: 5, agi: 6, int: 3, wil: 3, vit: 5 }, xp: 12, gold: 10 },
   troll:   { name: 'Hill Troll',   shape: 'brute',    color: '#6d7d6a', s: { str: 9, agi: 2, int: 1, wil: 3, vit: 10 }, xp: 25, gold: 8 },
   ghoul:   { name: 'Ghoul',        shape: 'humanoid', color: '#9aa39a', s: { str: 6, agi: 6, int: 1, wil: 1, vit: 5 }, xp: 14, gold: 1, skin: '#b8c0b0' },
@@ -127,7 +128,7 @@ GD.ERAS = {
   abundance: { name: 'Age of Abundance', short: 'Abundance', income: 1.3, enc: 0.8, births: 1.4, drift: 1, tint: [255, 220, 140, 0.10], color: '#d9b648' },
   peace:     { name: 'Age of Peace',     short: 'Peace',     income: 1.1, enc: 0.6, births: 1.0, drift: 1, tint: [150, 210, 255, 0.08], color: '#6fb3d9' },
   famine:    { name: 'Age of Famine',    short: 'Famine',    income: 0.6, enc: 1.2, births: 0.5, drift: -2, tint: [120, 110, 90, 0.28], color: '#9a8a6a', extra: ['ghoul', 'bandit'] },
-  war:       { name: 'Age of War',       short: 'War',       income: 0.8, enc: 1.5, births: 0.8, drift: -2, tint: [200, 40, 30, 0.16], color: '#c4473a', extra: ['raider', 'raider', 'knight'] },
+  war:       { name: 'Age of War',       short: 'War',       income: 0.8, enc: 1.5, births: 0.8, drift: -2, tint: [200, 40, 30, 0.16], color: '#c4473a', extra: ['raider', 'raider', 'knight', 'assassin'] },
   golden:    { name: 'Golden Age',       short: 'Golden',    income: 1.5, enc: 0.4, births: 1.5, drift: 1, tint: [255, 235, 160, 0.14], color: '#ffd76a' },
 };
 

@@ -18,7 +18,7 @@ test('squires deploy, assist before their liege, remain targetable and share bat
   const result=await p.evaluate(()=>{
    const master=Battle.cur,s=Battle.units.find(u=>u.squire),enemy=Battle.units.find(u=>u.side==='enemy');
    const assisted=Battle.log.some(x=>x.includes('Squire assists Liege')),hurt=enemy.hp<enemy.maxHp;
-   s.hp=s.maxHp=1000;Battle.damage(enemy,s,100,false);const protectedDamage=1000-s.hp;
+   s.hp=s.maxHp=1000;enemy.canTargetSquires=true;Battle.damage(enemy,s,100,false);const protectedDamage=1000-s.hp;
    master.alive=false;Battle.damage(enemy,s,100,false);const unprotectedDamage=1000-protectedDamage-s.hp;
    master.alive=true;Battle.cur=enemy;UI.targeting='attack';const targetable=UI.validTarget(s);UI.targeting=null;Battle.cur=master;
    Render.frame();const p=Render.unitScreen(s),v=Render.bview;const pick=Render.pickUnit({x:v.cx+(p.x-v.fx)*v.s,y:v.cy+(p.y-Render.unitAimLift(s)-v.fy)*v.s});

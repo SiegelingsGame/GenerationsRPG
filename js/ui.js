@@ -273,7 +273,7 @@ UI.showTakeIn = function (kind = 'ward') {
       h('button', { class: ward ? '' : 'on', role: 'tab', onclick: () => this.showTakeIn('squire') }, h('span', { 'aria-hidden': 'true' }, '🛡'), ' Squire')),
     h('p', { class: 'takein-what' }, ward
       ? 'A child of your court raised in your home. They take your name and can become your heir.'
-      : `A son or daughter of your people who travels beside ${mc.name} without taking a Guard slot. They assist at the start of their liege’s turn and earn battle XP. Their living liege reduces incoming damage by 35%, but enemies can still target them. They keep their class and learn ${mc.name}'s ${classOf(mc).name} class on top.`),
+      : `A son or daughter of your people who travels beside ${mc.name} without taking a Guard slot. They assist at the start of their liege’s turn and earn battle XP. Allies can heal or support them. While their liege stands, only assassins can target them; after their liege falls, any enemy can. Their liege also reduces direct incoming damage by 35%. They keep their class and learn ${mc.name}'s ${classOf(mc).name} class on top.`),
     h('div', { class: 'tip' }, tipBtn, tipBody),
     broke && list.length ? h('p', { class: 'bad' }, `You need ${cost} gold.`) : null,
     ...(list.length ? list.slice(0, 4).map(card) : empty),
@@ -1143,7 +1143,7 @@ UI.validTarget = function (x) {
   if (this.targeting === 'attack' && u.cls === 'noble') return x.side === u.side && x !== u;
   const friendly = this.targeting === 'potion' || (this.targeting === 'skill' && GD.ABILITIES[this.targetSkill] && GD.ABILITIES[this.targetSkill].target === 'ally');
   if (friendly) return x.side === u.side && !(this.targeting === 'skill' && this.targetSkill === 'synchronize' && x === u);
-  return x.side !== u.side;
+  return x.side !== u.side && Battle.canTarget(u,x);
 };
 UI.chooseTarget = function (x) {
   const kind = this.targeting;

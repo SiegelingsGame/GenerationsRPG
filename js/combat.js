@@ -46,7 +46,7 @@ function makeEnemyUnit(type, lvl, slot) {
   for (const k of STATS) s[k] = d.s[k] * m;
   const u = {
     uid: 'e' + slot + '_' + Math.random().toString(36).slice(2, 7), side: 'enemy', slot, name: d.name, type,
-    kind: 'enemy', shape: d.shape, lvl,
+    kind: 'enemy', shape: d.shape, canTargetSquires: !!d.canTargetSquires, lvl,
     atk: s.str * 1.4 + lvl, mag: s.int * 1.5 + lvl, heal: s.wil * 2 + lvl,
     def: s.vit * 0.6 + lvl * 0.5, spd: s.agi, agi: s.agi,
     maxHp: Math.round(18 + s.vit * 5 + lvl * 6), hp: 0,
@@ -187,7 +187,7 @@ Battle.next = function () {
 
 Battle.ai = function (u) {
   if (this.over) return;
-  const foes = this.alive(u.side === 'party' ? 'enemy' : 'party');
+  const foes = this.foesFor(u);
   if (!foes.length) return this.next();
   const choice = this.choose(u);
   if (choice) return this.act('skill', choice.t ? choice.t.uid : null, choice.id);
@@ -230,9 +230,21 @@ Battle.assistSquires = function(master,done) {
   step();
 };
 
+// Allies may support squires; hostile targeting must respect the living liege's screen.
+Battle.canTarget = function(actor,target) {
+  if(!actor||!target?.alive)return false;
+  if(actor.side===target.side)return true;
+  if(!target.squire||!this.find(target.masterUid)?.alive)return true;
+  return actor.canTargetSquires===true || actor.type==='assassin' || actor.cls==='thief' || actor.cls==='assassin';
+};
+Battle.foesFor = function(actor) {
+  return this.alive(actor.side==='party'?'enemy':'party').filter(target=>this.canTarget(actor,target));
+};
+
 Battle.find = function (uid) { return this.units.find((u) => u.uid === uid); };
 
 Battle.damage = function (src, t, dmg, crit, label) {
+  if(src && !this.canTarget(src,t))return;
   // An active liege screens their squire, but does not make them untargetable.
   const protector=t.squire&&this.find(t.masterUid);
   if(protector?.alive&&dmg>0){
@@ -273,7 +285,7 @@ Battle.act = function (action, targetUid, skillKey) {
   if (!u || this.over) return;
   this.waiting = false;
   let t = this.find(targetUid);
-  const foes = this.alive(u.side === 'party' ? 'enemy' : 'party');
+  const foes = this.foesFor(u);
   if (action === 'attack') {
     if (u.cls === 'noble') {
       const allies = this.alive(u.side).filter((a) => a !== u).sort((a, b) => b.atk - a.atk);
@@ -281,7 +293,7 @@ Battle.act = function (action, targetUid, skillKey) {
       u.anim = { type: 'cast', to: t ? t.uid : null, t0: performance.now() };
       this.basicAttack(u, t);
     } else {
-      if (!t || !t.alive || t.side === u.side) t = foes.find((f) => f.taunt > 0) || foes[0];
+      if (!t || !foes.includes(t)) t = foes.find((f) => f.taunt > 0) || foes[0];
       const cast = u.cls === 'sorcerer' || u.cls === 'warlock';
       u.anim = { type: cast ? 'cast' : 'lunge', to: t.uid, t0: performance.now() };
       this.basicAttack(u, t);

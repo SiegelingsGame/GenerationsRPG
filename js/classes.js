@@ -279,7 +279,7 @@ Battle.triggerTraps = function () {
     trap.rounds--;
     if (trap.rounds > 0) { keep.push(trap); continue; }
     const owner = this.find(trap.ownerUid);
-    const foes = this.alive(trap.side === 'party' ? 'enemy' : 'party');
+    const foes = this.foesFor(owner || {side:trap.side});
     if (!foes.length) continue;
     const src = owner && owner.alive
       ? owner
@@ -342,9 +342,9 @@ Battle.leech = function (u, dealt) {
 // one ability, used by unit u on (optional) target t
 Battle.useAbility = function (u, id, t) {
   const A = GD.ABILITIES[id];
-  const foes = this.alive(u.side === 'party' ? 'enemy' : 'party');
+  const foes = this.foesFor(u);
   const allies = this.alive(u.side);
-  const pickFoe = () => (t && t.alive && t.side !== u.side ? t : (foes.find((f) => f.taunt > 0) || foes[0]));
+  const pickFoe = () => (t && foes.includes(t) ? t : (foes.find((f) => f.taunt > 0) || foes[0]));
   const pickAlly = () => (t && t.alive && t.side === u.side ? t : allies.slice().sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]);
   const fx = (target, col) => this.fx.push({ uid: target.uid, burst: col, t0: performance.now() });
   const label = (target, text, col = '#8fd3ff') => this.fx.push({ uid: target.uid, text, color: col, t0: performance.now() });
@@ -496,7 +496,7 @@ Battle.basicAttack = function (u, t, opts = {}) {
     const ally = (t && t.alive && t.side === u.side && t !== u)
       ? t
       : allies.slice().sort((a, b) => b.atk - a.atk)[0];
-    const foes = this.alive(u.side === 'party' ? 'enemy' : 'party');
+    const foes = this.foesFor(u);
     const foe = foes.find((f) => f.taunt > 0) || foes[0];
     if (!ally || !foe) {
       if (foe) {
@@ -533,7 +533,7 @@ Battle.basicAttack = function (u, t, opts = {}) {
 };
 // what an AI-controlled unit (enemy, or a party member on auto) chooses
 Battle.choose = function (u) {
-  const foes = this.alive(u.side === 'party' ? 'enemy' : 'party');
+  const foes = this.foesFor(u);
   const friends = this.alive(u.side);
   const can = (u.abilities || []).filter((id) => GD.ABILITIES[id] && GD.ABILITIES[id].cost <= u.focus);
   const has = (role) => can.filter((id) => GD.ABILITIES[id].role === role);
