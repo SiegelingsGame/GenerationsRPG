@@ -132,7 +132,17 @@ Living.resumeJourney = function () {
   this.pendingResume=null;
   // A fresh route respects changed terrain, bridges, and the party's post-battle position.
   this.goPoint(agent?{x:agent.x,y:agent.y}:journey.dest,agent||undefined);
-  if(this.moving)LocationPrompt.pending=journey.location;
+  if(this.moving){
+    LocationPrompt.pending=journey.location;
+    const dest=this.dest || journey.dest;
+    const t=tileAt(Math.round(dest.x),Math.round(dest.y)),q=G.world.doom?.quest;
+    const name=agent ? (agent.name || AGENTS[agent.kind]?.name || 'the travelling party')
+      : q && q.x===t.x && q.y===t.y ? q.title
+      : t.feature ? LocationPrompt.name(t)
+      : `${GD.BIOMES[t.type]?.name || 'map point'} (${t.x}, ${t.y})`;
+    const message=`Continuing travel to ${name}.`;
+    Log.add(message,'dim');UI.toast(message);
+  }
 };
 Living.cancel = function (msg) {
   if (!this.moving) { this.suspended=null; this.pendingResume=null; return false; }
