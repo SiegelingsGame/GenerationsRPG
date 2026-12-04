@@ -2,6 +2,11 @@
 'use strict';
 (() => {
  const oldBuild=UI.buildMobile,oldChip=UI.updateChip,oldLayout=UI.placeLayout,oldBattle=UI.battleChanged;
+ const oldOpenDrawer=UI.openDrawer,oldCloseDrawer=UI.closeDrawer;
+ UI.openSignatureHouse=function(){this.houseTab='court';this.openDrawer();};
+ UI.signatureLeader=function(){this.fromHouse(()=>this.showChar(ch(G.mcId)))();};
+ UI.openDrawer=function(){oldOpenDrawer.call(this);this.updateChip();};
+ UI.closeDrawer=function(){oldCloseDrawer.call(this);this.updateChip();};
  const label=(eyebrow,title)=>[h('small',{class:'sig-eyebrow'},eyebrow),h('strong',{},title)];
  UI.signatureMedallion=function(c,action){return h('button',{class:'signature-medallion','aria-label':c?`View ${c.name}`:'View House',onclick:action},c?portrait(c,70):Heraldry.canvas(G.house.heraldry,70),h('span',{class:'medallion-rim','aria-hidden':'true'}));};
  UI.buildMobile=function(){
@@ -13,8 +18,9 @@
   const house=$('#menuBtn');house.replaceChildren(h('span',{class:'fab-glyph','aria-hidden':'true'},'♛'),h('small',{},'House'));
   const guard=h('button',{class:'guard-fab','aria-label':'Open party',onclick:()=>{this.houseTab='guard';this.openDrawer();}},h('span',{class:'fab-glyph','aria-hidden':'true'},'⚔'),h('small',{},'Party'));
   dock.insertBefore(guard,house);
-  const here=$('#hereBtn');here.className='signature-wing signature-left';
+  const here=h('button',{id:'hereBtn',class:'signature-wing signature-left',onclick:()=>document.body.classList.contains('drawer-open')?this.closeDrawer():this.openHere()});$('#hereBtn').replaceWith(here);
   this.mob.sigRight=h('button',{class:'signature-wing signature-right','aria-label':'Travel action',onclick:()=>{
+   if(document.body.classList.contains('drawer-open'))return this.signatureLeader();
    if(Living.moving)return Living.cancel('You halt on the road.');
    if(Escort.active().length)return Escort.navigate(Escort.active()[0]);
    if(G.world.doom.quest?.x!=null)return Game.goQuest();
@@ -30,7 +36,7 @@
   oldChip.call(this);if(!this.mob?.signature||!G?.mcId)return;
   const mc=ch(G.mcId);const here=$('#hereBtn');here.replaceChildren(...label('LOCATION',this.placeName()));
   const key=`${mc.id}:${mc.cls}`;
-  if(this.mob.sigCenter.dataset.key!==key){this.mob.sigCenter.dataset.key=key;this.mob.sigCenter.replaceChildren(this.signatureMedallion(mc,()=>this.showChar(ch(G.mcId))));}
+  if(this.mob.sigCenter.dataset.key!==key){this.mob.sigCenter.dataset.key=key;this.mob.sigCenter.replaceChildren(this.signatureMedallion(null,()=>this.openSignatureHouse()));}
   let target=Living.dest;
   const q=G.world.doom.quest,escort=Escort.active()[0];
   const title=Living.moving?'Stop':escort?'Escort':q?'Quest':'Chronicle';
@@ -38,6 +44,17 @@
   if(target){const t=tileAt(Math.round(target.x),Math.round(target.y));sub=t.feature?LocationPrompt.name(t):'Following your marker';}
   this.mob.sigRight.replaceChildren(...label(sub,title));
   this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:'Travel to quest');
+  const inHouse=document.body.classList.contains('drawer-open');
+  here.setAttribute('aria-label',inHouse?'Close house menu':'Actions here');
+  if(inHouse){here.replaceChildren(...label('RETURN TO GAME','Close'));this.mob.sigRight.replaceChildren(...label('HEAD OF HOUSE','Leader'));this.mob.sigRight.setAttribute('aria-label','View Leader');}
+  const combat=document.querySelector('.battle-signature');
+  if(combat){
+   if(inHouse&&!combat.houseWings){
+    combat.houseWings=[combat.firstElementChild,combat.lastElementChild];
+    combat.houseWings[0].replaceWith(h('button',{class:'signature-wing signature-left','aria-label':'Close house menu',onclick:()=>this.closeDrawer()},...label('RETURN TO BATTLE','Close')));
+    combat.houseWings[1].replaceWith(h('button',{class:'signature-wing signature-right','aria-label':'View Leader',onclick:()=>this.signatureLeader()},...label('HEAD OF HOUSE','Leader')));
+   }else if(!inHouse&&combat.houseWings){combat.firstElementChild.replaceWith(combat.houseWings[0]);combat.lastElementChild.replaceWith(combat.houseWings[1]);delete combat.houseWings;}
+  }
   this.mob.sigCaption.textContent=Living.moving?'ON THE ROAD · THE WORLD MOVES WITH YOU':`GENERATION ${G.house.generation} · ${mc.name.toUpperCase()}`;
  };
  UI.placeLayout=function(){
@@ -46,9 +63,10 @@
   if(this.mob){
    if(Render.ctl&&Render.ctl.parentNode!==this.mob.camera)this.mob.camera.append(Render.ctl);
    const goal=$('#guide-goal');if(goal)this.mob.goal.append(goal);
-   if(drawerOpen&&!Battle.active){document.body.classList.add('drawer-open');this.mob.drawer.setAttribute('aria-hidden','false');this.renderDrawer();}
+   if(drawerOpen){document.body.classList.add('drawer-open');this.mob.drawer.setAttribute('aria-hidden','false');this.renderDrawer();}
   }
   if(Battle.active&&this.mob&&$('#panel').parentNode!==this.mob.sheet)this.mob.sheet.append($('#panel'));
+  this.updateChip();
  };
  UI.battleChanged=function(){
   document.querySelector('.battle-signature')?.remove();
@@ -63,7 +81,7 @@
   panel.querySelector('.blog')?.remove();panel.querySelector('h3')?.remove();
   if(head)head.classList.add('signature-turn');
   const dock=h('div',{class:'signature-tray battle-signature','aria-label':'Signature combat tray'});
-  const center=h('div',{class:'signature-center'},this.signatureMedallion(u?.charId?ch(u.charId):ch(G.mcId),()=>u?.charId?this.showChar(ch(u.charId)):null));
+  const center=h('div',{class:'signature-center'},this.signatureMedallion(null,()=>this.openSignatureHouse()));
   let attack,defend;
   if(grid){
    const buttons=Array.from(grid.children),extra=[];
@@ -93,6 +111,6 @@
   if(!defend)defend=h('button',{disabled:true},...label('NEXT',this.targeting?'Choose target':'Stand ready'));
   attack.classList.add('signature-wing','signature-left');defend.classList.add('signature-wing','signature-right');
   dock.append(attack,center,defend);document.body.append(dock);
-  Render.battleInset=this.mob.sheet.offsetHeight||0;
+  Render.battleInset=this.mob.sheet.offsetHeight||0;this.updateChip();
  };
 })();
