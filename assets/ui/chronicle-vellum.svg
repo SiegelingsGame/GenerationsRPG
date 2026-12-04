@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><g id="sprig" fill="none" stroke="#89672e" stroke-width="1"><path d="M8 96Q17 39 92 8M13 73Q42 53 63 50M26 47Q43 30 49 14"/><path d="M15 69Q0 53 7 37Q24 49 15 69ZM28 47Q13 31 21 19Q36 30 28 47ZM49 27Q44 9 59 4Q66 19 49 27ZM35 58Q50 40 65 50Q55 64 35 58ZM62 22Q77 11 87 19Q77 30 62 22Z" fill="#89672e" fill-opacity=".22"/></g><filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter></defs>
+<rect width="512" height="512" opacity=".045" filter="url(#paper)"/>
+<g opacity=".19"><use href="#sprig"/><use href="#sprig" transform="translate(512 512) rotate(180)"/></g>
+</svg>

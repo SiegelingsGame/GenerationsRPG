@@ -142,3 +142,91 @@ body.fab-ui.in-battle .world-signature,body.fab-ui.in-battle .signature-caption 
 .fab-ui #drawer[aria-hidden="true"] { pointer-events:none; visibility:hidden; }
 .fab-ui #drawer[aria-hidden="false"] { pointer-events:auto; visibility:visible; }
 body.fab-ui:not(.in-battle) .battle-signature { display:none; }
+
+/* STORYBOOK DYNASTY — vellum pages, forest cloth and an inherited brass seal. */
+body.fab-ui {
+ --bg:#e5d4ac; --panel:#f2e6c9; --panel2:#e8d8b4; --line:#bca477;
+ --text:#342a1e; --dim:#6b5b43; --gold:#76531e; --accent:#936b2b;
+ --good:#326146; --bad:#9a3737; --pcg-gold:#c9a461; --pcg-line:#98723b;
+ --pcg-muted:#d9c9a2; --pcg-ink:#23392e; --pcg-panel:#f1e4c5;
+ --r-head:#8a601f; --r-spouse:#90465a; --r-heir:#32634a; --r-ward:#536c82;
+ --r-squire:#596c3e; --r-kin:#8c613e; --r-court:#65624f; --r-guard:#6b5632;
+ --vellum:url("assets/ui/chronicle-vellum.svg"),radial-gradient(ellipse at 5% 0%,#fff8df90,transparent 55%),repeating-linear-gradient(8deg,#89633007 0 1px,transparent 1px 5px),linear-gradient(110deg,#f2e6c9,#e9d9b3 52%,#f3e7ca);
+}
+.fab-ui .hud-header { background:linear-gradient(110deg,#243c30f7,#152c24f5); border-color:#c1a066; border-radius:3px 14px 3px 14px; box-shadow:0 6px 24px #18221866,inset 0 0 0 3px #c4a16720; }
+.fab-ui #hudchip { color:#fff1d0; }
+.fab-ui .hud-house { color:#dfbf7b; }
+.fab-ui .hud-mini { border-color:#d3b573; box-shadow:0 0 0 3px #152c24; }
+.fab-ui #mobile-goal #guide-goal { color:#f3dfae; background:#15281c85; border-color:#d5b87850; }
+.fab-ui .fab-rail > button,.fab-ui .fab-rail summary { color:#f3dfae; border-color:#cfb579; background:radial-gradient(circle at 35% 20%,#4c6047,#203b2e 80%); box-shadow:0 4px 12px #13231c88,inset 0 0 0 3px #263a2b; }
+.fab-ui .fab-rail > button:hover,.fab-ui .fab-rail summary:hover { background:#435a41; }
+.fab-ui .fab-rail #menuBtn { background:radial-gradient(circle at 35% 20%,#a35e54,#612e32); }
+.fab-ui .hud-camera .mapctl,.fab-ui .hud-log-panel { color:var(--text); background:var(--vellum); border-color:#aa854a; }
+.fab-ui .hud-log-panel :is(.log-tabs button,button) { color:#493b25; background:#ead8af; }
+.fab-ui .signature-tray::before { background:linear-gradient(110deg,#2f4938 45%,#743b3a 55%); border-color:#bd9957; }
+.fab-ui .signature-tray .signature-left { background:repeating-linear-gradient(90deg,#ffffff04 0 1px,transparent 1px 4px),linear-gradient(110deg,#40583e,#223c2c); color:#fff0c8; box-shadow:inset 0 2px #d6b676,inset 0 -2px #9b773c; }
+.fab-ui .signature-tray .signature-right { background:repeating-linear-gradient(90deg,#ffffff04 0 1px,transparent 1px 4px),linear-gradient(110deg,#673334,#8a4845); color:#fff0c8; box-shadow:inset 0 2px #d6b676,inset 0 -2px #9b773c; }
+.fab-ui .signature-wing small { color:#e5cfa1; }
+.fab-ui .signature-medallion { border:3px solid #e5ca89; background:radial-gradient(circle at 40% 30%,#b49655,#6c4f25 78%); box-shadow:0 0 0 3px #806333,0 0 0 6px #302b1e,0 4px 16px #1d291c88; }
+.fab-ui .medallion-rim { inset:4px; border:2px dotted #f1da9a9c; }
+.fab-ui .signature-caption { color:#fff1cc; text-shadow:0 1px 4px #172a19,0 1px 6px #172a19; }
+/* Pages use a warm ink palette; banners and seals retain their heraldic colours. */
+.fab-ui :is(.modal,#drawer),.fab-ui .signature-context .modal { color:var(--text); background:var(--vellum); border:1px solid #ac8546; border-top:3px solid #b89352; border-radius:5px 16px 5px 16px; box-shadow:0 12px 45px #17231788,inset 0 0 0 4px #aa854322; }
+.fab-ui :is(.modal,#drawer) h2 { color:#754b26; }
+.fab-ui :is(.modal,#drawer) h3 { color:#6d3d2c; }
+.fab-ui :is(.modal,#drawer) h4 { color:#6a4e25; }
+.fab-ui .signature-context .modal::after { background:linear-gradient(#d9bf85,#ad8b4d); }
+.fab-ui .modal > .close,.fab-ui .drawer-x { color:#fff1d2; background:#723c3c; border:1px solid #b28d51; }
+.fab-ui .grip { background:#aa8958; opacity:.65; }
+.fab-ui .modal-back { color:#4b3a22; background:#e5d2a9; border-color:#a98750; }
+.fab-ui button.act,.fab-ui .signature-context button.act { color:#3e3324; background:linear-gradient(125deg,#faf0d6,#e7d4aa); border:1px solid #b89b65; border-left:3px solid #9b7437; border-radius:3px 10px 3px 10px; box-shadow:inset 0 1px #fffae6; }
+.fab-ui button.act:hover:not(:disabled) { background:#fcf2d7; border-color:#715929; }
+.fab-ui button.act small,.fab-ui .signature-context button.act small { color:#68583e; }
+.fab-ui :is(input,select,textarea) { color:#392e21; background:#fbf1d8; border-color:#b49868; color-scheme:light; }
+.fab-ui :is(.gold-pill,.tag,.badge) { color:#76511d; background:#ead5a4; border-color:#b18c44; }
+.fab-ui .good { color:#326146; }.fab-ui .bad { color:#9a3737; }
+.fab-ui .drawer-head { border-bottom:3px double #aa854d; background:linear-gradient(#efe0bc,#ddc69a); }
+.fab-ui #drawer #drawer-crest .hv-name b { color:#5e3727; letter-spacing:.3px!important; }
+.fab-ui #drawer #drawer-crest .hv-stats .hv-gold b { color:#76511d; }
+.fab-ui :is(.tabset-nav button,.scr-tabs button) { color:#655238; background:#dfcba1; border-color:#b59a65; border-radius:3px 9px 3px 9px; }
+.fab-ui :is(.tabset-nav button.on,.scr-tabs button.on) { color:#fff0c9; background:linear-gradient(#40563e,#263d2e); border-color:#9b7b43; box-shadow:inset 0 0 0 2px #e0be6e33; }
+.fab-ui .tab-badge { color:#fff0c9; background:#7c4140; border-color:#c5a361; }
+.fab-ui :is(.hv-throne,.hv-consort,.hv-chip,.hv-slot,.hv-heircard,.hv-alarm,.hv-morale,.hv-heirline,.hv-questcard,.hv-task,.hv-more button,.hv-bond,.hv-recruit) { color:var(--text); background:linear-gradient(135deg,#f6ebcf,#e4cfa5); border-color:#b79b68; box-shadow:inset 0 0 0 2px #ad8c4d19; }
+.fab-ui .hv-throne { border-top:3px solid #9a7534; }
+.fab-ui .hv-consort { border-top:3px solid #995a65; }
+.fab-ui .hv-heircard { border-top:3px solid #527150; }
+.fab-ui :is(.hv-chip.ghost,.hv-slot.empty,.hv-consort.ghost) { background:#e7d6b080; }
+.fab-ui :is(.hv-crown,.hv-heart) { text-shadow:none; }
+.fab-ui :is(.scr-title b,.cs-name,.cs-id h2) { color:#663d2a; }
+.fab-ui .scr-icon { color:#785626; background:#e0c899; border-color:#af8846; }
+.fab-ui :is(.w-task,.w-task.none,.w-shaper,.w-tech-tile,.w-tech-tile.on,.hh-line li,.tree-scroll,.chron-who,.inv2-who,.inv2-doll,.inv2-try,.inv2-cell,.es-next,.es-next.heirloom,.es-up,.mk-offer,.pg-grid.ledger .lrow) { color:var(--text); background:#e9d8b5; border-color:#b59b6c; }
+.fab-ui :is(.hh-rank,.hh-line li.first .hh-rank) { color:#fff0c9; background:#795538; }
+.fab-ui .portrait { border-color:#b08e51; }
+/* Combat reads as a spread of illuminated cards above the family seal. */
+body.fab-ui.in-battle .signature-battle-banner { color:#f8e9c4; background:linear-gradient(110deg,#283c2df5,#183025f5); border-color:#c0a05e; }
+.fab-ui .signature-battle-banner button { color:#f1dca8; background:#40513a; border-color:#bda062; }
+.fab-ui .signature-battle-banner .lore-tags :is(span,.tag) { color:#f1deb9; background:#344b36; border-color:#71825c; }
+.fab-ui.in-battle #sheet { color:var(--text); background:var(--vellum); border-color:#b58d4c; border-radius:6px 18px 0 0; }
+.fab-ui #sheet button.signature-card { color:#432d28; background:linear-gradient(125deg,#f4e2c1,#e6c6aa); border-color:#b28b65; border-left-color:#9e5149; box-shadow:inset 0 0 0 2px #fff5d844; }
+.fab-ui #sheet button.signature-card small { color:#675039; }
+.fab-ui .signature-card-type { color:#8b443b; }
+.fab-ui .signature-cost { color:#fff0cb; background:#7e5734; }
+.fab-ui #sheet button.sig-protection { color:#294939; background:linear-gradient(125deg,#e8ead0,#c6d5b4); border-left-color:#4a7555; }
+.fab-ui .sig-protection .signature-card-type { color:#376044; }
+.fab-ui #sheet button.sig-enhancement { color:#59402b; background:linear-gradient(125deg,#f4e5bb,#e6cf91); border-left-color:#a17a32; }
+.fab-ui .sig-enhancement .signature-card-type { color:#7d5826; }
+.fab-ui #sheet button.sig-supplies { color:#3e4b2e; background:linear-gradient(125deg,#ede8c6,#d6d2a3); border-left-color:#73804b; }
+.fab-ui .sig-supplies .signature-card-type { color:#526134; }
+.fab-ui .signature-pages { color:#6d4e2e; }.fab-ui .signature-pages button { color:#4e4028; border-color:#a58a54; }
+.fab-ui .bt-focus i.on { background:#4f7958; box-shadow:0 0 0 1px #9bb281; }
+.fab-ui .toast { color:#f6e6bd; background:#2b4231; border-color:#c4a568; }
+.fab-ui button:focus-visible,.fab-ui summary:focus-visible { outline-color:#a46a2b; }
+/* Cinematic scenes retain readable light text over their painted backgrounds. */
+.fab-ui :is(.townview,.campfire,.opening-cutscene) { --text:#f4e7cb; --dim:#ccbd9f; --gold:#e6c078; --bg:#203429; --panel:#293b2e; }
+.fab-ui .signature-tray button.signature-wing small { color:#ebd9ad; }
+.fab-ui .hv-alarm b { color:#933d2d; }
+.fab-ui .hv-alarm small { color:#6c4a36!important; }
+.fab-ui .gold-pill b { color:#76511d; }
+.fab-ui #sheet .signature-card:disabled { opacity:.65; filter:saturate(.45); }
+.fab-ui :is(.guide-card,.dm-tile,.sheet-close,.takein-card,.class-card,.choice,.choice.on,.pick,.pick.on) { color:var(--text); background:linear-gradient(125deg,#f6eacc,#e5cfa5); border-color:#b18c50; }
+.fab-ui .hv .tabset-nav button.on { color:#fff0c9; }
