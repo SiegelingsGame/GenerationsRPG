@@ -23,7 +23,7 @@
   this.mob.sigCenter=h('div',{class:'signature-center'});
   this.mob.signature=h('nav',{class:'signature-tray world-signature','aria-label':'Signature travel tray'},here,this.mob.sigCenter,this.mob.sigRight);
   this.mob.sigCaption=h('div',{class:'signature-caption','aria-live':'polite'});
-  this.mob.bar.append(this.mob.signature,this.mob.sigCaption);
+  document.body.append(this.mob.signature,this.mob.sigCaption);
   this.battleBanner=h('div',{class:'signature-battle-banner'});document.body.append(this.battleBanner);
  };
  UI.updateChip=function(){
@@ -51,6 +51,7 @@
   if(Battle.active&&this.mob&&$('#panel').parentNode!==this.mob.sheet)this.mob.sheet.append($('#panel'));
  };
  UI.battleChanged=function(){
+  document.querySelector('.battle-signature')?.remove();
   oldBattle.call(this);if(!Battle.active||!this.mob)return;
   document.body.classList.add('in-battle');if($('#panel').parentNode!==this.mob.sheet)this.mob.sheet.append($('#panel'));
   const panel=$('#panel'),u=Battle.cur;
@@ -91,7 +92,7 @@
   if(!attack)attack=h('button',{disabled:!this.targeting,onclick:()=>{this.targeting=null;this.battleChanged();}},...label('ACTION',this.targeting?'← Back':'Resolving'));
   if(!defend)defend=h('button',{disabled:true},...label('NEXT',this.targeting?'Choose target':'Stand ready'));
   attack.classList.add('signature-wing','signature-left');defend.classList.add('signature-wing','signature-right');
-  dock.append(attack,center,defend);panel.append(dock);
+  dock.append(attack,center,defend);document.body.append(dock);
   Render.battleInset=this.mob.sheet.offsetHeight||0;
  };
 })();

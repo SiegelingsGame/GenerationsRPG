@@ -119,3 +119,26 @@ body.fab-ui.in-battle .signature-battle-banner { display:flex; align-items:cente
  .fab-ui.in-battle #sheet { padding-top:5px; }
 }
 @media(prefers-reduced-motion:reduce){ .fab-ui *, .fab-ui *::before,.fab-ui *::after { scroll-behavior:auto!important; transition:none!important; } }
+
+/* Keep the FAB and its wings as one persistent anchor, above contextual surfaces. */
+body.fab-ui.has-game:not(.in-battle):not(.opening-cutscene-active) .world-signature { display:grid; }
+body.fab-ui.in-battle .world-signature,body.fab-ui.in-battle .signature-caption { display:none; }
+.fab-ui .world-signature,.fab-ui .signature-caption { z-index:40; }
+.signature-tray::before { content:""; position:absolute; left:18px; right:18px; top:7px; height:64px; background:linear-gradient(110deg,#14223b 45%,#70542d 55%); border-top:2px solid var(--pcg-gold); border-bottom:2px solid #8b7045; pointer-events:none; }
+.fab-ui.has-game .modal-wrap:not(.founding) { padding-bottom:calc(136px + env(safe-area-inset-bottom,0px)); }
+.fab-ui .signature-context.modal-wrap { align-items:end; }
+.fab-ui .signature-context .modal { position:relative; max-height:calc(100dvh - var(--ui-top-inset) - 156px - env(safe-area-inset-bottom,0px)); overflow:visible; }
+.fab-ui .signature-context .modal-body { overflow:auto; min-height:0; }
+.fab-ui .signature-context .modal::after { content:""; position:absolute; left:calc(50% - 18px); bottom:-28px; width:36px; height:28px; background:linear-gradient(#14203a,#263650); clip-path:polygon(0 0,100% 0,65% 100%,35% 100%); pointer-events:none; }
+.fab-ui.has-game #drawer { bottom:calc(136px + env(safe-area-inset-bottom,0px)); height:auto; }
+.fab-ui.in-battle #sheet { padding-bottom:calc(125px + env(safe-area-inset-bottom,0px)); }
+.fab-ui .battle-signature { position:fixed; left:12px; right:12px; bottom:calc(31px + env(safe-area-inset-bottom,0px)); width:auto; max-width:756px; margin:auto; z-index:40; }
+.fab-ui .signature-medallion { z-index:1; }
+@media(min-width:901px){ .fab-ui.has-game .modal-wrap:not(.founding) { padding-bottom:calc(136px + env(safe-area-inset-bottom,0px)); } }
+.fab-ui .signature-context.modal-wrap { display:flex; flex-direction:column; justify-content:flex-end; align-items:center; }
+.fab-ui .signature-context .modal { display:flex; flex-direction:column; flex-shrink:1; min-height:0; }
+.fab-ui .signature-context .modal > :not(.modal-body) { flex-shrink:0; }
+.fab-ui .signature-context .modal-body { flex:1 1 auto; }
+.fab-ui #drawer[aria-hidden="true"] { pointer-events:none; visibility:hidden; }
+.fab-ui #drawer[aria-hidden="false"] { pointer-events:auto; visibility:visible; }
+body.fab-ui:not(.in-battle) .battle-signature { display:none; }
