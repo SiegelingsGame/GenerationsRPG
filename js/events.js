@@ -597,7 +597,8 @@ Campfire.layout = function () {
     const a = Math.PI + (n === 1 ? 0.5 : (i + 0.5) / n) * Math.PI;
     const x = fx + Math.cos(a) * Math.min(w * 0.26, h2 * 0.42);
     const y = fy + Math.sin(a) * h2 * 0.09 - 6;
-    const sc = (h2 / 210) * (1 + Math.sin(a) * 0.15);
+    // tall phone screens would otherwise seat giants: the width caps the size too
+    const sc = Math.min(h2 / 210, w / 150) * (1 + Math.sin(a) * 0.15);
     return { c, x, y, sc };
   }).sort((a, b) => a.y - b.y);
 };
@@ -607,7 +608,15 @@ Campfire.hit = function (e) {
   return (this.layout().find((s) => Math.abs(mx - s.x) < 22 * s.sc && my < s.y + 6 && my > s.y - 60 * s.sc) || {}).c || null;
 };
 
+// The lit pixel-art scene lives in js/campfire-scene.js; this painter-style version stays as the
+// fallback if that one fails (for example a browser that refuses canvas pixel reads).
 Campfire.draw = function () {
+  if (!this.classic && typeof CampScene !== 'undefined') {
+    try { return CampScene.draw(this); } catch (err) { console.error(err); this.classic = true; }
+  }
+  return this.drawClassic();
+};
+Campfire.drawClassic = function () {
   const cv = this.cv;
   const dpr = window.devicePixelRatio || 1;
   const w = cv.clientWidth, H = cv.clientHeight;

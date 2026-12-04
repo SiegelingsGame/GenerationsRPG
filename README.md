@@ -27,6 +27,7 @@ A 2.5D roguelike, turn-based RPG about a family line. You play the head of a Hou
 | Remarriage after spouse death (Seek a new spouse, court/propose, prospect road event) | `js/model.js`, `js/main.js`, `js/ui.js`, `js/town.js`, `js/events.js` |
 | Big biome map, islands, technology, towns rising and falling, culture, kinship and taboo, attractiveness, the 1,000-year doom and its quests | `js/world.js` |
 | Road events (traders, people in need, mines, cave and dungeon crawls, bandit camps that grow) and the first-person campfire | `js/events.js` |
+| The campfire scene as lit pixel art: a low-resolution frame where the fire and moon light the ground, stones, logs, companions and your hands pixel by pixel, snapped to ramp steps; biome horizons; companions cast shadows away from the fire. It falls back to the older painted scene if it fails | `js/campfire-scene.js` |
 | First-person town streets: buildings, residents to talk to, recruiting, rumors and intel | `js/town.js` |
 | Living map: seamless movement, caravans, bandit war bands, refugees and rivals that move only when you do; sight, danger and encounter cards | `js/living.js` |
 | Continuous landscape: height field, rivers, roads, bridges and fords, painted terrain, fine navigation grid and free-movement paths | `js/landscape.js` |
