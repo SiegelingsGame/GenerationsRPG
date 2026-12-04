@@ -686,7 +686,7 @@ UI.openHere = function () {
     button.addEventListener('click', () => this.closeModalQuiet(), { capture: true, once: true });
   }
   this.modal(body, {
-    title: place || 'Here', sheet: true,
+    title: place || 'Here', sheet: true, cls: 'signature-context',
     onclose: () => { this.closeDrawer(); },
   });
 };

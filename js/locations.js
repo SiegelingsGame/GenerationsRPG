@@ -73,7 +73,7 @@ const LocationPrompt = {
     for (const button of body.querySelectorAll('button')) {
       button.addEventListener('click', () => UI.closeModal(), { capture: true, once: true });
     }
-    UI.modal([body, act('Keep travelling', () => UI.closeModal(), { sub: 'return to the map' })], { title: `${this.name(t)} · Options` });
+    UI.modal([body, act('Keep travelling', () => UI.closeModal(), { sub: 'return to the map' })], { title: `${this.name(t)} · Options`, cls: 'signature-context', sheet: true });
   },
 
   ensure() {

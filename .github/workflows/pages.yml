@@ -28,7 +28,7 @@ jobs:
       - name: Assemble the site
         run: |
           mkdir _site
-          cp -r index.html style.css js assets pixelforge icon.svg icon-180.png icon-192.png icon-512.png favicon.ico favicon-16.png favicon-32.png manifest.webmanifest _site/
+          cp -r index.html style.css fab.css js assets pixelforge icon.svg icon-180.png icon-192.png icon-512.png favicon.ico favicon-16.png favicon-32.png manifest.webmanifest _site/
           # PixelForge's Node-only build tools are not needed on the site
           rm -f _site/pixelforge/cli.js _site/pixelforge/test.js _site/pixelforge/sync.sh
           # stamp this build's version on every asset so installed apps cannot keep stale files

@@ -1,0 +1,121 @@
+/* Generations: PCG FAB + Signature Tray. Shared across phones and desktop. */
+.fab-ui { --pcg-ink:#080f20; --pcg-panel:#101a30; --pcg-gold:#d8b46b; --pcg-line:#8d7346; --pcg-cyan:#8cd7dc; --pcg-muted:#b5bdcc; }
+body.fab-ui #game,body.fab-ui #stage { position:fixed; inset:0; height:auto; display:block; }
+body.fab-ui #topbar,body.fab-ui #party,body.fab-ui #game>#panel { display:none; }
+body.fab-ui #view { width:100%; height:100%; }
+body.fab-ui.has-game:not(.in-battle):not(.opening-cutscene-active) #mobilebar { display:block; }
+.fab-ui #mobilebar { --hud-surface:#10192ef5; --hud-edge:#9a8051; --hud-muted:#b5bdcc; }
+.fab-ui .hud-header { position:fixed; z-index:6; top:calc(var(--ui-top-inset) + 8px); left:14px; right:14px; width:auto; max-width:560px; border:1px solid #c4a15c88; border-radius:4px 17px 4px 17px; background:linear-gradient(115deg,#0c1529f2,#1b2639ef); box-shadow:0 8px 28px #0005,inset 0 1px #ead09c29; overflow:hidden; }
+.fab-ui .hud-overview { padding:8px 10px; display:flex; align-items:center; gap:11px; }
+.fab-ui .hud-mini { width:52px; height:52px; flex:none; border-radius:50%; border:2px solid var(--pcg-gold); box-shadow:0 0 0 3px #0b1427; }
+.fab-ui #hudchip { display:grid; grid-template-columns:1fr auto; gap:3px 8px; padding:0; border:0; width:100%; min-width:0; color:#f5efdf; background:transparent; text-align:left; font:12px Georgia,serif; }
+.fab-ui .hud-house { grid-column:1; font-size:10px; text-transform:uppercase; letter-spacing:1.4px; color:var(--pcg-gold); }
+.fab-ui .hud-place { grid-row:2; font-size:19px; }
+.fab-ui .hud-date { grid-column:2; grid-row:1; font-size:11px; }
+.fab-ui .hud-health { grid-column:1 / -1; grid-row:3; font-size:11px; }
+.fab-ui .hud-health meter { width:64px; height:6px; }
+.fab-ui #mobile-goal #guide-goal { position:static; transform:none; width:100%; max-width:none; border:0; border-top:1px solid #b4985a40; border-radius:0; background:#050c1b65; min-height:32px; text-align:left; padding:7px 12px; font:11px/1.3 Georgia,serif; color:#dcc590; }
+/* Individual FABs float above the world, leaving the centre of the map open. */
+.fab-ui .hud-dock.fab-rail { position:fixed; z-index:6; left:auto; right:max(12px,env(safe-area-inset-right,0px)); bottom:calc(150px + env(safe-area-inset-bottom,0px)); width:54px; display:flex; flex-direction:column; gap:11px; padding:0; border:0; border-radius:0; background:transparent; box-shadow:none; }
+.fab-ui .fab-rail > button,.fab-ui .fab-rail summary { display:flex; flex-direction:column; align-items:center; justify-content:center; width:52px; height:52px; min-height:52px; padding:5px; border:1px solid #dec58b99; border-radius:50%; color:#f1dca8; background:radial-gradient(circle at 35% 20%,#33425d,#0b1428 80%); box-shadow:0 4px 15px #0009,inset 0 0 0 3px #10192c; font:10px Georgia,serif; line-height:1; text-align:center; list-style:none; cursor:pointer; }
+.fab-ui .fab-rail > button:hover,.fab-ui .fab-rail summary:hover,.fab-ui .fab-rail details[open] summary { color:#fff2cd; border-color:#ffdf91; background:#30415d; }
+.fab-ui .fab-glyph { font-size:23px; line-height:1.1; }
+.fab-ui .fab-rail small { font-size:9px; text-transform:uppercase; letter-spacing:.6px; margin-top:2px; }
+.fab-ui .fab-rail details { position:relative; }
+.fab-ui .fab-rail .hud-camera summary canvas { width:26px; height:26px; }
+.fab-ui .fab-rail #menuBtn { background:radial-gradient(circle at 35% 20%,#7b653c,#30271b); border-color:#ecd190; }
+.fab-ui .fab-rail .hud-stop { display:none!important; }
+.fab-ui .hud-camera .mapctl { position:absolute; top:auto!important; left:auto; right:66px; bottom:0; display:flex; flex-direction:column; gap:6px; padding:8px; background:#0d172ff5; border:1px solid var(--pcg-line); border-radius:12px; }
+.fab-ui .hud-camera:not([open]) .mapctl { display:none; }
+.fab-ui .hud-log-panel { position:fixed; left:12px; right:78px; bottom:calc(145px + env(safe-area-inset-bottom,0px)); width:auto; max-width:540px; max-height:min(52vh,430px); background:#0c1529f5; border:1px solid #b89b60; border-radius:12px 12px 3px 3px; box-shadow:0 12px 40px #0008; }
+/* Signature: chamfered wings cradle a raised character medallion. */
+.signature-tray { position:relative; display:grid; grid-template-columns:minmax(0,1fr) 74px minmax(0,1fr); align-items:center; gap:0; width:100%; height:78px; filter:drop-shadow(0 5px 12px #0007); }
+.world-signature { position:fixed; z-index:6; left:12px; right:12px; bottom:calc(31px + env(safe-area-inset-bottom,0px)); width:auto; max-width:760px; margin:0 auto; }
+.signature-tray .signature-wing { position:relative; display:flex; flex-direction:column; justify-content:center; gap:4px; width:100%; min-width:0; height:64px; margin:0; padding:9px 14px; border:0; border-radius:0; color:#f2e4c4; background:linear-gradient(120deg,#20314e,#0b1428); font:bold 16px/1.1 Georgia,serif; cursor:pointer; box-shadow:inset 0 2px var(--pcg-gold),inset 0 -2px #8b7045; }
+.signature-tray .signature-left { clip-path:polygon(13px 0,100% 0,100% 100%,13px 100%,0 50%); padding-right:12px; text-align:left; }
+.signature-tray .signature-right { clip-path:polygon(0 0,calc(100% - 13px) 0,100% 50%,calc(100% - 13px) 100%,0 100%); text-align:right; align-items:flex-end; padding-left:12px; background:linear-gradient(110deg,#574326,#9a7437); color:#fff4d7; }
+.signature-tray .signature-wing:hover:not(:disabled) { filter:brightness(1.18); }
+.signature-wing strong { max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px; text-transform:uppercase; letter-spacing:1px; }
+.signature-tray .signature-wing small { display:block; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:9px/1.25 Georgia,serif; color:#d4c5a8; text-transform:uppercase; letter-spacing:.6px; }
+.signature-tray .signature-wing:disabled { opacity:.6; cursor:default; }
+.signature-center { position:relative; height:82px; display:flex; align-items:center; justify-content:center; z-index:2; }
+.signature-medallion { position:relative; display:flex; align-items:center; justify-content:center; width:86px; height:86px; flex:none; border:3px solid #f0d498; border-radius:50%; background:radial-gradient(circle at 50% 35%,#344561,#101a31); box-shadow:0 0 0 4px #76603d,0 0 0 6px #0a1327,0 3px 22px #eac47545; padding:0; cursor:pointer; }
+.signature-medallion canvas { width:68px; height:68px; object-fit:contain; border-radius:50%; image-rendering:pixelated; }
+.medallion-rim { position:absolute; inset:3px; border:1px solid #e8d9ac70; border-radius:50%; pointer-events:none; }
+.signature-caption { position:fixed; z-index:6; left:12px; right:12px; bottom:calc(9px + env(safe-area-inset-bottom,0px)); text-align:center; color:#e7ddc4; text-shadow:0 1px 5px #000; font:9px Georgia,serif; letter-spacing:1.1px; }
+body.fab-ui:not(.has-game) .signature-tray,body.opening-cutscene-active .world-signature,body.opening-cutscene-active .signature-caption { display:none; }
+/* Location context menus rise as a deck of large, thumb-friendly action cards. */
+.fab-ui .signature-context.modal-wrap { align-items:end; padding:12px max(10px,env(safe-area-inset-right,0px)) calc(15px + env(safe-area-inset-bottom,0px)); background:linear-gradient(transparent,#040a16bb); }
+.fab-ui .signature-context .modal { width:min(720px,100%); max-height:72dvh; border:1px solid #d3b77e; border-top:3px solid #f0d79c; border-radius:18px 18px 5px 5px; background:repeating-linear-gradient(130deg,#12203b,#12203b 24px,#111c33 24px,#111c33 48px); padding:16px; box-shadow:0 -12px 50px #0008; }
+.fab-ui .signature-context .here-sheet { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.fab-ui .signature-context .here-sheet > p,.fab-ui .signature-context .here-sheet > h3,.fab-ui .signature-context .here-sheet > h4 { grid-column:1 / -1; margin:3px 0 6px; }
+.fab-ui .signature-context button.act { background:linear-gradient(135deg,#213351,#142039); border:1px solid #8d805f; border-left:3px solid #dfc58b; border-radius:4px 12px 4px 12px; min-height:64px; font-size:14px; padding:10px; margin:0; color:#f8e8bf; }
+.fab-ui .signature-context button.act small { font:10px/1.4 Georgia,serif; color:#bfcbd9; }
+.fab-ui .signature-context .sheet-close { display:none; }
+/* Combat Signature Tray: coloured ability cards, focus, and the acting character. */
+.signature-battle-banner { display:none; }
+body.fab-ui.in-battle .signature-battle-banner { display:flex; align-items:center; flex-wrap:wrap; gap:8px; position:fixed; z-index:6; top:calc(var(--ui-top-inset) + 5px); left:12px; right:12px; max-width:760px; margin:auto; color:#f0e8d2; background:linear-gradient(110deg,#0c152af5,#1c2840ed); padding:8px 11px; border:1px solid #bba16d; border-radius:4px 14px 4px 14px; }
+.signature-battle-banner > div:first-child { display:grid; gap:3px; flex:1; min-width:0; }
+.signature-battle-banner small { font:8px Georgia,serif; letter-spacing:1.4px; color:#d9bb7a; }
+.signature-battle-banner b { font:600 14px Georgia,serif; }
+.signature-battle-banner button { border-radius:50%; border:1px solid #ad9664; color:#edd7a6; background:#17243c; min-width:34px; min-height:34px; }
+.battle-round { padding:5px 9px; color:#13203a; background:#e6c77e; font:bold 11px Georgia,serif; border-radius:4px; }
+.signature-enemies { flex-basis:100%; display:flex; flex-wrap:nowrap; overflow:auto; font-size:10px; margin:0!important; }
+.fab-ui.in-battle #mobilebar { display:none!important; }
+.fab-ui.in-battle #sheet { display:block; position:fixed; z-index:6; bottom:0; left:0; right:0; width:min(780px,100%); margin:auto; overflow:visible; max-height:none; border:0; background:linear-gradient(140deg,#0c1529f7,#162342f7); box-shadow:0 -10px 40px #0005; padding:10px 12px calc(6px + env(safe-area-inset-bottom,0px)); border-top:2px solid #bea06a; border-radius:16px 16px 0 0; }
+.fab-ui #sheet #panel { display:flex; flex-direction:column; padding:0; width:100%; gap:7px; border:0; background:none; }
+.fab-ui #sheet #panel > h3,.fab-ui #sheet .blog { display:none; }
+.fab-ui .signature-turn { display:flex; align-items:center; justify-content:space-between; min-height:32px; font-size:12px; padding:0 3px; }
+.fab-ui .signature-turn small { font-size:10px; }
+.fab-ui #sheet .signature-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.fab-ui #sheet button.signature-card { display:block; min-height:74px; width:100%; padding:8px 10px; text-align:left; color:#f0e5d8; border:1px solid #ac8d5d; border-left:3px solid #dfb4b3; border-radius:4px 12px 4px 12px; background:linear-gradient(125deg,#362c46,#142038); font:bold 14px/1.25 Georgia,serif; margin:0; }
+.fab-ui #sheet button.signature-card[hidden] { display:none; }
+.fab-ui #sheet button.signature-card small { color:#c7c3cd; font:10px/1.3 Georgia,serif; margin-top:4px; max-height:26px; overflow:hidden; }
+.signature-card-type { display:flex; align-items:center; justify-content:space-between; gap:4px; color:#e5b6bd; font:8px Georgia,serif; letter-spacing:1px; margin-bottom:5px; }
+.signature-cost { color:#162335; border-radius:8px; background:#b7d4de; padding:3px 5px; font:bold 9px Georgia,serif; white-space:nowrap; }
+.fab-ui #sheet button.sig-protection { background:linear-gradient(125deg,#214248,#132b35); border-left-color:#90d3ca; }
+.sig-protection .signature-card-type { color:#99ddd5; }
+.fab-ui #sheet button.sig-enhancement { background:linear-gradient(125deg,#342c57,#17233c); border-left-color:#c9a8f1; }
+.sig-enhancement .signature-card-type { color:#c9b0f1; }
+.fab-ui #sheet button.sig-supplies { background:linear-gradient(125deg,#384536,#19282a); border-left-color:#c2d49d; }
+.sig-supplies .signature-card-type { color:#c2d49d; }
+.fab-ui #sheet .signature-card:disabled { opacity:.4; filter:saturate(.35); }
+.fab-ui #sheet .signature-tray button.signature-wing { width:100%; padding:10px 14px; font-size:17px; text-transform:uppercase; letter-spacing:1px; }
+.fab-ui #sheet .signature-tray button.signature-wing small { font-size:9px; text-transform:none; letter-spacing:0; }
+.signature-pages { display:flex; align-items:center; justify-content:center; gap:16px; font-size:10px; color:#d8c494; }
+.signature-pages button { background:none; border:1px solid #86764f; color:#f4e5c1; border-radius:50%; width:28px; height:28px; }
+.battle-fab-tools { display:flex; gap:5px; }
+.fab-ui .battle-fab-tools .battle-flee-fab { font-size:9px; min-height:28px; border-radius:6px; padding:4px 8px; }
+.battle-fab-tools small { display:none!important; }
+.fab-ui .bt-focus i.on { background:#a9ddec; box-shadow:0 0 8px #89cae577; }
+.fab-ui .toast { background:#0c172e; border:1px solid var(--pcg-gold); border-radius:4px 12px 4px 12px; }
+.fab-ui button:focus-visible,.fab-ui summary:focus-visible { outline:3px solid #a6e4ed; outline-offset:3px; }
+@media(min-width:901px){
+ .fab-ui .hud-header { right:auto; width:380px; }
+ .fab-ui .fab-rail { right:24px!important; bottom:155px!important; }
+ .world-signature { bottom:38px; }
+ .signature-caption { bottom:15px; }
+ .fab-ui #drawer { display:flex; position:fixed; z-index:12; top:var(--ui-top-inset); bottom:18px; right:20px; width:480px; max-width:calc(100vw - 40px); transform:translateX(120%); background:#10192e; border:1px solid var(--pcg-gold); border-radius:14px; }
+ .fab-ui.drawer-open #drawer { transform:none; }
+ .fab-ui #backdrop { position:fixed; inset:0; z-index:11; background:#0008; }
+ .fab-ui.drawer-open #backdrop { display:block; }
+}
+@media(max-width:360px){
+ .signature-medallion { width:74px; height:74px; }
+ .signature-medallion canvas { width:58px; height:58px; }
+ .signature-tray { grid-template-columns:minmax(0,1fr) 62px minmax(0,1fr); }
+ .signature-tray .signature-wing { padding:8px 11px; }
+ .signature-wing strong { font-size:13px; }
+ .fab-ui .hud-date { font-size:9px; }
+}
+@media(max-height:520px){
+ .fab-ui .hud-header { width:300px; right:auto; }
+ .fab-ui .hud-mini { width:36px; height:36px; }
+ .fab-ui #mobile-goal { display:none; }
+ .fab-ui .fab-rail { flex-direction:row!important; right:12px!important; bottom:128px!important; width:auto!important; }
+ .fab-ui #sheet .signature-actions { grid-template-columns:repeat(4,1fr); }
+ .fab-ui #sheet button.signature-card { min-height:58px; font-size:11px; }
+ .fab-ui #sheet button.signature-card small { display:none; }
+ .fab-ui.in-battle #sheet { padding-top:5px; }
+}
+@media(prefers-reduced-motion:reduce){ .fab-ui *, .fab-ui *::before,.fab-ui *::after { scroll-behavior:auto!important; transition:none!important; } }
