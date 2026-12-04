@@ -660,7 +660,8 @@ UI.updateChip = function () {
     h('span', { class: 'hud-house' }, `House ${G.house.name}`),
     h('b', { class: 'hud-place' }, place),
     h('span', { class: 'hud-date' }, `${seasonName()} ${year()} · `, h('b', { class: 'hud-gold' }, `${Math.round(G.house.gold)} gold`)),
-    mc && h('span', { class: 'hud-health' },
+    // replaceChildren() would print a bare `false` as text when there is no hero
+    !mc ? '' : h('span', { class: 'hud-health' },
       h('span', { class: 'hud-hero' }, mc.name),
       h('span', {}, `${Math.round(mc.hp)}/${maxHp(mc)} HP`),
       h('meter', { min: 0, max: maxHp(mc), value: mc.hp, 'aria-label': `${mc.name}'s health` })),

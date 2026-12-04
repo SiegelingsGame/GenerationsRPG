@@ -298,7 +298,8 @@ TownView.renderButtons = function () {
     ].filter(Boolean));
     return;
   }
-  this.btns.replaceChildren(
+  // replaceChildren() renders a null argument as the text "null", so optional buttons are filtered out first
+  this.btns.replaceChildren(...[
     b('Tavern', () => this.use('tavern')),
     b('Market', () => this.use('market')),
     b('Inn (10g)', () => this.use('inn'), { disabled: G.house.gold < 10 }),
@@ -306,7 +307,7 @@ TownView.renderButtons = function () {
     b('Buy rumors (15g)', () => this.buyRumors(), { disabled: G.house.gold < 15, title: 'stand a round of drinks' }),
     mc && canTakeSpouse(mc) ? b(isWidowed(mc) ? 'Seek a new spouse' : 'Seek match', () => { Game.seekNewSpouse({ townIdx: this.idx }); }, { title: 'compatible adults in town' }) : null,
     b('Leave town', () => this.close(), { cls: 'leave' }),
-  );
+  ].filter(Boolean));
 };
 // what a townsperson says depends on who they are and how they see the House
 TownView.line = function (c) {
