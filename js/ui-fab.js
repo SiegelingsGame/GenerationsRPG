@@ -13,6 +13,11 @@
   for(const name of names){const original=scene[name];scene[name]=function(...args){UI.revealSceneTray(this);const result=original.apply(this,args);UI.updateChip();return result;};}
  }
  // A shared vector frame keeps every edge and circular cutout aligned at any viewport width.
+ UI.measureBattleTray=function(){
+  if(!this.mob||!Battle.active){Render.battleInset=0;return;}
+  const tray=this.mob.sheet.getBoundingClientRect(),canvas=$('#view').getBoundingClientRect();
+  Render.battleInset=Math.max(0,canvas.bottom-tray.top);
+ };
  UI.mountDockFrame=function(dock){
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('signature-frame');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');dock.prepend(svg);
   if(!this.dockResize)this.dockResize=new ResizeObserver(entries=>{for(const {target} of entries)this.drawDockFrame(target);});
@@ -109,6 +114,7 @@
   this.mob.signature=h('nav',{class:'signature-tray world-signature','aria-label':'Signature travel tray'},here,this.mob.sigCenter,this.mob.sigRight);
   this.mob.sigCaption=h('div',{class:'signature-caption','aria-live':'polite'});
   document.body.append(this.mob.signature,this.mob.sigCaption);this.mountDockFrame(this.mob.signature);
+  this.battleTrayResize=new ResizeObserver(()=>this.measureBattleTray());this.battleTrayResize.observe(this.mob.sheet);
   this.battleBanner=h('div',{class:'signature-battle-banner'});document.body.append(this.battleBanner);
  };
  UI.updateChip=function(){
@@ -153,7 +159,7 @@
    if(drawerOpen){document.body.classList.add('drawer-open');this.mob.drawer.setAttribute('aria-hidden','false');this.renderDrawer();}
   }
   if(Battle.active&&this.mob&&$('#panel').parentNode!==this.mob.sheet)this.mob.sheet.append($('#panel'));
-  this.updateChip();
+  this.updateChip();this.measureBattleTray();
  };
  UI.battleChanged=function(){
   const previous=document.querySelector('.battle-signature');if(previous){this.dockResize?.unobserve(previous);previous.remove();}
@@ -198,6 +204,6 @@
   if(!defend)defend=h('button',{disabled:true},...label('NEXT',this.targeting?'Choose target':'Stand ready'));
   attack.classList.add('signature-wing','signature-left');defend.classList.add('signature-wing','signature-right');
   dock.append(attack,center,defend);document.body.append(dock);this.mountDockFrame(dock);
-  Render.battleInset=this.mob.sheet.offsetHeight||0;this.updateChip();
+  this.measureBattleTray();this.updateChip();
  };
 })();
