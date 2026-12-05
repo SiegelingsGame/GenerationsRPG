@@ -1863,7 +1863,7 @@ Render.drawBattle = function () {
   }
   c.restore();
   // title (a cutscene has its own captions)
-  if (Battle.cinematic) return;
+  if (Battle.cinematic || document.body.classList.contains('fab-ui')) return;
   c.font = `600 ${bs < 0.7 ? 14 : 18}px Georgia, serif`; c.textAlign = 'center'; c.fillStyle = '#f2ead8';
   c.fillText(`${Battle.title} — Round ${Math.max(1, Battle.round)}`, this.w / 2, bs < 0.7 ? 22 : 34);
 };

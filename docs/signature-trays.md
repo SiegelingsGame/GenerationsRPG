@@ -11,3 +11,5 @@ Modal callers can provide `tray: { kind, title, primary }`, where `primary` is t
 Reference review: SiegelingTCG `src/main/resources/static/js/adventure.js` (`syncMapDockWings`, `syncBattleMenuWings`, `syncSiegeFabFace`), `js/shield-navigation.js`, and `css/siege-fab.css`; AnimeVsPlus2 `js/game.js` hub/return navigation and `css/style.css`, plus the NoAnime-rewrite branch. Generations retains its own artwork, gothic charcoal and oxblood palette, game actions and desktop support.
 
 Validation: `tests/context-trays.test.cjs`, `tests/scene-trays.test.cjs`, and `tests/fab-ui.test.cjs`. Set `GAME_TEST_URL` to the running game server.
+
+The dock frame is a measured SVG, redrawn through a shared ResizeObserver. Both flank outlines and the seal cutout derive from the current dock width and seal radius; no raster frame or disconnected border strips are used. Panels share the dock's width and meet its circular notch. Scene selections explicitly reveal collapsed trays, and detail pages opened directly from House preserve a return route. `tests/dock-polish.test.cjs` exercises repeated scene selection, detail navigation, resizing, touch bounds and hit testing.

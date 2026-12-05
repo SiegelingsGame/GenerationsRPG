@@ -7,6 +7,29 @@
  UI.signatureLeader=function(){this.fromHouse(()=>this.showChar(ch(G.mcId)))();};
  UI.openDrawer=function(){oldOpenDrawer.call(this);this.updateChip();};
  UI.closeDrawer=function(){oldCloseDrawer.call(this);this.updateChip();};
+ // Real interactions reveal their tray; toggling the seal remains an explicit hide/show action.
+ UI.revealSceneTray=function(scene){if(!scene?.el)return;scene.menuCollapsed=false;scene.el.classList.remove('scene-menu-collapsed','camp-menu-collapsed');};
+ for(const [scene,names] of [[TownView,['select','use']],[ChurchView,['use']],[Campfire,['talk','shareStories','rest']]]){
+  for(const name of names){const original=scene[name];scene[name]=function(...args){UI.revealSceneTray(this);const result=original.apply(this,args);UI.updateChip();return result;};}
+ }
+ // A shared vector frame keeps every edge and circular cutout aligned at any viewport width.
+ UI.mountDockFrame=function(dock){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('signature-frame');svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');dock.prepend(svg);
+  if(!this.dockResize)this.dockResize=new ResizeObserver(entries=>{for(const {target} of entries)this.drawDockFrame(target);});
+  this.dockResize.observe(dock);this.drawDockFrame(dock);
+ };
+ UI.drawDockFrame=function(dock){
+  const w=dock.clientWidth;if(!w)return;const svg=dock.querySelector('.signature-frame');if(!svg)return;
+  const seal=dock.querySelector('.signature-medallion'),size=seal?.offsetWidth||Math.min(84,Math.max(72,innerWidth*.22));
+  const left=dock.querySelector(':scope > .signature-left'),right=dock.querySelector(':scope > .signature-right');
+  const key=[w,size,left?.disabled,right?.disabled].join(':');if(svg.dataset.key===key)return;svg.dataset.key=key;
+  const cx=w/2,r=size/2+6,d=Math.sqrt(r*r-30*30),a=cx-d,b=cx+d,id=dock.classList.contains('world-signature')?'world':'battle';
+  svg.setAttribute('viewBox',`0 0 ${w} 96`);
+  svg.innerHTML=`<defs><linearGradient id="dock-steel-${id}" x2="0" y2="1"><stop stop-color="#38323f"/><stop offset="1" stop-color="#191821"/></linearGradient><linearGradient id="dock-blood-${id}" x2="0" y2="1"><stop stop-color="#683445"/><stop offset="1" stop-color="#351d2a"/></linearGradient></defs>
+   <path class="frame-left" d="M20 18 H${a} A${r} ${r} 0 0 0 ${a} 78 H20 L6 48 Z" fill="url(#dock-steel-${id})" stroke="#a38a60" stroke-width="1.25" stroke-linejoin="round" opacity="${left?.disabled?'.5':'1'}"/>
+   <path class="frame-right" d="M${b} 18 H${w-20} L${w-6} 48 L${w-20} 78 H${b} A${r} ${r} 0 0 0 ${b} 18 Z" fill="url(#dock-blood-${id})" stroke="#b69a68" stroke-width="1.25" stroke-linejoin="round" opacity="${right?.disabled?'.5':'1'}"/>
+   <path d="M22 21 H${a-4} M${b+4} 21 H${w-22}" fill="none" stroke="#e1c78f" stroke-opacity=".2"/>`;
+ };
  // One context contract drives the face, both wings and the attached tray.
  UI.trayActionLabel=function(button){const text=(button.firstChild?.textContent||button.textContent).trim();return /^Make camp$/i.test(text)?'Make Camp':text;};
  UI.toggleTray=function(entry){entry.collapsed=!entry.collapsed;entry.el.classList.toggle('tray-collapsed',entry.collapsed);this.updateChip();};
@@ -50,16 +73,20 @@
   return null;
  };
  const originalModal=UI.modal;
- UI.modal=function(content,opts={}){const wrap=originalModal.call(this,content,opts);const entry=this.modalStack[this.modalStack.length-1];entry.tray=opts.tray||{};if(G?.mcId&&!opts.cls?.includes('founding'))wrap.classList.add('signature-context');this.updateChip();return wrap;};
+ UI.modal=function(content,opts={}){if(document.body.classList.contains('drawer-open')){const tab=this.houseTab;opts={...opts,onback:opts.onback||this.nextMenuBack||(()=>{this.houseTab=tab;this.openDrawer();})};this.closeDrawer();}const wrap=originalModal.call(this,content,opts);const entry=this.modalStack[this.modalStack.length-1];entry.tray=opts.tray||{};if(G?.mcId&&!opts.cls?.includes('founding'))wrap.classList.add('signature-context');this.updateChip();return wrap;};
  for(const name of ['closeAll','closeModalQuiet']){const original=UI[name];UI[name]=function(...args){const result=original.apply(this,args);this.updateChip();return result;};}
  for(const scene of [Campfire,TownView,ChurchView]){
   const start=scene.start,render=scene.renderButtons;
-  scene.start=function(...args){this.menuCollapsed=false;const result=start.apply(this,args);UI.updateChip();return result;};
+  scene.start=function(...args){this.menuCollapsed=false;const result=start.apply(this,args);UI.revealSceneTray(this);UI.updateChip();return result;};
   scene.renderButtons=function(...args){const result=render.apply(this,args);if(this.btns&&!this.btns.querySelector('.scene-house-action'))this.btns.append(h('button',{class:'camp-btn scene-house-action',onclick:()=>UI.openSignatureHouse()},'House'));UI.updateChip();return result;};
  }
  const restCamp=Campfire.rest;
  Campfire.rest=function(...args){const result=restCamp.apply(this,args);if(this.open&&this.btns&&!this.btns.querySelector('.scene-house-action'))this.btns.append(h('button',{class:'camp-btn scene-house-action',onclick:()=>UI.openSignatureHouse()},'House'));UI.updateChip();return result;};
  const label=(eyebrow,title)=>[h('small',{class:'sig-eyebrow'},eyebrow),h('strong',{},title)];
+ UI.contextGlyph=function(context){
+  const paths={camp:'M12 3c2 4-2 4 1 7 2-1 2-3 2-3 5 5 5 10 1 12-3 2-8 1-10-2-3-5 1-7 1-10 1 3 2 3 2 3 2-2 1-4 3-7Z',city:'M4 21V9h5v12M15 21V9h5v12M3 9V5h2v2h2V5h2v4M15 9V5h2v2h2V5h2v4M9 11h6M10 21v-5a2 2 0 0 1 4 0v5M2 21h20',church:'M5 21V11l7-5 7 5v10M3 21h18M12 2v5M9 4h6M10 21v-5a2 2 0 0 1 4 0v5',cave:'M2 21 6 8l6-5 6 5 4 13H2Zm6 0v-6a4 4 0 0 1 8 0v6',event:'M6 22V3M6 3c4-4 8 4 12 0v10c-4 4-8-4-12 0',place:'M12 22s8-8 8-13A8 8 0 0 0 4 9c0 5 8 13 8 13Zm0-17a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',menu:'M5 5h14M5 12h14M5 19h14'};
+  const holder=h('span',{class:'signature-context-icon','aria-hidden':'true'}),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.innerHTML=`<path d="${paths[context.kind]||paths.menu}"/>`;holder.append(svg);return holder;
+ };
  UI.signatureMedallion=function(c,action){return h('button',{class:'signature-medallion','aria-label':c?`View ${c.name}`:'View House',onclick:action},c?portrait(c,70):Heraldry.canvas(G.house.heraldry,70),h('span',{class:'medallion-rim','aria-hidden':'true'}));};
  UI.buildMobile=function(){
   oldBuild.call(this);document.body.classList.add('fab-ui');
@@ -81,7 +108,7 @@
   this.mob.sigCenter=h('div',{class:'signature-center'});
   this.mob.signature=h('nav',{class:'signature-tray world-signature','aria-label':'Signature travel tray'},here,this.mob.sigCenter,this.mob.sigRight);
   this.mob.sigCaption=h('div',{class:'signature-caption','aria-live':'polite'});
-  document.body.append(this.mob.signature,this.mob.sigCaption);
+  document.body.append(this.mob.signature,this.mob.sigCaption);this.mountDockFrame(this.mob.signature);
   this.battleBanner=h('div',{class:'signature-battle-banner'});document.body.append(this.battleBanner);
  };
  UI.updateChip=function(){
@@ -89,7 +116,7 @@
   const mc=ch(G.mcId);const here=$('#hereBtn');here.replaceChildren(...label('LOCATION',this.placeName()));
   const context=this.signatureContext();
   const key=`${mc.id}:${context?.kind||'world'}:${context?.title||''}`;
-  if(this.mob.sigCenter.dataset.key!==key){this.mob.sigCenter.dataset.key=key;const face=this.signatureMedallion(null,()=>this.trayRoot());if(context&&context.kind!=='house')face.replaceChildren(h('span',{class:'signature-context-icon','aria-hidden':'true'},context.icon),h('span',{class:'medallion-rim','aria-hidden':'true'}));face.setAttribute('aria-label',context?'Open '+context.title+' menu':'View House');this.mob.sigCenter.replaceChildren(face);}
+  if(this.mob.sigCenter.dataset.key!==key){this.mob.sigCenter.dataset.key=key;const face=this.signatureMedallion(null,()=>this.trayRoot());if(context&&context.kind!=='house')face.replaceChildren(this.contextGlyph(context),h('span',{class:'medallion-rim','aria-hidden':'true'}));face.setAttribute('aria-label',context?'Open '+context.title+' menu':'View House');this.mob.sigCenter.replaceChildren(face);}
   let target=Living.dest;
   const q=G.world.doom.quest,escort=Escort.active()[0];
   const title=Living.moving?'Stop':escort?'Escort':q?'Quest':'Chronicle';
@@ -107,13 +134,14 @@
   const combat=document.querySelector('.battle-signature');
   if(combat){
    const center=combat.querySelector('.signature-center');const faceKey=`${context?.kind||'battle'}:${context?.title||''}`;
-   if(center.dataset.context!==faceKey){center.dataset.context=faceKey;const face=this.signatureMedallion(null,()=>this.trayRoot());face.setAttribute('aria-label',context?'Open '+context.title+' menu':'View House');if(context&&context.kind!=='house')face.replaceChildren(h('span',{class:'signature-context-icon'},context.icon),h('span',{class:'medallion-rim'}));center.replaceChildren(face);}
+   if(center.dataset.context!==faceKey){center.dataset.context=faceKey;const face=this.signatureMedallion(null,()=>this.trayRoot());face.setAttribute('aria-label',context?'Open '+context.title+' menu':'View House');if(context&&context.kind!=='house')face.replaceChildren(this.contextGlyph(context),h('span',{class:'medallion-rim'}));center.replaceChildren(face);}
    if(context){
-    if(!combat.houseWings)combat.houseWings=[combat.firstElementChild,combat.lastElementChild];
-    combat.firstElementChild.replaceWith(h('button',{class:'signature-wing signature-left','aria-label':context.closeLabel,disabled:!!context.locked,onclick:()=>{const ctx=this.signatureContext();if(ctx&&!ctx.locked)ctx.close();}},...label('RETURN',context.left)));
-    combat.lastElementChild.replaceWith(h('button',{class:'signature-wing signature-right','aria-label':context.rightLabel,disabled:!!context.disabled,onclick:()=>this.signatureContext()?.primary()},...label(context.sub,context.right)));
-   }else if(combat.houseWings){combat.firstElementChild.replaceWith(combat.houseWings[0]);combat.lastElementChild.replaceWith(combat.houseWings[1]);delete combat.houseWings;}
+    if(!combat.houseWings)combat.houseWings=[combat.querySelector(':scope > .signature-left'),combat.querySelector(':scope > .signature-right')];
+    combat.querySelector(':scope > .signature-left').replaceWith(h('button',{class:'signature-wing signature-left','aria-label':context.closeLabel,disabled:!!context.locked,onclick:()=>{const ctx=this.signatureContext();if(ctx&&!ctx.locked)ctx.close();}},...label('RETURN',context.left)));
+    combat.querySelector(':scope > .signature-right').replaceWith(h('button',{class:'signature-wing signature-right','aria-label':context.rightLabel,disabled:!!context.disabled,onclick:()=>this.signatureContext()?.primary()},...label(context.sub,context.right)));
+   }else if(combat.houseWings){combat.querySelector(':scope > .signature-left').replaceWith(combat.houseWings[0]);combat.querySelector(':scope > .signature-right').replaceWith(combat.houseWings[1]);delete combat.houseWings;}
   }
+  this.drawDockFrame(this.mob.signature);if(combat)this.drawDockFrame(combat);
   this.mob.sigCaption.textContent=context?`${context.title.toUpperCase()} · ${context.collapsed?'TAP THE SEAL FOR ACTIONS':'CHOOSE AN ACTION'}`:Living.moving?'ON THE ROAD · THE WORLD MOVES WITH YOU':`GENERATION ${G.house.generation} · ${mc.name.toUpperCase()}`;
  };
  UI.placeLayout=function(){
@@ -128,7 +156,7 @@
   this.updateChip();
  };
  UI.battleChanged=function(){
-  document.querySelector('.battle-signature')?.remove();
+  const previous=document.querySelector('.battle-signature');if(previous){this.dockResize?.unobserve(previous);previous.remove();}
   oldBattle.call(this);if(!Battle.active||!this.mob)return;
   document.body.classList.add('in-battle');if($('#panel').parentNode!==this.mob.sheet)this.mob.sheet.append($('#panel'));
   const panel=$('#panel'),u=Battle.cur;
@@ -154,7 +182,7 @@
     const role=skill?.role;const category=this.targeting?'TARGET':text.startsWith('Potion')?'SUPPLIES':['guard','shield'].includes(role)?'PROTECTION':['buff','rally','heal'].includes(role)?'ENHANCEMENT':'SIGNATURE';
     btn.classList.add('signature-card',`sig-${category.toLowerCase()}`);
     const badge=h('span',{class:'signature-card-type'},category);
-    if(skill)badge.append(h('span',{class:'signature-cost'},`${skill.cost} FOCUS`));
+    if(skill){badge.append(h('span',{class:'signature-cost'},`${skill.cost} FOCUS`));const description=btn.querySelector('small');if(description)description.textContent=skill.desc;}
     btn.prepend(badge);
    }
    const cards=Array.from(grid.children).filter(b=>!extra.includes(b));
@@ -169,7 +197,7 @@
   if(!attack)attack=h('button',{disabled:!this.targeting,onclick:()=>{this.targeting=null;this.battleChanged();}},...label('ACTION',this.targeting?'← Back':'Resolving'));
   if(!defend)defend=h('button',{disabled:true},...label('NEXT',this.targeting?'Choose target':'Stand ready'));
   attack.classList.add('signature-wing','signature-left');defend.classList.add('signature-wing','signature-right');
-  dock.append(attack,center,defend);document.body.append(dock);
+  dock.append(attack,center,defend);document.body.append(dock);this.mountDockFrame(dock);
   Render.battleInset=this.mob.sheet.offsetHeight||0;this.updateChip();
  };
 })();
