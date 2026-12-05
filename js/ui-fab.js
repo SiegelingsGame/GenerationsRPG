@@ -7,6 +7,19 @@
  UI.signatureLeader=function(){this.fromHouse(()=>this.showChar(ch(G.mcId)))();};
  UI.openDrawer=function(){oldOpenDrawer.call(this);this.updateChip();};
  UI.closeDrawer=function(){oldCloseDrawer.call(this);this.updateChip();};
+ // Resolve the open surface at click time so flanks never retain a stale travel action.
+ UI.signatureContext=function(){
+  const top=this.modalStack[this.modalStack.length-1];
+  if(top){
+   const primary=[...top.el.querySelectorAll('button.act,button.w-go,button.fd-btn')].find(b=>b.getClientRects().length&&!b.disabled&&!b.classList.contains('danger')&&/^Make camp$/i.test(b.firstChild?.textContent||''));
+   return {key:top.el,left:'Close Menu',closeLabel:'Close menu',locked:top.locked,close:()=>this.closeModal(),right:primary?'Make Camp':'House',rightLabel:primary?'Make Camp':'Open House',sub:primary?'REST WITH YOUR PARTY':'YOUR HOUSE',primary:()=>primary?primary.click():this.openSignatureHouse()};
+  }
+  if(document.body.classList.contains('drawer-open'))return {key:this.mob.drawer,left:'Close',closeLabel:'Close house menu',close:()=>this.closeDrawer(),right:'Leader',rightLabel:'View Leader',sub:'HEAD OF HOUSE',primary:()=>this.signatureLeader()};
+  return null;
+ };
+ for(const name of ['modal','closeAll','closeModalQuiet']){
+  const original=UI[name];UI[name]=function(...args){const result=original.apply(this,args);this.updateChip();return result;};
+ }
  const label=(eyebrow,title)=>[h('small',{class:'sig-eyebrow'},eyebrow),h('strong',{},title)];
  UI.signatureMedallion=function(c,action){return h('button',{class:'signature-medallion','aria-label':c?`View ${c.name}`:'View House',onclick:action},c?portrait(c,70):Heraldry.canvas(G.house.heraldry,70),h('span',{class:'medallion-rim','aria-hidden':'true'}));};
  UI.buildMobile=function(){
@@ -18,9 +31,9 @@
   const house=$('#menuBtn');house.replaceChildren(h('span',{class:'fab-glyph','aria-hidden':'true'},'♛'),h('small',{},'House'));
   const guard=h('button',{class:'guard-fab','aria-label':'Open party',onclick:()=>{this.houseTab='guard';this.openDrawer();}},h('span',{class:'fab-glyph','aria-hidden':'true'},'⚔'),h('small',{},'Party'));
   dock.insertBefore(guard,house);
-  const here=h('button',{id:'hereBtn',class:'signature-wing signature-left',onclick:()=>document.body.classList.contains('drawer-open')?this.closeDrawer():this.openHere()});$('#hereBtn').replaceWith(here);
+  const here=h('button',{id:'hereBtn',class:'signature-wing signature-left',onclick:()=>{const ctx=this.signatureContext();if(ctx){if(!ctx.locked)ctx.close();}else this.openHere();}});$('#hereBtn').replaceWith(here);
   this.mob.sigRight=h('button',{class:'signature-wing signature-right','aria-label':'Travel action',onclick:()=>{
-   if(document.body.classList.contains('drawer-open'))return this.signatureLeader();
+   const ctx=this.signatureContext();if(ctx)return ctx.primary();
    if(Living.moving)return Living.cancel('You halt on the road.');
    if(Escort.active().length)return Escort.navigate(Escort.active()[0]);
    if(G.world.doom.quest?.x!=null)return Game.goQuest();
@@ -44,16 +57,17 @@
   if(target){const t=tileAt(Math.round(target.x),Math.round(target.y));sub=t.feature?LocationPrompt.name(t):'Following your marker';}
   this.mob.sigRight.replaceChildren(...label(sub,title));
   this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:'Travel to quest');
-  const inHouse=document.body.classList.contains('drawer-open');
-  here.setAttribute('aria-label',inHouse?'Close house menu':'Actions here');
-  if(inHouse){here.replaceChildren(...label('RETURN TO GAME','Close'));this.mob.sigRight.replaceChildren(...label('HEAD OF HOUSE','Leader'));this.mob.sigRight.setAttribute('aria-label','View Leader');}
+  const context=this.signatureContext();
+  here.disabled=!!context?.locked;
+  here.setAttribute('aria-label',context?context.closeLabel:'Actions here');
+  if(context){here.replaceChildren(...label('RETURN',context.left));this.mob.sigRight.replaceChildren(...label(context.sub,context.right));this.mob.sigRight.setAttribute('aria-label',context.rightLabel);}
   const combat=document.querySelector('.battle-signature');
   if(combat){
-   if(inHouse&&!combat.houseWings){
-    combat.houseWings=[combat.firstElementChild,combat.lastElementChild];
-    combat.houseWings[0].replaceWith(h('button',{class:'signature-wing signature-left','aria-label':'Close house menu',onclick:()=>this.closeDrawer()},...label('RETURN TO BATTLE','Close')));
-    combat.houseWings[1].replaceWith(h('button',{class:'signature-wing signature-right','aria-label':'View Leader',onclick:()=>this.signatureLeader()},...label('HEAD OF HOUSE','Leader')));
-   }else if(!inHouse&&combat.houseWings){combat.firstElementChild.replaceWith(combat.houseWings[0]);combat.lastElementChild.replaceWith(combat.houseWings[1]);delete combat.houseWings;}
+   if(context){
+    if(!combat.houseWings)combat.houseWings=[combat.firstElementChild,combat.lastElementChild];
+    combat.firstElementChild.replaceWith(h('button',{class:'signature-wing signature-left','aria-label':context.closeLabel,disabled:!!context.locked,onclick:()=>{const ctx=this.signatureContext();if(ctx&&!ctx.locked)ctx.close();}},...label('RETURN',context.left)));
+    combat.lastElementChild.replaceWith(h('button',{class:'signature-wing signature-right','aria-label':context.rightLabel,onclick:()=>this.signatureContext()?.primary()},...label(context.sub,context.right)));
+   }else if(combat.houseWings){combat.firstElementChild.replaceWith(combat.houseWings[0]);combat.lastElementChild.replaceWith(combat.houseWings[1]);delete combat.houseWings;}
   }
   this.mob.sigCaption.textContent=Living.moving?'ON THE ROAD · THE WORLD MOVES WITH YOU':`GENERATION ${G.house.generation} · ${mc.name.toUpperCase()}`;
  };

@@ -14,6 +14,10 @@ test('Signature trays preserve world navigation and combat targeting at phone an
  assert.equal(await p.evaluate(()=>document.body.classList.contains('drawer-open')),false);
  await p.getByRole('button',{name:'Open party',exact:true}).click();assert.equal(await p.evaluate(()=>UI.houseTab==='guard'&&document.body.classList.contains('drawer-open')),true);await p.evaluate(()=>{UI.closeDrawer();UI.closeAll();});
  await p.locator('.world-signature .signature-left').click();assert.equal(await p.locator('.signature-context').count(),1);await p.waitForTimeout(300);assert.equal(await p.evaluate(()=>{const tray=document.querySelector('.world-signature'),fab=tray.querySelector('button.signature-medallion'),r=fab.getBoundingClientRect(),m=document.querySelector('.signature-context .modal').getBoundingClientRect();return m.bottom<r.top&&fab.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));}),true);await p.evaluate(()=>{document.body.classList.add('scene-open');});assert.equal(await p.locator('.world-signature').isVisible(),true);await p.evaluate(()=>{document.body.classList.remove('scene-open');UI.closeAll();});
+ await p.evaluate(()=>{UI.closeAll();const t=G.world.map.tiles.find(t=>!isWater(t)&&!t.feature);G.pos={x:t.x,y:t.y};G.ppos={...G.pos};UI.refresh();UI.openHere();});
+ await p.locator('.world-signature').getByRole('button',{name:'Make Camp',exact:true}).click();
+ assert.equal(await p.evaluate(()=>Campfire.open&&UI.modalStack.length===0),true);await p.evaluate(()=>Campfire.close());
+ await p.evaluate(()=>UI.openHere());await p.locator('.world-signature').getByRole('button',{name:'Close menu',exact:true}).click();assert.equal(await p.locator('.modal-wrap').count(),0);
  await p.getByLabel('Map controls',{exact:true}).click();assert.equal(await p.locator('.hud-camera').getAttribute('open'),'');await p.getByLabel('Map controls',{exact:true}).click();
  await p.evaluate(()=>{Battle.start({enemies:[{type:'bandit',lvl:3},{type:'wolf',lvl:2}],hold:true,noResolve:true});Battle.cur=Battle.units.find(u=>u.charId===G.mcId);Battle.waiting=true;UI.battleChanged();});
  assert.equal(await p.locator('.battle-signature').count(),1);
