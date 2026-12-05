@@ -5,7 +5,7 @@ test('city, church, nested pages and caves own the FAB until their activity ends
  const p=await b.newPage({viewport:{width,height:844}});p.setDefaultTimeout(5000);const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:8778');
  await p.evaluate(()=>{UI.closeAll();newGame();const c=makeChar({name:'Leader',house:G.house.name,status:'party'});G.mcId=G.founderId=c.id;G.party=[c.id];G.house.heroes=[c.id];G.house.heirloom=makeHeirloom();Game.enterWorld(false);const t=G.world.towns[0];G.pos={x:t.x,y:t.y};G.ppos={...G.pos};TownView.start(tileAt(t.x,t.y));});
  const tray=p.locator('.world-signature');
- assert.equal(await p.evaluate(()=>UI.signatureContext().kind),'city');await tray.locator('.signature-medallion').click();assert.equal(await p.locator('.town-ui').isVisible(),false);await tray.locator('.signature-medallion').click();
+ assert.equal(await p.evaluate(()=>UI.signatureContext().kind),'city');assert.equal(await p.locator('.town-ui').isVisible(),false);await tray.locator('.signature-medallion').click();assert.equal(await p.locator('.town-ui').isVisible(),true);
  await p.getByRole('button',{name:'Market',exact:true}).click();assert.equal(await tray.getByRole('button',{name:'Buy · 25g',exact:true}).isEnabled(),true);
  const before=await p.evaluate(()=>G.house.potions);await tray.getByRole('button',{name:'Buy · 25g',exact:true}).click();assert.equal(await p.evaluate(()=>G.house.potions),before+1);
  await tray.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await p.locator('.town-ui').isVisible(),true);

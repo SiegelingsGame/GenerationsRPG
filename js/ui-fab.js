@@ -83,7 +83,7 @@
  for(const name of ['closeAll','closeModalQuiet']){const original=UI[name];UI[name]=function(...args){const result=original.apply(this,args);this.updateChip();return result;};}
  for(const scene of [Campfire,TownView,ChurchView]){
   const start=scene.start,render=scene.renderButtons;
-  scene.start=function(...args){this.menuCollapsed=false;const result=start.apply(this,args);UI.revealSceneTray(this);UI.updateChip();return result;};
+  scene.start=function(...args){const wasOpen=this.open;const result=start.apply(this,args);if(!wasOpen&&this.open&&this.el){this.menuCollapsed=scene===Campfire||scene===TownView;this.el.classList.toggle('scene-menu-collapsed',this.menuCollapsed);}UI.updateChip();return result;};
   scene.renderButtons=function(...args){const result=render.apply(this,args);if(this.btns&&!this.btns.querySelector('.scene-house-action'))this.btns.append(h('button',{class:'camp-btn scene-house-action',onclick:()=>UI.openSignatureHouse()},'House'));UI.updateChip();return result;};
  }
  const restCamp=Campfire.rest;
