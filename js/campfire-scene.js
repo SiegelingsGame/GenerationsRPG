@@ -417,7 +417,7 @@ const CampScene = (() => {
     if (L.hands) {
       // the wrists sit just above the text panel, wherever its height puts it
       const ui = cf.el && cf.el.querySelector('.camp-ui');
-      const uiTop = ui ? (ui.getBoundingClientRect().top - cv.getBoundingClientRect().top) / L.P : H0;
+      const uiTop = ui && getComputedStyle(ui).visibility !== 'hidden' ? (ui.getBoundingClientRect().top - cv.getBoundingClientRect().top) / L.P : H0;
       const dy = Math.round(Math.min(H0 * 0.9, uiTop + 4 * L.hands.u) - L.hands.wristY);
       const bob = Math.round(Math.sin(t * 1.3) * 1.2);
       for (const q of L.hands.px) {

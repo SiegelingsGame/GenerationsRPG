@@ -271,3 +271,6 @@ body.fab-ui.drawer-open #drawer { transform:none; }
 @media(min-width:901px){ .fab-ui .camp-ui .camp-btns { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media(max-height:520px){ .fab-ui .camp-ui { padding:8px 10px; } .fab-ui .camp-ui .camp-say { max-height:12dvh; margin-bottom:6px; } .fab-ui .camp-ui .camp-btns { grid-template-columns:repeat(3,minmax(0,1fr)); max-height:20dvh; } }
 .fab-ui.has-game .scr-wrap .modal { overflow:visible; }
+
+/* The camp scene remains open when its action tray is tucked away. */
+.fab-ui .campfire.camp-menu-collapsed .camp-ui { visibility:hidden; pointer-events:none; }

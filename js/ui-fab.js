@@ -15,11 +15,14 @@
    return {key:top.el,left:'Close Menu',closeLabel:'Close menu',locked:top.locked,close:()=>this.closeModal(),right:primary?'Make Camp':'House',rightLabel:primary?'Make Camp':'Open House',sub:primary?'REST WITH YOUR PARTY':'YOUR HOUSE',primary:()=>primary?primary.click():this.openSignatureHouse()};
   }
   if(document.body.classList.contains('drawer-open'))return {key:this.mob.drawer,left:'Close',closeLabel:'Close house menu',close:()=>this.closeDrawer(),right:'Leader',rightLabel:'View Leader',sub:'HEAD OF HOUSE',primary:()=>this.signatureLeader()};
+  if(Campfire.open&&Campfire.el)return {key:Campfire.el,camp:true,left:Campfire.menuCollapsed?'Camp Menu':'Hide Menu',closeLabel:Campfire.menuCollapsed?'Show camp menu':'Hide camp menu',close:()=>{Campfire.menuCollapsed=!Campfire.menuCollapsed;Campfire.el.classList.toggle('camp-menu-collapsed',Campfire.menuCollapsed);this.updateChip();},right:'Break Camp',rightLabel:'Break camp',sub:'RETURN TO THE ROAD',primary:()=>Campfire.close()};
   return null;
  };
  for(const name of ['modal','closeAll','closeModalQuiet']){
   const original=UI[name];UI[name]=function(...args){const result=original.apply(this,args);this.updateChip();return result;};
  }
+ const startCamp=Campfire.start;
+ Campfire.start=function(...args){this.menuCollapsed=false;const result=startCamp.apply(this,args);if(this.el){const menu=this.el.querySelector('.camp-ui');if(menu)menu.id='camp-action-tray';}UI.updateChip();return result;};
  const label=(eyebrow,title)=>[h('small',{class:'sig-eyebrow'},eyebrow),h('strong',{},title)];
  UI.signatureMedallion=function(c,action){return h('button',{class:'signature-medallion','aria-label':c?`View ${c.name}`:'View House',onclick:action},c?portrait(c,70):Heraldry.canvas(G.house.heraldry,70),h('span',{class:'medallion-rim','aria-hidden':'true'}));};
  UI.buildMobile=function(){
@@ -59,6 +62,7 @@
   this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:'Travel to quest');
   const context=this.signatureContext();
   here.disabled=!!context?.locked;
+  if(context?.camp){here.setAttribute('aria-expanded',String(!Campfire.menuCollapsed));here.setAttribute('aria-controls','camp-action-tray');}else{here.removeAttribute('aria-expanded');here.removeAttribute('aria-controls');}
   here.setAttribute('aria-label',context?context.closeLabel:'Actions here');
   if(context){here.replaceChildren(...label('RETURN',context.left));this.mob.sigRight.replaceChildren(...label(context.sub,context.right));this.mob.sigRight.setAttribute('aria-label',context.rightLabel);}
   const combat=document.querySelector('.battle-signature');
