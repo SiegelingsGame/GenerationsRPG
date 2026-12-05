@@ -230,3 +230,44 @@ body.fab-ui.in-battle .signature-battle-banner { color:#f8e9c4; background:linea
 .fab-ui #sheet .signature-card:disabled { opacity:.65; filter:saturate(.45); }
 .fab-ui :is(.guide-card,.dm-tile,.sheet-close,.takein-card,.class-card,.choice,.choice.on,.pick,.pick.on) { color:var(--text); background:linear-gradient(125deg,#f6eacc,#e5cfa5); border-color:#b18c50; }
 .fab-ui .hv .tabset-nav button.on { color:#fff0c9; }
+
+/* Every in-game surface grows upward from the same Signature FAB anchor. */
+body.fab-ui { --signature-panel-bottom:calc(136px + env(safe-area-inset-bottom,0px)); --signature-panel-height:min(70dvh,calc(100dvh - var(--ui-top-inset) - 152px - env(safe-area-inset-bottom,0px))); }
+.fab-ui.has-game #drawer {
+ top:auto; bottom:var(--signature-panel-bottom); left:12px; right:12px; margin:0 auto;
+ width:auto; max-width:780px; height:var(--signature-panel-height); max-height:var(--signature-panel-height);
+ padding-top:8px; transform:translateY(calc(100% + 160px)); border:1px solid #ac8546; border-top:3px solid #b89352;
+ display:flex; flex-direction:column; overflow:visible; border-radius:14px 14px 5px 5px;
+}
+body.fab-ui.drawer-open #drawer { transform:none; }
+.fab-ui #drawer-body { flex:1; min-height:0; overflow:auto; }
+.fab-ui.has-game .modal-wrap:not(.founding) {
+ display:flex; flex-direction:column; justify-content:flex-end; align-items:center;
+ padding:var(--ui-top-inset) 12px var(--signature-panel-bottom);
+}
+.fab-ui.has-game .modal-wrap:not(.founding) .modal {
+ width:min(780px,100%); max-width:780px; max-height:var(--signature-panel-height);
+ min-height:0; flex-shrink:1; margin:0; border-radius:14px 14px 5px 5px;
+}
+.fab-ui.has-game .scr-wrap .modal { height:var(--signature-panel-height); }
+.fab-ui.has-game :is(#drawer,.signature-context .modal,.scr-wrap .modal)::after,
+.fab-ui .camp-ui::after {
+ content:""; position:absolute; left:calc(50% - 18px); bottom:-28px; width:36px; height:28px;
+ background:linear-gradient(#d9bf85,#ad8b4d); clip-path:polygon(0 0,100% 0,65% 100%,35% 100%); pointer-events:none;
+}
+/* Camp, town, church and shop actions sit above the FAB rather than beneath it. */
+.fab-ui .camp-ui {
+ position:absolute; left:12px; right:12px; bottom:var(--signature-panel-bottom); margin:0 auto; width:auto; max-width:756px;
+ padding:14px; background:var(--vellum); color:#342a1e; border:1px solid #ac8546; border-top:3px solid #b89352;
+ border-radius:14px 14px 5px 5px; box-shadow:0 -6px 30px #17231766; overflow:visible;
+}
+.fab-ui .camp-ui .camp-say { color:#433422; text-shadow:none; max-height:16dvh; overflow-y:auto; min-height:0; }
+.fab-ui .camp-ui .camp-say p { font-size:14px; }
+.fab-ui .camp-ui .camp-btns { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; max-height:25dvh; overflow-y:auto; }
+.fab-ui .camp-ui .camp-btn { min-height:44px; padding:9px 10px; color:#423323; background:linear-gradient(125deg,#faf0d6,#e7d4aa); border:1px solid #b89b65; border-left:3px solid #9b7437; border-radius:3px 9px 3px 9px; text-align:left; font-size:13px; }
+.fab-ui .camp-ui .camp-btn.leave { color:#fff0cb; background:linear-gradient(#80504a,#633737); }
+.fab-ui .scene-house { display:none; }
+.fab-ui.drawer-open .camp-ui,.fab-ui:has(.modal-wrap) .camp-ui { visibility:hidden; pointer-events:none; }
+@media(min-width:901px){ .fab-ui .camp-ui .camp-btns { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-height:520px){ .fab-ui .camp-ui { padding:8px 10px; } .fab-ui .camp-ui .camp-say { max-height:12dvh; margin-bottom:6px; } .fab-ui .camp-ui .camp-btns { grid-template-columns:repeat(3,minmax(0,1fr)); max-height:20dvh; } }
+.fab-ui.has-game .scr-wrap .modal { overflow:visible; }
