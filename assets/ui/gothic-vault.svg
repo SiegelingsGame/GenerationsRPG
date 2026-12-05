@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><filter id="stone"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter><g id="arch" fill="none" stroke="#c0a779" stroke-width="1"><path d="M12 156V63Q12 32 48 9Q84 32 84 63V156M20 156V65Q20 42 48 22Q76 42 76 65V156M48 22V145M20 69Q48 44 76 69M20 98Q48 73 76 98"/><path d="m48 37 8 12-8 12-8-12ZM9 164h78M15 169h66"/><circle cx="48" cy="109" r="9"/></g></defs>
+<rect width="512" height="512" filter="url(#stone)" opacity=".035"/>
+<g opacity=".105"><use href="#arch" transform="translate(4 0)"/><use href="#arch" transform="translate(508 512) rotate(180)"/></g>
+</svg>

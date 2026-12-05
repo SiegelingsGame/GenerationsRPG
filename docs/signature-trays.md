@@ -8,6 +8,6 @@ Modal callers can provide `tray: { kind, title, primary }`, where `primary` is t
 
 `Crawl.active` keeps journey resumption paused until the party leaves, completes the cave, or loses/flees its fight. Hiding and reopening a cave room never rerolls it or changes its loot. Nested House and character pages preserve the room underneath.
 
-Reference review: SiegelingTCG `src/main/resources/static/js/adventure.js` (`syncMapDockWings`, `syncBattleMenuWings`, `syncSiegeFabFace`), `js/shield-navigation.js`, and `css/siege-fab.css`; AnimeVsPlus2 `js/game.js` hub/return navigation and `css/style.css`, plus the NoAnime-rewrite branch. Generations retains its own storybook artwork, palette, game actions and desktop support.
+Reference review: SiegelingTCG `src/main/resources/static/js/adventure.js` (`syncMapDockWings`, `syncBattleMenuWings`, `syncSiegeFabFace`), `js/shield-navigation.js`, and `css/siege-fab.css`; AnimeVsPlus2 `js/game.js` hub/return navigation and `css/style.css`, plus the NoAnime-rewrite branch. Generations retains its own artwork, gothic charcoal and oxblood palette, game actions and desktop support.
 
 Validation: `tests/context-trays.test.cjs`, `tests/scene-trays.test.cjs`, and `tests/fab-ui.test.cjs`. Set `GAME_TEST_URL` to the running game server.
