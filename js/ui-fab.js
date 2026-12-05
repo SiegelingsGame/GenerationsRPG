@@ -27,13 +27,14 @@
   const w=dock.clientWidth;if(!w)return;const svg=dock.querySelector('.signature-frame');if(!svg)return;
   const seal=dock.querySelector('.signature-medallion'),size=seal?.offsetWidth||Math.min(84,Math.max(72,innerWidth*.22));
   const left=dock.querySelector(':scope > .signature-left'),right=dock.querySelector(':scope > .signature-right');
-  const key=[w,size,left?.disabled,right?.disabled].join(':');if(svg.dataset.key===key)return;svg.dataset.key=key;
+  const shoulder=parseFloat(getComputedStyle(dock).getPropertyValue('--dock-shoulder'))||20;
+  const key=[w,size,shoulder,left?.disabled,right?.disabled].join(':');if(svg.dataset.key===key)return;svg.dataset.key=key;
   const cx=w/2,r=size/2+6,d=Math.sqrt(r*r-30*30),a=cx-d,b=cx+d,id=dock.classList.contains('world-signature')?'world':'battle';
   svg.setAttribute('viewBox',`0 0 ${w} 96`);
   svg.innerHTML=`<defs><linearGradient id="dock-steel-${id}" x2="0" y2="1"><stop stop-color="#38323f"/><stop offset="1" stop-color="#191821"/></linearGradient><linearGradient id="dock-blood-${id}" x2="0" y2="1"><stop stop-color="#683445"/><stop offset="1" stop-color="#351d2a"/></linearGradient></defs>
-   <path class="frame-left" d="M20 18 H${a} A${r} ${r} 0 0 0 ${a} 78 H20 L6 48 Z" fill="url(#dock-steel-${id})" stroke="#a38a60" stroke-width="1.25" stroke-linejoin="round" opacity="${left?.disabled?'.5':'1'}"/>
-   <path class="frame-right" d="M${b} 18 H${w-20} L${w-6} 48 L${w-20} 78 H${b} A${r} ${r} 0 0 0 ${b} 18 Z" fill="url(#dock-blood-${id})" stroke="#b69a68" stroke-width="1.25" stroke-linejoin="round" opacity="${right?.disabled?'.5':'1'}"/>
-   <path d="M22 21 H${a-4} M${b+4} 21 H${w-22}" fill="none" stroke="#e1c78f" stroke-opacity=".2"/>`;
+   <path class="frame-left" d="M${shoulder} 18 H${a} A${r} ${r} 0 0 0 ${a} 78 H${shoulder} L6 48 Z" fill="url(#dock-steel-${id})" stroke="#a38a60" stroke-width="1.25" stroke-linejoin="round" opacity="${left?.disabled?'.5':'1'}"/>
+   <path class="frame-right" d="M${b} 18 H${w-shoulder} L${w-6} 48 L${w-shoulder} 78 H${b} A${r} ${r} 0 0 0 ${b} 18 Z" fill="url(#dock-blood-${id})" stroke="#b69a68" stroke-width="1.25" stroke-linejoin="round" opacity="${right?.disabled?'.5':'1'}"/>
+   <path d="M${shoulder+2} 21 H${a-4} M${b+4} 21 H${w-shoulder-2}" fill="none" stroke="#e1c78f" stroke-opacity=".2"/>`;
  };
  // One context contract drives the face, both wings and the attached tray.
  UI.trayActionLabel=function(button){const text=(button.firstChild?.textContent||button.textContent).trim();return /^Make camp$/i.test(text)?'Make Camp':text;};

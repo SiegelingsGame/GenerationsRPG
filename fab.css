@@ -407,3 +407,7 @@ body.fab-ui.in-battle .signature-battle-banner { max-width:600px; }
  .fab-ui.has-game .modal-wrap:not(.founding) .modal,.fab-ui.drawer-open #drawer,.fab-ui .camp-ui,.fab-ui.in-battle #sheet { animation:none; }
 }
 .fab-ui.has-game .modal-wrap.tray-collapsed:not(.founding) .modal { animation:none; }
+/* Tray edges line up with the flank shoulders, where the horizontal rim begins. */
+body.fab-ui { --dock-shoulder:20px; --tray-width:calc(var(--dock-width) - 2 * var(--dock-shoulder)); }
+.fab-ui.has-game #drawer,.fab-ui .camp-ui,.fab-ui.in-battle #sheet { left:0; right:0; width:var(--tray-width); max-width:var(--tray-width); margin-left:auto; margin-right:auto; }
+.fab-ui.has-game .modal-wrap:not(.founding) .modal { width:var(--tray-width); max-width:var(--tray-width); }
