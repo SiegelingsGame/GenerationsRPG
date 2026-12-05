@@ -198,9 +198,10 @@ Living.settleAt = function () {
 Living.frame = function (ts) {
   const dt = Math.min(0.05, Math.max(0, (ts - (this.lastTs || ts)) / 1000));
   this.lastTs = ts;
+  if(G&&Crawl.active)Crawl.resume();
   if(G && this.suspended && !this.moving && !this.pendingResume){this.pendingResume=this.suspended;this.suspended=null;}
   if(G && this.pendingResume){
-    const blocked=Battle.active||UI.modalStack.length||document.body.classList.contains('drawer-open')||TownView.open||ChurchView.open||Campfire.open||Game.busy;
+    const blocked=Crawl.active||Battle.active||UI.modalStack.length||document.body.classList.contains('drawer-open')||TownView.open||ChurchView.open||Campfire.open||Game.busy;
     if(blocked)this._resumeIdleAt=0;
     else if(!this._resumeIdleAt)this._resumeIdleAt=ts;
     else if(ts-this._resumeIdleAt>=120){this._resumeIdleAt=0;this.resumeJourney();}

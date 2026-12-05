@@ -11,7 +11,7 @@ test('camp, town, shop and House trays remain above and attached to the FAB',asy
  assert.equal(await p.locator('.world-signature .signature-left').getAttribute('aria-expanded'),'false');
  await p.screenshot({path:`/tmp/camp-collapsed-${size.width}.png`});
  await p.locator('.world-signature').getByRole('button',{name:'Show camp menu',exact:true}).click();assert.equal(await p.locator('.camp-ui').isVisible(),true);
- await p.screenshot({path:`/tmp/camp-tray-${size.width}.png`});await p.locator('.world-signature .signature-medallion').click();await check('#drawer');assert.equal(await p.locator('.camp-ui').isVisible(),false);
+ await p.screenshot({path:`/tmp/camp-tray-${size.width}.png`});await p.locator('.camp-ui').getByRole('button',{name:'House',exact:true}).click();await check('#drawer');assert.equal(await p.locator('.camp-ui').isVisible(),false);
  await p.locator('.world-signature').getByRole('button',{name:'Close house menu',exact:true}).click();assert.equal(await p.locator('.camp-ui').isVisible(),true);
  await p.locator('.world-signature').getByRole('button',{name:'Break camp',exact:true}).click();assert.equal(await p.evaluate(()=>Campfire.open),false);
  await p.evaluate(()=>{const t=G.world.towns[0];TownView.start(tileAt(t.x,t.y));});await check('.town-ui');

@@ -109,12 +109,12 @@ Events.show = function (ev) {
   if (f) f.call(this, ev);
 };
 
-Events.frame = function (kind, tile, title, text, options) {
+Events.frame = function (kind, tile, title, text, options, extra = {}) {
   Living.pauseForEncounter();
   UI.modal(h('div', { class: 'event' },
     this.vignette(kind, tile),
     h('p', {}, text),
-    h('div', { class: 'ev-opts' }, options.filter(Boolean))), { title, wide: true, locked: true });
+    h('div', { class: 'ev-opts' }, options.filter(Boolean))), { title, wide: true, locked: true, tray: { kind: 'event', title, primary: options.find(Boolean) }, ...extra });
 };
 Events.done = function (msg, kind = 'good') {
   UI.closeAll();
@@ -323,8 +323,10 @@ Events.ev_cave = function (ev) {
   ]);
 };
 
-const Crawl = { rooms: [], i: 0, tile: null };
+const Crawl = { active:false, rooms: [], i: 0, tile: null };
+Crawl.leave = function () {this.active=false;this.pendingNext=null;UI.closeAll();Log.add(`The party leaves the ${this.tile.dungeon?'dungeon':'cave'} with ${this.loot}g.`, 'dim');Game.after();};
 Crawl.start = function (t) {
+  Living.pauseForEncounter();UI.closeAll();this.active=true;this.pendingNext=null;
   this.tile = t;
   this.i = 0;
   const n = t.depth || 4;
@@ -334,21 +336,26 @@ Crawl.start = function (t) {
   this.loot = 0;
   this.room();
 };
+// A reward or another nested page may still be open when a battle resolves.
+Crawl.resume = function () {
+  if(!this.active||!this.pendingNext||Battle.active||UI.modalStack.length||document.body.classList.contains('drawer-open')||Game.busy)return false;
+  const next=this.pendingNext;this.pendingNext=null;next();return true;
+};
 Crawl.lvl = function (bonus = 0) { return Math.max(1, Math.round(partyLevel() + (this.tile.dungeon ? 1.5 : 0.5) + bonus + (year() - START_YEAR) / 150)); };
 Crawl.room = function () {
-  if (G.pendingSuccession || !G.party.length) return Game.after();
+  if (G.pendingSuccession || !G.party.length) {this.active=false;return Game.after();}
   const t = this.tile;
   const type = this.rooms[this.i];
   const n = this.rooms.length;
   const head = `Room ${this.i + 1} of ${n}. `;
-  const leave = act('Turn back', () => { UI.closeAll(); Log.add(`The party leaves the ${t.dungeon ? 'dungeon' : 'cave'} with ${this.loot}g.`, 'dim'); Game.after(); });
+  const leave = act('Turn back', () => this.leave());
   const next = () => { advanceDays(1); this.i++; UI.closeAll(); if (this.i >= n) return this.finish(); this.room(); };
   const enemies = (count, bonus) => {
     const pool = t.dungeon ? ['wraith', 'cultist', 'ghoul'] : (GD.ENCOUNTERS[t.type] || ['wolf']).concat(['ghoul', 'troll']);
     return Array.from({ length: count }, () => ({ type: R.pick(pool), lvl: this.lvl(bonus) }));
   };
-  const fight = (count, bonus, title) => { UI.closeAll(); Game.battle(enemies(count, bonus), { kind: 'dungeon', title, after: (res) => { if (res.outcome === 'victory') setTimeout(() => { if (!UI.modalStack.length) next(); }, 50); } }); };
-  const frame = (title, text, opts) => Events.frame('cave', t, title, head + text, [...opts, leave]);
+  const fight = (count, bonus, title) => { UI.closeAll(); Game.battle(enemies(count, bonus), { kind: 'dungeon', title, after: (res) => { if(res.outcome==='victory')this.pendingNext=next;else {this.active=false;this.pendingNext=null;} } }); };
+  const frame = (title, text, opts) => Events.frame('cave', t, title, head + text, [...opts, leave], {tray:{kind:'cave',title:t.dungeon?'Dungeon':'Cave',primary:opts[0]}});
   if (type === 'fight') {
     frame('In the Dark', 'Shapes move in the dark ahead. They have not seen you yet.', [
       act('Attack', () => fight(R.int(2, 3), 0, 'In the Dark')),
@@ -416,6 +423,7 @@ Crawl.room = function () {
   }
 };
 Crawl.finish = function () {
+  this.active=false;this.pendingNext=null;
   const t = this.tile;
   const gold = Math.round((t.dungeon ? 260 : 150) * (1 + partyLevel() * 0.15));
   G.house.gold += gold; this.loot += gold;

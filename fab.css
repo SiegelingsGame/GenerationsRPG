@@ -274,3 +274,14 @@ body.fab-ui.drawer-open #drawer { transform:none; }
 
 /* The camp scene remains open when its action tray is tucked away. */
 .fab-ui .campfire.camp-menu-collapsed .camp-ui { visibility:hidden; pointer-events:none; }
+/* A context owns the seal until its scene or decision has finished. */
+.signature-context-icon { font:38px/1 Georgia,serif; color:#fff0bb; text-shadow:0 2px 2px #68451f; }
+.fab-ui .scene-menu-collapsed .camp-ui { visibility:hidden; pointer-events:none; }
+.fab-ui .modal-wrap.tray-collapsed { background:transparent; }
+.fab-ui .modal-wrap.tray-collapsed .modal { visibility:hidden; pointer-events:none; }
+.fab-ui.drawer-open .modal-wrap { visibility:hidden; pointer-events:none; }
+.fab-ui .signature-context .modal { overflow:visible; }
+.fab-ui .signature-context .modal-body { flex:1; min-height:0; overflow:auto; }
+.fab-ui .signature-context .scr { min-height:0; }
+.fab-ui .signature-context .scr .tabset-panes { min-height:0; }
+.fab-ui .has-context .signature-wing strong { font-size:14px; white-space:normal; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; line-height:1.15; }

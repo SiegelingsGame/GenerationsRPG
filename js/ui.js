@@ -301,6 +301,7 @@ UI.tabSet = function (tabs, key, opts = {}) {
     for (const b of nav.children) { const on = b.dataset.k === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }
     for (const pn of panes.children) pn.hidden = pn.dataset.k !== k;
     if (opts.onChange) opts.onChange(k);
+    if(UI.updateChip&&UI.mob)UI.updateChip();
   };
   for (const t of tabs) {
     nav.append(h('button', { type: 'button', role: 'tab', 'data-k': t.k, onclick: () => set(t.k) },
@@ -687,6 +688,7 @@ UI.openHere = function () {
   }
   this.modal(body, {
     title: place || 'Here', sheet: true, cls: 'signature-context',
+    tray:{kind:'place',title:place||'Here',icon:LocationPrompt.icon(this.hereTile()),primary:body.querySelector('button.hl')||body.querySelector('button.act')},
     onclose: () => { this.closeDrawer(); },
   });
 };

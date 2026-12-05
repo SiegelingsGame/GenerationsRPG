@@ -324,6 +324,8 @@ Game.arrangedMatch = function () {
 };
 
 Game.enterWorld = function (fresh) {
+  // Loading or starting a House returns to the world, never an old transient cave room.
+  Crawl.active=false;Crawl.pendingNext=null;
   G.mode = 'world';
   Render.camInit = false;
   Render.zoom = Render.zoomTarget = 1;

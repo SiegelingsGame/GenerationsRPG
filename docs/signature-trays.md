@@ -1,0 +1,13 @@
+# Signature Tray contexts
+
+The FAB is a single contextual navigation surface on phone and desktop. All in-game `UI.modal` pages join its tray; city, church and camp controls use the same anchor. Character sheets, shops, inventory and nested pages keep their existing handlers and Back history.
+
+`UI.signatureContext()` resolves House, the top modal, battle, an open scene, then an active cave. Its contract supplies the title, seal icon, left and right labels, callbacks and disabled state. Scene seals toggle their own tray. Outside an activity the seal opens House. House remains accessible in each scene's action list.
+
+Modal callers can provide `tray: { kind, title, primary }`, where `primary` is the actual action button. Events and cave rooms use this explicitly. Generic pages expose their visible primary purchase/action button when available; otherwise their wings provide Back/Close. Locked decisions keep their action requirements. Collapsing a decision hides its page without removing the modal or enabling map input.
+
+`Crawl.active` keeps journey resumption paused until the party leaves, completes the cave, or loses/flees its fight. Hiding and reopening a cave room never rerolls it or changes its loot. Nested House and character pages preserve the room underneath.
+
+Reference review: SiegelingTCG `src/main/resources/static/js/adventure.js` (`syncMapDockWings`, `syncBattleMenuWings`, `syncSiegeFabFace`), `js/shield-navigation.js`, and `css/siege-fab.css`; AnimeVsPlus2 `js/game.js` hub/return navigation and `css/style.css`, plus the NoAnime-rewrite branch. Generations retains its own storybook artwork, palette, game actions and desktop support.
+
+Validation: `tests/context-trays.test.cjs`, `tests/scene-trays.test.cjs`, and `tests/fab-ui.test.cjs`. Set `GAME_TEST_URL` to the running game server.
