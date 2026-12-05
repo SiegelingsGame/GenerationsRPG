@@ -353,6 +353,7 @@ const CampScene = (() => {
     const w = cv.clientWidth, H = cv.clientHeight;
     if (!w || !H) return;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); }
+    cf.updateCamera();
     const key = `${w}x${H}|${cf.tile.type}|${cf.companions().map((c) => c.id).join(',')}|${G.mcId}`;
     if (!L || L.key !== key) { L = bake(cf, w, H); L.key = key; }
     const t = cf.t / 1000;
@@ -417,7 +418,7 @@ const CampScene = (() => {
     if (L.hands) {
       // the wrists sit just above the text panel, wherever its height puts it
       const ui = cf.el && cf.el.querySelector('.camp-ui');
-      const uiTop = ui && getComputedStyle(ui).visibility !== 'hidden' ? (ui.getBoundingClientRect().top - cv.getBoundingClientRect().top) / L.P : H0;
+      const uiTop = ui && getComputedStyle(ui).visibility !== 'hidden' ? (ui.getBoundingClientRect().top - cv.getBoundingClientRect().top - (cf.cameraOffset||0)) / (L.P*(cf.cameraScale||1)) : H0;
       const dy = Math.round(Math.min(H0 * 0.9, uiTop + 4 * L.hands.u) - L.hands.wristY);
       const bob = Math.round(Math.sin(t * 1.3) * 1.2);
       for (const q of L.hands.px) {
@@ -435,11 +436,12 @@ const CampScene = (() => {
     const c = cv.getContext('2d');
     c.setTransform(dpr, 0, 0, dpr, 0, 0);
     c.imageSmoothingEnabled = false; // Godot: a SubViewport at low resolution with nearest filtering
-    c.drawImage(L.lc, 0, 0, W0 * L.P, H0 * L.P);
+    c.fillStyle='#05060f';c.fillRect(0,0,w,H);
+    c.drawImage(L.lc, 0, cf.cameraOffset||0, W0 * L.P, H0 * L.P*(cf.cameraScale||1));
     // labels stay crisp at screen resolution
     const fx = w / 2, fy = H * 0.66;
-    for (const s of cf.layout()) {
-      if (cf.hover === s.c) { c.fillStyle = '#f2ead8'; c.font = '13px Georgia, serif'; c.textAlign = 'center'; c.fillText(s.c.name, s.x, s.y - 66 * s.sc); }
+    for (const s of cf.screenLayout()) {
+      if (cf.hover === s.c) { c.fillStyle = '#f2ead8'; c.font = '13px Georgia, serif'; c.textAlign = 'center'; c.fillText(s.c.name, s.x, s.y - 66 * s.scY); }
     }
     if (!cf.companions().length) { c.fillStyle = 'rgba(242,234,216,0.5)'; c.font = 'italic 15px Georgia, serif'; c.textAlign = 'center'; c.fillText('You sit alone by the fire.', fx, fy - 70); }
   }

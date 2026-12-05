@@ -557,6 +557,7 @@ Campfire.start = function () {
   Living.pauseForEncounter();
   const mc = ch(G.mcId);
   if (!mc) return;
+  this.cameraOffset=0;this.cameraScale=1;this.cameraTime=0;
   this.open = true; this.talked = new Set(); this.stories = false; this.sparks = []; this.say = null;
   this.tile = tileAt(G.pos.x, G.pos.y);
   this.stars = Array.from({ length: 90 }, () => ({ x: Math.random(), y: Math.random() * 0.45, r: Math.random() * 1.3 + 0.3, tw: Math.random() * 6 }));
@@ -610,10 +611,29 @@ Campfire.layout = function () {
     return { c, x, y, sc };
   }).sort((a, b) => a.y - b.y);
 };
+// Tilt the fixed camp view upward when the action tray would cover the party.
+Campfire.updateCamera = function () {
+  const now=this.t||performance.now(),dt=Math.min(.05,Math.max(0,(now-(this.cameraTime||now))/1000));this.cameraTime=now;
+  const tray=this.el?.querySelector('.camp-ui'),seats=this.layout();let target=0,zoom=1;
+  if(tray&&!this.menuCollapsed&&seats.length){
+    const top=tray.getBoundingClientRect().top-this.cv.getBoundingClientRect().top;
+    const feet=Math.max(...seats.map(s=>s.y+6));const heads=Math.min(...seats.map(s=>s.y-60*s.sc));
+    const safe=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--ui-top-inset'))||20;
+    zoom=Math.min(1,Math.max(.25,(top-20-safe-12)/(feet-heads)));
+    target=Math.min(0,Math.max(top-20-feet*zoom,safe+12-heads*zoom));
+  }
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  this.cameraScale=reduced?zoom:(this.cameraScale||1)+(zoom-(this.cameraScale||1))*(1-Math.exp(-dt*10));
+  if(Math.abs(this.cameraScale-zoom)<.001)this.cameraScale=zoom;
+  this.cameraOffset=reduced?target:(this.cameraOffset||0)+(target-(this.cameraOffset||0))*(1-Math.exp(-dt*10));
+  if(Math.abs(this.cameraOffset-target)<.25)this.cameraOffset=target;
+  return this.cameraOffset;
+};
+Campfire.screenLayout = function () {return this.layout().map(s=>({...s,y:s.y*(this.cameraScale||1)+(this.cameraOffset||0),scY:s.sc*(this.cameraScale||1)}));};
 Campfire.hit = function (e) {
   const r = this.cv.getBoundingClientRect();
   const mx = e.clientX - r.left, my = e.clientY - r.top;
-  return (this.layout().find((s) => Math.abs(mx - s.x) < 22 * s.sc && my < s.y + 6 && my > s.y - 60 * s.sc) || {}).c || null;
+  return (this.screenLayout().find((s) => Math.abs(mx - s.x) < 22 * s.sc && my < s.y + 6 && my > s.y - 60 * s.scY) || {}).c || null;
 };
 
 // The lit pixel-art scene lives in js/campfire-scene.js; this painter-style version stays as the
@@ -630,7 +650,7 @@ Campfire.drawClassic = function () {
   const w = cv.clientWidth, H = cv.clientHeight;
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext('2d');
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  this.updateCamera();c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#05060f';c.fillRect(0,0,w,H);c.setTransform(dpr,0,0,dpr*(this.cameraScale||1),0,(this.cameraOffset||0)*dpr);
   const t = this.t / 1000;
   const fx = w / 2, fy = H * 0.66;
   const flick = 0.85 + Math.sin(t * 9) * 0.05 + Math.sin(t * 23) * 0.04 + Math.random() * 0.04;
