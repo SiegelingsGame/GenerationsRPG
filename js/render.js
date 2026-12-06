@@ -848,6 +848,17 @@ Render.drawWorldTiles = function () {
     c.fillText(label, p.x, p.y - 57);
   }
   Living.drawLabels(this);
+  if (typeof Notices !== 'undefined') {
+    for (const m of Notices.markers()) {
+      const mt = tileAt(Math.round(m.x), Math.round(m.y));
+      if (!mt) continue;
+      const p = this.iso(m.x, m.y, mt.h);
+      const bob = Math.sin(this.t / 280 + (m.x + m.y)) * 3;
+      c.fillStyle = m.kind === 'raid' ? '#ff7a5c' : '#7ec8ff';
+      c.strokeStyle = '#1a2a3a'; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(p.x, p.y - 78 + bob); c.lineTo(p.x + 7, p.y - 68 + bob); c.lineTo(p.x, p.y - 58 + bob); c.lineTo(p.x - 7, p.y - 68 + bob); c.closePath(); c.fill(); c.stroke();
+    }
+  }
   const q = G.world.doom && G.world.doom.quest;
   if (q && q.x != null) {
     const qt = tileAt(q.x, q.y);
@@ -892,6 +903,7 @@ Render.drawMinimap = function () {
   dot(G.world.spire.x, G.world.spire.y, '#b04aff', 3);
   const q = G.world.doom.quest;
   if (q && q.x != null) dot(q.x, q.y, '#ffd76a', 2.5);
+  if (typeof Notices !== 'undefined') for (const m of Notices.markers()) dot(m.x, m.y, m.kind === 'raid' ? '#ff7a5c' : '#7ec8ff', 2);
   dot(G.world.estate.x, G.world.estate.y, G.house.color, 3);
   for (const a of Living.visibleAgents()) dot(a.x, a.y, AGENTS[a.kind].hostile ? '#ff5c5c' : '#e6c06a', 1.8);
   dot(G.ppos ? G.ppos.x : G.pos.x, G.ppos ? G.ppos.y : G.pos.y, '#ffffff', 2.5);

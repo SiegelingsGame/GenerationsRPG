@@ -1539,3 +1539,10 @@ button.act.quest-go small { color: #4a3812; }
 .modal-back { position: sticky; top: 0; z-index: 3; padding: 8px 12px; min-height: 40px; color: var(--gold); background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; margin-bottom: 8px; }
 .escort-panel { border: 1px solid var(--gold); padding: 10px; margin: 10px 0; border-radius: 6px; }
 .escort-panel small { display: block; color: var(--dim); margin: 5px 0; }
+.notice-card { border: 1px solid #3d4a5c; background: rgba(126, 200, 255, 0.05); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.notice-card .notice-tag { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #7ec8ff; margin-bottom: 2px; }
+.notice-card b { display: block; margin-bottom: 2px; }
+.notice-card .act { margin-top: 6px; }
+.notice-panel { border-color: #4a6a82; }
+.quest-here.notice-here { border-color: #7ec8ff; box-shadow: 0 0 14px rgba(126, 200, 255, .18); background: linear-gradient(180deg, #152030, #14181f); }
+.quest-here.notice-here .quest-here-tag { color: #9fd4ff; }

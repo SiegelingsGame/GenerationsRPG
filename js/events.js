@@ -472,6 +472,7 @@ Events.attackCamp = function (cp) {
       if (t && (t.feature === 'camp')) t.feature = null;
       G.world.camps = campsList().filter((x) => x !== cp);
       chron(`House ${G.house.name} destroyed ${cp.name}${cp.str >= 6 ? "'s stronghold" : ''} and took ${gold}g in plunder.`, 'good', [G.mcId, ...G.party], 'camp');
+      if (typeof Notices !== 'undefined') Notices.onCampDestroyed(cp);
     },
   });
 };
@@ -787,6 +788,7 @@ Campfire.rest = function (watch) {
   const comps = this.companions();
   const heal = watch ? 0.45 : 0.6;
   for (const c of G.party.map(ch)) if (c) c.hp = Math.min(maxHp(c), c.hp + maxHp(c) * heal);
+  if (typeof Notices !== 'undefined') Notices.onCampNight(this.tile);
   const p = (watch ? 0.03 : 0.1) * era().enc;
   if (R.chance(p)) {
     this.close(() => {

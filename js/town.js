@@ -256,11 +256,16 @@ TownView.use = function (kind) {
 TownView.noticeBoard = function () {
   const { deeds, deedDone } = UI.townDeeds(this.tile);
   const q = G.world.doom.quest;
+  const active = typeof Notices !== 'undefined' ? Notices.active() : [];
   UI.modal([
-    h('p', { class: 'dim' }, `Notices are pinned three deep: tax rolls, a reward for a lost goat, a call for able hands.${deedDone ? ' Your House has already done its deed here this year.' : ''}`),
+    h('p', { class: 'dim' }, `Notices are pinned three deep: deliveries, bounties, escorts and calls for able hands.${deedDone ? ' Your House has already done its deed here this year.' : ''}`),
+    h('h4', {}, 'Contracts'),
+    ...(typeof Notices !== 'undefined' ? Notices.boardNodes(this.idx) : [h('p', { class: 'dim' }, 'No contracts.')]),
+    active.length ? h('h4', {}, 'Your contracts') : null,
+    ...active.map((j) => Notices.card(j)),
     h('h4', {}, 'Deeds for the Realm'), ...deeds,
     q ? h('div', { class: 'quest' }, h('b', {}, q.title), h('p', { class: 'small' }, q.desc)) : null,
-  ], { title: `${this.town.name}: Notice Board` });
+  ].filter(Boolean), { title: `${this.town.name}: Notice Board`, wide: true });
 };
 
 // ---------------------------------------------------------------- talking to people
@@ -375,6 +380,12 @@ TownView.rumor = function (apply) {
   // the prophecy
   const q = G.world.doom.quest;
   if (q && q.x != null) opts.push({ w: 2, text: `About the ${q.title.toLowerCase()}: folk say ${q.place} lies to the ${dir(q)}, ${dist(q) < 8 ? 'not far' : 'many days away'}.` });
+  if (typeof Notices !== 'undefined') {
+    const open = Notices.openPosts(this.idx);
+    if (open.length) opts.push({ w: 1.4, text: `The notice board has work posted — ${open[0].title.toLowerCase()}, among other contracts.` });
+    const job = Notices.active()[0];
+    if (job && job.x != null) opts.push({ w: 1.6, text: `About your contract "${job.title}": the mark lies to the ${dir(job)}, ${dist(job) < 8 ? 'not far' : 'several days out'}.` });
+  }
   opts.push({ w: 0.8, text: `The old songs say ${GD.VILLAIN.name} wakes in ${G.world.doom.year}. ${G.world.doom.wards ? `${G.world.doom.wards} wards stand against it, and people take heart.` : 'No one has raised a single ward.'}` });
   // rivals
   for (const rv of Object.values(G.chars).filter((x) => x.alive && x.status === 'rival')) {

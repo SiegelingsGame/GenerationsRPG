@@ -213,7 +213,8 @@ The land goes through **eras**, each 6–15 years long:
 - **Sound:** an optional fire crackle.
 
 **Entering a town (first person):** *Enter Town* walks you into a street drawn in perspective. Its size, mood and light follow the town and the era: banners and smoke in war, thin stalls in famine, a distant keep in cities.
-- Tap the **Tavern**, **Market**, **Inn** or **Notice Board** (deeds for the realm and the current prophecy task) to use them.
+- Tap the **Tavern**, **Market**, **Inn** or **Notice Board** (town contracts, deeds for the realm and the current prophecy task) to use them.
+- **Notice contracts** refresh each year per town (up to three posts). Accept up to three at once. Types include parcel deliveries, fetching lost goods, destroying bandit camps, intercepting raiders before they reach the gates, guarding caravans, multi-night vigils at a marked camp site, beast hunts, missing-person rescues, road patrols and herb gathers. Active contracts show cyan map markers (raiders in coral), appear in House → Guard, and can be resumed from the travel tray.
 - **Residents:** the town's actual residents stand in the street. Tap one to hear them speak in their own voice (lineage, grudges, traits, the era, how the people of this era see your House), then recruit, court, propose, research their lineage, or **ask for news**.
 - **Rumors:** *Buy rumors* (a round of drinks) gives intel that changes what you know. It can:
   - reveal hidden bandit camps and caves
