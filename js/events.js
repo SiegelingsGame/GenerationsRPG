@@ -129,6 +129,7 @@ Events.ev_ambush = function (ev) {
 
 Events.ev_trader = function (ev) {
   const tile = ev.tile;
+  const mc = ch(G.mcId);
   const party = G.party.map(ch).filter(Boolean);
   const maxTier = Math.min(GD.GEAR.length, 3 + G.house.up.armory + Math.floor(G.house.tier / 2));
   const who = R.pick(party);
@@ -147,6 +148,7 @@ Events.ev_trader = function (ev) {
       const item = Equip.makeItem(offer.kind, offer.item.tier);
       Equip.addToStash(item);
       Equip.equipItem(who, item, true);
+      chron(`${mc.name} bought ${item.name} for ${who.name}.`, 'gear', [who.id, mc.id], 'gift');
     }), { sub: `${gearCost}g`, disabled: G.house.gold < gearCost }) : null,
     act(`Tonic of ${STAT_NAMES[tonicStat]}`, buy(() => { G.house.gold -= tonicCost; const c = R.pick(party); c.bonus[tonicStat] += 1; UI.toast(`${c.name} drinks it: +1 ${STAT_NAMES[tonicStat]} for life.`); }), { sub: `${tonicCost}g · +1 ${STAT_NAMES[tonicStat]} for life, to a random companion`, disabled: G.house.gold < tonicCost }),
     act('Buy a map of the area', buy(() => { G.house.gold -= 40; this.revealNearby(tile); }), { sub: '40g · marks a nearby cave or mine', disabled: G.house.gold < 40 }),
@@ -798,7 +800,7 @@ Campfire.shareStories = function () {
   people.forEach((c) => addFormative(c, 0.5));
   this.stories = true;
   const teller = R.pick(people);
-  const mem = (G.ledger || []).filter((e) => ['deed', 'ward', 'head', 'camp', 'final', 'forced', 'scandal'].includes(e.type)).slice(-12);
+  const mem = (G.ledger || []).filter((e) => ['deed', 'ward', 'head', 'camp', 'final', 'forced', 'scandal', 'bond', 'gift'].includes(e.type)).slice(-12);
   const story = mem.length ? R.pick(mem) : null;
   this.setSay(story ? `${teller.name} tells the story of ${story.year}: ${story.text} The others laugh, or go quiet, in the right places.` : `${teller.name} tells an old tale of the first kings. Everyone has heard it. Everyone listens anyway.`, teller);
   this.renderButtons();
