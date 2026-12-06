@@ -1148,9 +1148,9 @@ UI.battleChanged = function () {
   }
   kids.push(h('div', { class: 'blog' }, ...Battle.log.map((l) => h('div', {}, l))));
   p.replaceChildren(...kids);
-  // Keep the battle canvas full-bleed on phones; the arena is fitted into the space above the menu.
-  if (this.isMobile() && this.mob) { $('#stage').style.bottom = ''; Render.battleInset = this.mob.sheet.offsetHeight || 0; }
-  else Render.battleInset = 0;
+  // Keep the battle canvas full-bleed; the tray overlays it. Inset is measured for the dock, not for arena fitting.
+  if (this.isMobile() && this.mob) $('#stage').style.bottom = '';
+  if (!(typeof UI.measureBattleTray === 'function' && document.body.classList.contains('fab-ui'))) Render.battleInset = 0;
 };
 UI.beginTarget = function (kind) {
   this.targeting = kind;

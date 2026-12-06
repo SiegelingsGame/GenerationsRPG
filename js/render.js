@@ -1472,10 +1472,9 @@ Render.drawBeast = function (x, y, look, scale, o = {}) {
 const BTW = 110, BTH = 55;
 Render.biso = function (gx, gy) {
   const ox = this.w / 2 - (3.5 - 2.5) * BTW / 2;
-  // On phones the move HUD overlays the bottom; keep the arena centered in the open upper band
-  // but large enough that floor and scenery still read through the translucent sheet.
+  // Mild lift so party silhouettes sit above the overlaid battle tray without shoving the arena under the top HUD.
   const mobileBattle = typeof document !== 'undefined' && document.body.classList.contains('in-battle');
-  const hudLift = mobileBattle ? Math.min(48, this.h * 0.05) : 0;
+  const hudLift = mobileBattle ? Math.min(28, this.h * 0.03) : 0;
   const oy = this.h / 2 - (3.5 + 2.5) * BTH / 2 + 30 - hudLift;
   return { x: (gx - gy) * BTW / 2 + ox, y: (gx + gy) * BTH / 2 + oy };
 };
@@ -1735,13 +1734,11 @@ Render.drawBattle = function () {
   const c = this.ctx;
   const scene = this.battleScene();
   this.drawBattleSky(scene);
-  // Fit the arena to the full canvas (HUD overlays on phones instead of shrinking the stage).
+  // Full-bleed canvas: battle tray and top banner overlay the stage. Do not shrink or shove the
+  // arena into the upper band — that tucked the diamond under the HUD and left empty void above the tray.
   const mobileBattle = typeof document !== 'undefined' && document.body.classList.contains('in-battle');
-  // phones: fit the arena into the space above the action menu, not behind it
-  const inset = mobileBattle && !Battle.cinematic ? (this.battleInset || 0) : 0;
-  const availH = this.h - inset;
-  const bs = this.bscale = Math.min(mobileBattle ? 1.2 : 1, this.w / (mobileBattle ? 560 : 780), availH / (mobileBattle ? 360 : 520));
-  const cy = inset ? Math.max(availH / 2 + 12, availH * 0.55) : this.h / 2;
+  const bs = this.bscale = Math.min(mobileBattle ? 1.2 : 1, this.w / (mobileBattle ? 560 : 780), this.h / (mobileBattle ? 360 : 520));
+  const cy = this.h / 2;
   const bm = this.mouse ? this.unbattle(this.mouse) : null;
   c.save();
   // Cutscene camera: eases its zoom and focus toward Render.cine's targets. Normal battles never move.

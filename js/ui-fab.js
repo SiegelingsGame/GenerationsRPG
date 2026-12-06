@@ -13,6 +13,7 @@
   for(const name of names){const original=scene[name];scene[name]=function(...args){UI.revealSceneTray(this);const result=original.apply(this,args);UI.updateChip();return result;};}
  }
  // A shared vector frame keeps every edge and circular cutout aligned at any viewport width.
+ // battleInset records the tray footprint for dock/tests; the arena stays full-bleed and the tray overlays it.
  UI.measureBattleTray=function(){
   if(!this.mob||!Battle.active){Render.battleInset=0;return;}
   const tray=this.mob.sheet.getBoundingClientRect(),canvas=$('#view').getBoundingClientRect();
