@@ -47,9 +47,12 @@ const Escort = {
    G.house.gold+=m.reward.gold||0;G.house.prestige+=m.reward.prestige||0;addProsperity(m.reward.prosperity||0);
    if(m.reward.xp)for(const c of G.party.map(ch).filter(c=>c?.alive))gainXp(c,m.reward.xp);
    const thanks=`${people.map(c=>c.name).join(' and ')}: “Thank you for bringing us safely to ${town.name}!”`;
-   Log.add(thanks,'good');delivered.push(h('p',{},thanks),h('p',{class:'good'},`Reward: ${m.reward.gold||0} gold · ${m.reward.prestige||0} prestige · ${m.reward.xp||0} party XP`));
+   Log.add(thanks,'good');
+   const pay=m.noticeId?null:h('p',{class:'good'},`Reward: ${m.reward.gold||0} gold · ${m.reward.prestige||0} prestige · ${m.reward.xp||0} party XP`);
+   delivered.push(h('p',{},thanks),pay);
+   if(typeof Notices!=='undefined'&&m.noticeId)Notices.onEscortDelivered(m);
   }
-  if(delivered.length){if(this.active().length)this.navigate(this.active()[0]);saveGame();UI.refresh();UI.modal([...delivered,act('Continue',()=>UI.closeModal())],{title:'Escort delivered'});}
+  if(delivered.length){if(this.active().length)this.navigate(this.active()[0]);saveGame();UI.refresh();UI.modal([...delivered.filter(Boolean),act('Continue',()=>UI.closeModal())],{title:'Escort delivered'});}
  },
  panel(){
   const missions=this.active();if(!missions.length)return null;

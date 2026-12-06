@@ -750,6 +750,7 @@ function yearTickInner() {
   techTick();
   townTick();
   if (typeof Events !== 'undefined') Events.yearly();
+  if (typeof Notices !== 'undefined') Notices.yearly();
   doomTick();
   G.house.scandal = Math.max(0, (G.house.scandal || 0) - 0.05);
   if (y % 5 === 0) pruneDead();
@@ -1007,6 +1008,7 @@ function loadGame() {
     G.house.reigns = G.house.reigns || [];
     G.house.stash = G.house.stash || [];
     G.house.lore = G.house.lore || {};
+    G.notices = G.notices || { jobs: [], boards: {} };
     Equip.ensureHouse();
     Heraldry.ensureAll();
     return true;

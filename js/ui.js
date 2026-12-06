@@ -445,6 +445,7 @@ UI.houseGuard = function () {
   const waiting = Object.values(G.chars).filter((c) => c.alive && c.status === 'household' && isAdult(c));
   return h('div', { class: 'hv-guard' },
     Escort.panel(),
+    typeof Notices !== 'undefined' ? Notices.panel() : null,
     h('p', { class: 'hv-lead' }, 'Your Guard travels with you and fights at your side. Four places.'),
     h('div', { class: 'hv-slots' }, [0, 1, 2, 3].map((i) => slot(party[i]))),
     h('div', { class: 'hv-row' },
@@ -857,6 +858,7 @@ UI.renderParty = function () {
         ));
     }),
     Escort.panel(),
+    typeof Notices !== 'undefined' ? Notices.panel() : null,
     this.heirBox(),
   );
 };
@@ -940,6 +942,14 @@ UI.locationActs = function () {
       h('b', {}, qn.title), h('p', {}, qn.desc),
       qn.type === 'herald' ? h('p', { class: 'small dim' }, `The Herald and its servants, around level ${lvl}. Your party: ${partyLevel().toFixed(1)}.`) : null,
       act(`${qn.type === 'herald' ? '⚔' : '✦'} ${Game.questVerb(qn)}`, () => Game.goQuest(), { cls: 'quest-go', sub: qn.type === 'herald' ? 'a hard battle · completing it raises a ward' : 'raises a ward against the dark' })));
+  }
+  const nj = !Living.moving && typeof Notices !== 'undefined' ? Notices.objectiveNear(2.0) : null;
+  if (nj) {
+    body.push(h('div', { class: 'quest-here notice-here' },
+      h('div', { class: 'quest-here-tag' }, `◇ ${nj.tag || 'Contract'}`),
+      h('b', {}, nj.title), h('p', {}, Notices.statusLine(nj)),
+      nj.type === 'vigil' ? act('Make camp for the vigil', () => Campfire.start(), { cls: 'quest-go', sub: `${nj.nightsDone || 0}/${nj.nights} nights · rest here` })
+        : act('Resolve here', () => { Notices.onArrive(tileAt(Math.round(G.pos.x), Math.round(G.pos.y))); UI.refresh(); }, { cls: 'quest-go', sub: Notices.statusLine(nj) })));
   }
   if (Living.moving) {
     body.push(

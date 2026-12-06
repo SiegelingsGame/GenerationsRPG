@@ -29,6 +29,7 @@ A 2.5D roguelike, turn-based RPG about a family line. You play the head of a Hou
 | Road events (traders, people in need, mines, cave and dungeon crawls, bandit camps that grow) and the first-person campfire | `js/events.js` |
 | The campfire scene as lit pixel art: a low-resolution frame where the fire and moon light the ground, stones, logs, companions and your hands pixel by pixel, snapped to ramp steps; biome horizons; companions cast shadows away from the fire. It falls back to the older painted scene if it fails | `js/campfire-scene.js` |
 | First-person town streets: buildings, residents to talk to, recruiting, rumors and intel | `js/town.js` |
+| Notice-board contracts: deliveries, fetches, camp bounties, raider intercepts, caravan escorts, vigils, hunts, patrols, rescues and herb gathers | `js/notices.js`, `js/town.js` |
 | Living map: seamless movement, caravans, bandit war bands, refugees and rivals that move only when you do; sight, danger and encounter cards | `js/living.js` |
 | Continuous landscape: height field, rivers, roads, bridges and fords, painted terrain, fine navigation grid and free-movement paths | `js/landscape.js` |
 | Classes (Warrior, Berserker, Sorcerer, Priest, Bard, Ranger, Knight, Thief, Noble, Warlock), multi-class (inherited, squire and mentor training), abilities, status effects and the battle AI that uses them | `js/classes.js` |
@@ -63,6 +64,8 @@ Open-world conversations, trading, camp visits, nearby-place detours, and road e
 Road encounters include stranded carts, field healers, pilgrims, old waystones, wild remedies, couriers, celebrations, and animal tracks in addition to the existing encounters. Merchant weights are lower, roaming caravans have longer encounter cooldowns, and the saved recent-event history reduces repetition.
 
 Escort activities create temporary travelling guests and replace the current travel marker with a reachable destination town. Guests are visible with the House and in House → Guard, without consuming combat slots. They persist through save/load. Bringing every guest to the named town releases them as town NPCs, displays their thanks, and pays the advertised reward once. Pilgrims, refugee groups and couriers offer these journeys. Other help, donations and scouting remain immediate activities.
+
+Town notice boards post yearly contracts (deliveries, fetches, camp bounties, raider intercepts, caravan escorts, vigils, hunts, rescues, patrols, herb gathers). Accept up to three. Objectives show on the map; rewards pay on completion.
 
 Nested menus have Back controls. Opening a character from the House remembers the originating tab; Back or X returns there. Character links can be followed and backed out of without reopening the House.
 

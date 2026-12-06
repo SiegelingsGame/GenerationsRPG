@@ -344,6 +344,7 @@ Game.enterWorld = function (fresh) {
   Guide.init();
   Church.ensure();
   Escort.restore();
+  if (typeof Notices !== 'undefined') Notices.ensure();
   if(G.world.doom.quest?.type==='beacon')describeBeaconQuest(G.world.doom.quest);
   UI.refresh();
   saveGame();
@@ -435,6 +436,7 @@ Game.goQuest = function () {
 Game.arrive = function () {
   const t = tileAt(G.pos.x, G.pos.y);
   Escort.arrive(t);
+  if (typeof Notices !== 'undefined') Notices.onArrive(t);
   const near = this.questNear(0.75);
   const q = near || G.world.doom.quest;
   if (q && ((q.x === t.x && q.y === t.y) || q === near)) {

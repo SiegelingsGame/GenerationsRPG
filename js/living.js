@@ -45,6 +45,7 @@ Living.label = function (a) {
   if (a.kind === 'rival') return `${a.name} (Rival)`;
   if (a.kind === 'caravan') return `Caravan to ${a.toName || 'town'}`;
   if (a.kind === 'refugees') return 'Refugees';
+  if (a.noticeRaid) return `${a.name[0].toUpperCase() + a.name.slice(1)} · raiding`;
   return `${a.name[0].toUpperCase() + a.name.slice(1)} · ~${a.n * 4}`;
 };
 function regionLevel(x, y, bonus = 0) {
@@ -253,6 +254,7 @@ Living.frame = function (ts) {
 // crossing into a new tile: rest a little, and unseen dangers may strike
 Living.enterTile = function (t) {
   Escort.arrive(t);
+  if (typeof Notices !== 'undefined') Notices.onArrive(t);
   for (const id of G.party) { const c = ch(id); if (c) c.hp = Math.min(maxHp(c), c.hp + maxHp(c) * 0.03); }
   UI.refresh();
   if (isWater(t) || t.feature) return;
@@ -272,6 +274,7 @@ Living.tick = function (days) {
   if (days <= 0) return;
   const P = G.world.parties;
   for (const a of P) this.moveAgent(a, days);
+  if (typeof Notices !== 'undefined') Notices.tickAgents();
   // bandits that catch a caravan rob it
   for (const b of P.filter((a) => a.kind === 'bandits')) {
     const c = P.find((x) => x.kind === 'caravan' && dist2(x, b) < 0.6);
@@ -355,11 +358,19 @@ Living.newGoal = function (a) {
     if (!town) { a.dead = true; return; }
     t = tileAt(town.x, town.y);
   } else if (a.kind === 'bandits') {
-    const cp = campsList().find((x) => x.id === a.campId);
-    if (!cp) { a.dead = true; return; }
-    // raid the roads: go after a nearby caravan, or prowl around the camp
-    const prey = G.world.parties.find((x) => x.kind === 'caravan' && dist2(x, a) < 6);
-    t = prey ? tileAt(Math.round(prey.x), Math.round(prey.y)) : landTile(cp.x, cp.y, 6);
+    // Notice-board raiders ride straight for their target town.
+    if (a.noticeRaid) {
+      const job = typeof Notices !== 'undefined' ? Notices.job(a.noticeId) : null;
+      const town = job ? G.world.towns[job.townIdx] : null;
+      if (!town || town.fallen) { a.dead = true; return; }
+      t = tileAt(town.x, town.y);
+    } else {
+      const cp = campsList().find((x) => x.id === a.campId);
+      if (!cp) { a.dead = true; return; }
+      // raid the roads: go after a nearby caravan, or prowl around the camp
+      const prey = G.world.parties.find((x) => x.kind === 'caravan' && dist2(x, a) < 6);
+      t = prey ? tileAt(Math.round(prey.x), Math.round(prey.y)) : landTile(cp.x, cp.y, 6);
+    }
   } else if (a.kind === 'rival') {
     const rv = ch(a.charId);
     if (!rv || !rv.alive) { a.dead = true; return; }
@@ -428,6 +439,7 @@ Living.encounter = function (a, mine) {
             const cp = campsList().find((x) => x.id === a.campId); if (cp) cp.str = Math.max(0.5, cp.str - 0.6);
             G.house.gold += a.n * 12; G.house.prestige += 2; addProsperity(0.8); recordChoice('martial', 0.3, G.mcId);
             chron(`${ch(G.mcId).name}'s party broke a war band of ${a.name}.`, 'good', G.party.slice(), 'battle');
+            if (typeof Notices !== 'undefined') Notices.onBanditsDefeated(a);
           } else a.cool = G.day + 15;
         }), { cls: 'danger' }),
         !mine ? act(`Bribe them (${bribe}g)`, () => { G.house.gold -= bribe; recordChoice('martial', -0.3, G.mcId); a.cool = G.day + 40; leave(40)(); }, { disabled: G.house.gold < bribe }) : null,

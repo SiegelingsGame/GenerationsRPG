@@ -108,6 +108,7 @@
    const ctx=this.signatureContext();if(ctx)return ctx.primary();
    if(Living.moving)return Living.cancel('You halt on the road.');
    if(Escort.active().length)return Escort.navigate(Escort.active()[0]);
+   if(typeof Notices!=='undefined'&&Notices.active().length)return Notices.navigate(Notices.active()[0]);
    if(G.world.doom.quest?.x!=null)return Game.goQuest();
    this.showWorld('prophecy');
   }});
@@ -125,12 +126,12 @@
   const key=`${mc.id}:${context?.kind||'world'}:${context?.title||''}`;
   if(this.mob.sigCenter.dataset.key!==key){this.mob.sigCenter.dataset.key=key;const face=this.signatureMedallion(null,()=>this.trayRoot());if(context&&context.kind!=='house')face.replaceChildren(this.contextGlyph(context),h('span',{class:'medallion-rim','aria-hidden':'true'}));face.setAttribute('aria-label',context?'Open '+context.title+' menu':'View House');this.mob.sigCenter.replaceChildren(face);}
   let target=Living.dest;
-  const q=G.world.doom.quest,escort=Escort.active()[0];
-  const title=Living.moving?'Stop':escort?'Escort':q?'Quest':'Chronicle';
-  let sub=Living.moving?'Travelling':escort?escort.townName:q?'Follow the beacon':'Your legacy';
+  const q=G.world.doom.quest,escort=Escort.active()[0],notice=typeof Notices!=='undefined'?Notices.active()[0]:null;
+  const title=Living.moving?'Stop':escort?'Escort':notice?'Contract':q?'Quest':'Chronicle';
+  let sub=Living.moving?'Travelling':escort?escort.townName:notice?(notice.tag||'Notice'):q?'Follow the beacon':'Your legacy';
   if(target){const t=tileAt(Math.round(target.x),Math.round(target.y));sub=t.feature?LocationPrompt.name(t):'Following your marker';}
   this.mob.sigRight.replaceChildren(...label(sub,title));
-  this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:'Travel to quest');
+  this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:notice?`Continue contract: ${notice.title}`:'Travel to quest');
   this.mob.signature.classList.toggle('has-context',!!context);
   here.disabled=!!context?.locked;
   if(context?.scene||context?.entry){here.setAttribute('aria-expanded',String(!context.collapsed));}else here.removeAttribute('aria-expanded');
