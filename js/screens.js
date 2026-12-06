@@ -74,6 +74,7 @@ UI.aboutVisual = function (c) {
     c.forcedBy ? 'Forced marriage · resentful' : null,
   ].filter(Boolean);
   const looks = Math.round((c.looks ?? 5) / 2);
+  const marks = (c.injuries || []).filter((k) => GD.INJURIES[k]);
   return h('div', { class: 'cs-about av', style: `--cc:${col}` },
     h('div', { class: 'av-chips' },
       this.chip(`${GD.GENDERS[c.gender || 'man'].sym} ${GD.GENDERS[c.gender || 'man'].name}`),
@@ -83,6 +84,18 @@ UI.aboutVisual = function (c) {
       kin && kin.rel ? this.chip(`⚜ ${mc.name}'s ${kin.rel}`, 'kin') : null,
       c.adoptedBy && c.adoptedBy.length ? this.chip('❦ Adopted', 'good') : null),
     warn.length ? h('div', { class: 'av-chips' }, warn.map((w) => this.chip('⚠ ' + w, 'bad'))) : null,
+    marks.length ? h('div', { class: 'cs-marks' },
+      h('p', {}, h('b', {}, 'Lasting marks')),
+      h('div', { class: 'av-chips' }, marks.map((k) => {
+        const d = GD.INJURIES[k];
+        const mods = this.injuryMods(k);
+        return this.chip(d.name, d.good ? 'good' : 'bad', mods || d.name);
+      })),
+      ...marks.map((k) => {
+        const d = GD.INJURIES[k];
+        const mods = this.injuryMods(k);
+        return h('p', { class: d.good ? 'good' : 'bad' }, `${d.name}${mods ? ' · ' + mods : ''}`);
+      })) : null,
     h('div', { class: 'av-life' },
       h('div', { class: 'av-life-top' }, h('b', {}, c.alive ? `${ageStr(c)} years old` : `Died ${year(c.died)}`),
         h('small', {}, c.alive ? `${GD.STAGES[stageKey(c)].name} · lives ~${life} · elder in ${Math.max(0, Math.round(r.elder - age(c)))}` : c.cause)),

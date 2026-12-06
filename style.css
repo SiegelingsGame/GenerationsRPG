@@ -1227,6 +1227,10 @@ body.oc-approach-active .compass { display: none; }
 .cs .tabset-panes { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
 .cs .tabset-pane p { margin: 5px 0; }
 .cs .tabset-pane table.stats { margin: 6px 0 0; }
+.cs-marks { margin: 8px 0; padding: 8px 10px; border-radius: 10px; background: #2a1f24; border: 1px solid #6a3a44; }
+.cs-marks > p:first-child { margin: 0 0 6px; color: var(--gold); }
+.cs-marks .tags { margin: 0 0 4px; }
+.cs-marks p { margin: 2px 0; font-size: 13px; }
 .cs-acts { display: flex; flex-direction: column; gap: 2px; }
 .cs-acts button.act { width: 100%; }
 .cs details.life summary { display: none; }

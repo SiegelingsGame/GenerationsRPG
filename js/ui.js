@@ -1272,6 +1272,7 @@ UI.charBody = function (c) {
     c.infertileKnown ? h('p', { class: 'bad' }, 'Cannot have children.') : null,
     c.adoptedBy && c.adoptedBy.length ? h('p', { class: 'good' }, 'Adopted into the House.') : null,
     c.forcedBy ? h('p', { class: 'bad' }, `Forced into marriage by ${ch(c.forcedBy) ? ch(c.forcedBy).name : 'the House'}. Resentful.`) : null,
+    this.injuryAbout(c),
     h('p', { class: 'dim' }, `Born ${year(c.born)} · lifespan ~${Math.round((r.life[0] + r.life[1]) / 2)} · ${lifeLeft}`),
     c.alive ? h('p', { class: 'dim' }, `Formative ${Math.round(c.formative)}/${formativeCap(c)} · XP ×${xpMod(c).toFixed(2)}`) : null,
     h('table', { class: 'stats' }, statRows));
@@ -1286,7 +1287,7 @@ UI.charBody = function (c) {
         c.extraSkill && GD.LEGACY_SKILL[c.extraSkill] && !classOf(c).skills.includes(GD.LEGACY_SKILL[c.extraSkill]) ? h('li', {}, h('b', {}, GD.ABILITIES[GD.LEGACY_SKILL[c.extraSkill]].name), ` (learned): ${GD.ABILITIES[GD.LEGACY_SKILL[c.extraSkill]].desc}`) : null)),
     isAdult(c) ? this.learnedBox(c) : null,
     c.training || (c.alive && c.house === G.house.name) || c.squireOf ? this.trainingBox(c) : null,
-    (c.injuries || []).length ? h('div', { class: 'tags' }, c.injuries.map((k) => h('span', { class: 'tag ' + (GD.INJURIES[k].good ? 'good' : 'bad'), title: Object.entries(GD.INJURIES[k].mods).map(([s2, v]) => `${STAT_NAMES[s2]} ${v > 0 ? '+' : ''}${v}`).join(', ') }, GD.INJURIES[k].name))) : null,
+    this.injuryTags(c),
     (() => {
       Equip.ensureChar(c);
       const worn = Equip.worn(c);
@@ -1309,6 +1310,7 @@ UI.charBody = function (c) {
     mc && c.id !== mc.id && c.alive && isAdult(c) && c.orientKnown && !spouseOf(c) && !isDescendantOf(c, mc.id) ? h('p', { class: 'dim' }, attraction(c, mc) === 0 ? `Not drawn to ${mc.name}.` : attraction(c, mc) > 1.15 ? `Strongly drawn to ${mc.name}.` : `Could be drawn to ${mc.name}.`) : null,
     c.alive && !c.house && isAdult(c) ? h('p', { class: c.corruption > 60 ? 'bad' : 'dim' }, `Resentment: ${c.corruption > 70 ? 'dangerous' : c.corruption > 40 ? 'simmering' : 'low'}`) : null);
 
+  ensureInjuryLedger(c);
   const story = this.lifeEvents(c);
   if (story) story.open = true;
   const tabs = this.tabSet([
@@ -1788,7 +1790,32 @@ UI.chronicleEl = function (filterId, kinds) {
   }
   return h('div', { class: 'ledger' }, out);
 };
+UI.injuryMods = function (k) {
+  const d = GD.INJURIES[k];
+  if (!d) return '';
+  return Object.entries(d.mods).map(([s2, v]) => `${STAT_NAMES[s2]} ${v > 0 ? '+' : ''}${v}`).join(', ');
+};
+UI.injuryTags = function (c) {
+  if (!(c.injuries || []).length) return null;
+  return h('div', { class: 'tags' }, c.injuries.map((k) => {
+    const d = GD.INJURIES[k];
+    return h('span', { class: 'tag ' + (d.good ? 'good' : 'bad'), title: this.injuryMods(k) }, d.name);
+  }));
+};
+// Lasting injuries belong on About: who this person is now, not only their class kit.
+UI.injuryAbout = function (c) {
+  if (!(c.injuries || []).length) return null;
+  return h('div', { class: 'cs-marks' },
+    h('p', {}, h('b', {}, 'Lasting marks')),
+    this.injuryTags(c),
+    ...c.injuries.map((k) => {
+      const d = GD.INJURIES[k];
+      const mods = this.injuryMods(k);
+      return h('p', { class: d.good ? 'good' : 'bad' }, `${d.name}${mods ? ' · ' + mods : ''}`);
+    }));
+};
 UI.lifeEvents = function (c) {
+  ensureInjuryLedger(c);
   const ev = (G.ledger || []).filter((e) => (e.ids || []).includes(c.id));
   if (!ev.length) return null;
   return h('details', { class: 'life' }, h('summary', {}, `Life events (${ev.length})`), h('div', { class: 'ledger small' }, ev.map((e) => this.ledgerRow(e))));

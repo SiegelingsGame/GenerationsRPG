@@ -29,7 +29,11 @@ const Log = {
     const entry = { text, kind, year: year(), ids: ids || [] };
     G.log.push(entry);
     if (G.log.length > 200) G.log.shift();
-    if (G.mcId) this.listeners.forEach((f) => f(entry));
+    if (G.mcId) {
+      for (const f of this.listeners) {
+        try { f(entry); } catch (err) { /* HUD refresh must not break chronicle writes */ }
+      }
+    }
   },
 };
 
@@ -45,13 +49,38 @@ function queueNews(e) {
   G.newsQueue.push(e);
 }
 function chron(text, kind = 'good', ids = [], type = 'event') {
-  Log.add(text, kind, ids);
+  // Ledger first: a log listener must never prevent a lasting House record.
   if (!G.ledger) G.ledger = [];
   const e = { year: year(), day: G.day, text, kind, ids: ids.filter(Boolean), type };
   G.ledger.push(e);
   if (G.skipLog) G.skipLog.push(e);
   else if (NEWS_KINDS.has(kind) || NEWS_KINDS.has(type)) queueNews(e);
+  try { Log.add(text, kind, ids); } catch (err) { /* keep the chronicle even if the HUD log fails */ }
   return e;
+}
+
+// Make sure every lasting injury has a House ledger line (covers older saves and any missed battle write).
+function injuryLedgered(c, key) {
+  const d = GD.INJURIES[key];
+  if (!c || !d) return true;
+  return (G.ledger || []).some((e) => (e.ids || []).includes(c.id) && e.text
+    && (e.text.includes(d.verb) || e.text.includes(d.name)));
+}
+function ensureInjuryLedger(c) {
+  if (!c) return;
+  for (const k of c.injuries || []) {
+    if (injuryLedgered(c, k)) continue;
+    const d = GD.INJURIES[k];
+    if (!d) continue;
+    if (!G.ledger) G.ledger = [];
+    // Silent: do not toast news when repairing a missing record.
+    G.ledger.push({
+      year: year(), day: G.day,
+      text: `${c.name} ${d.verb}.`,
+      kind: d.good ? 'good' : 'injury',
+      ids: [c.id], type: 'injury',
+    });
+  }
 }
 
 // ---------------------------------------------------------------- time
@@ -1009,6 +1038,7 @@ function loadGame() {
     G.house.stash = G.house.stash || [];
     G.house.lore = G.house.lore || {};
     G.notices = G.notices || { jobs: [], boards: {} };
+    for (const c of Object.values(G.chars)) ensureInjuryLedger(c);
     Equip.ensureHouse();
     Heraldry.ensureAll();
     return true;
