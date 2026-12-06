@@ -730,10 +730,13 @@ Game.interact = function (c, kind) {
     recordChoice('love', 0.8, mc.id);
   }
   addBond(c, mc, gain);
+  // Record on the House chronicle (Story tab + camp reflections), not only the transient log.
+  const chronType = kind === 'gift' ? 'gift' : kind === 'apology' ? 'forgive' : 'bond';
+  chron(text, gain >= 0 ? 'good' : 'bad', [mc.id, c.id], chronType);
   if (bond(c, mc) > 0 && c.forcedBy) {
     c.forcedBy = null;
     chron(`${c.name} has forgiven ${mc.name}.`, 'good', [c.id, mc.id], 'forgive');
-  } else Log.add(`${text} (bond ${gain >= 0 ? '+' : ''}${gain})`, gain >= 0 ? 'good' : 'bad', [c.id]);
+  }
   UI.toast(`${text} Bond ${gain >= 0 ? '+' : ''}${gain} → ${Math.round(bond(c, mc))}.`);
   this.after(true);
 };
@@ -885,12 +888,13 @@ Game.buyGear = function (c, slot, cost) {
 };
 Game.buyEquipOffer = function (c, offer) {
   if (!offer || G.house.gold < offer.cost) return;
+  const mc = ch(G.mcId);
   Equip.ensureChar(c);
   G.house.gold -= offer.cost;
   const item = Equip.makeItem(offer.kind, offer.item.tier);
   Equip.addToStash(item);
   Equip.equipItem(c, item, true);
-  Log.add(`Bought ${item.name} for ${c.name}.`, 'good');
+  chron(`${mc.name} bought ${item.name} for ${c.name}.`, 'gear', [c.id, mc.id], 'gift');
   this.after(true);
 };
 Game.buyPotion = function () { if (G.house.gold < 25) return; G.house.gold -= 25; G.house.potions++; this.after(true); };
