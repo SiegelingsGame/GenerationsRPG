@@ -1,0 +1,13 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+test('launch dossier has one start action on the flank, with reroll, heraldry and validated naming',async()=>{
+ const b=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
+ const p=await b.newPage({viewport:{width:390,height:844}}),errors=[];p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:8778');await p.evaluate(()=>{UI.closeAll();Game.randomLineage({skipCutscene:true});});
+ assert.equal(await p.getByRole('button',{name:'Begin the line',exact:true}).count(),1);assert.equal(await p.locator('.lineage-launch .fd-btn.go').count(),0);assert.equal(await p.locator('.lineage-launch .launch-icon svg').count()>8,true);
+ await p.getByRole('button',{name:'Reroll family',exact:true}).click();assert.equal(await p.locator('.lineage-launch').count(),1);
+ await p.locator('.world-signature').getByRole('button',{name:'Back to start options',exact:true}).click();assert.equal(await p.getByRole('button',{name:/^Random Lineage/}).count()>0,true);await p.evaluate(()=>{UI.closeAll();Game.randomLineage({skipCutscene:true});});
+ await p.getByRole('button',{name:'Edit House banner',exact:true}).click();assert.equal(await p.locator('.heraldry-editor').count()>0||await p.getByText('House heraldry',{exact:true}).count()>0,true);await p.locator('.modal-wrap').last().getByRole('button',{name:'Done',exact:true}).click();
+ await p.getByLabel('House name',{exact:true}).fill('   ');await p.getByRole('button',{name:'Begin the line',exact:true}).click();assert.equal(await p.locator('.lineage-launch').count(),1);await p.getByLabel('House name',{exact:true}).fill('Nightvale');await p.locator('.toast').evaluateAll(nodes=>nodes.forEach(n=>n.remove()));
+ for(const size of [{width:320,height:740},{width:390,height:844},{width:844,height:390},{width:1280,height:900}]){await p.setViewportSize(size);await p.waitForTimeout(220);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);await p.screenshot({path:`/tmp/launch-tray-${size.width}.png`});}
+ await p.getByLabel('House name',{exact:true}).fill('Nightvale');await p.getByRole('button',{name:'Begin the line',exact:true}).click();assert.equal(await p.evaluate(()=>G.house.name),'Nightvale');assert.equal(await p.locator('.lineage-launch').count(),0);assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem(SAVE_KEY)).house.name),'Nightvale');assert.deepEqual(errors,[]);
+ }finally{await b.close();}
+});

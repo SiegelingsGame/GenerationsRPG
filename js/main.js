@@ -156,6 +156,10 @@ Game.creationSummary = function (random = false, draftName) {
   let houseName = draftName ?? G.house.name;
   const flagEditor = () => UI.modal([Heraldry.editor(G.house.heraldry, flag => { G.house.heraldry = flag; G.house.color = Heraldry.color(flag.primary); }),
     act('Done', () => { UI.closeModal(); UI.closeModal(); this.creationSummary(random, houseName); })], { title: 'House heraldry', wide: true, locked: true });
+  const symbol = (kind) => {
+    const paths={crown:'M3 7l4 4 5-7 5 7 4-4-2 12H5L3 7ZM5 22h14',bond:'M9 8a6 6 0 1 0 0 8m6-8a6 6 0 1 1 0 8M8 12h8',gold:'M4 6c0-4 16-4 16 0s-16 4-16 0Zm0 0v12c0 4 16 4 16 0V6M4 12c0 4 16 4 16 0',fame:'m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1 3-6Z',potion:'M9 2h6M10 2v6l-5 8c-2 4 1 6 7 6s9-2 7-6l-5-8V2M7 14h10',heirloom:'M19 2l3 3-12 12-3-3L19 2ZM4 12l8 8M2 22l6-6',heir:'M12 22V9M12 16l-6-5M12 12l6-5M12 9V2M3 9l3 2M18 7l3-2M10 2h4',doom:'M6 2h12M6 22h12M7 2v5l10 10v5M17 2v5L7 17v5',dice:'M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM7 7h.01M17 7h.01M12 12h.01M7 17h.01M17 17h.01',quill:'m4 20 5-10L20 3l1 1-7 11-10 5Zm5-10 5 5M3 22l9-9'};
+    const span=h('span',{class:'launch-icon','aria-hidden':'true'}),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 24 24');svg.innerHTML=`<path d="${paths[kind]||paths.crown}"/>`;span.append(svg);return span;
+  };
   const loves = (c) => {
     if (c.orientation === 'ace') return '♡ Little desire';
     const g = compatibleGenders(c);
@@ -167,7 +171,7 @@ Game.creationSummary = function (random = false, draftName) {
     const bk = c.orphaned ? 'orphan' : birthKey(c), [bIcon, bCol] = GD.BIRTH_LOOK[bk] || ['•', '#999'];
     const vals = STATS.map((s2) => Math.round(stat(c, s2))), top = Math.max(...vals), cap = Math.max(12, top);
     return h('div', { class: 'fd-card', style: `--cc:${col}` },
-      h('div', { class: 'fd-role' }, role),
+      h('div', { class: 'fd-role' }, symbol(role==='Founder'?'crown':'bond'),role),
       h('div', { class: 'fd-port' }, portrait(c, 72), h('span', { class: 'fd-gender', title: GD.GENDERS[c.gender].name }, GD.GENDERS[c.gender].sym)),
       h('b', { class: 'fd-name' }, c.name),
       h('div', { class: 'fd-class', title: cl.desc }, h('span', {}, cl.icon), cl.name),
@@ -176,13 +180,14 @@ Game.creationSummary = function (random = false, draftName) {
         h('span', { class: 'fd-chip', style: `color:${bCol};border-color:${bCol}`, title: GD.BIRTH[bk].desc }, `${bIcon} ${GD.BIRTH[bk].name}`)),
       h('div', { class: 'fd-life', title: `Comes of age at ${r.maturity}; lives about ${r.life[0]}–${r.life[1]} years` },
         `⏳ ${ageStr(c)} of ~${Math.round((r.life[0] + r.life[1]) / 2)} yrs`),
+      h('details',{class:'fd-details'},h('summary',{},'Attributes & character'),
       h('div', { class: 'fd-stats' }, STATS.map((s2, i) => h('div', { class: 'fd-stat' + (vals[i] === top ? ' top' : '') },
         h('small', {}, STAT_NAMES[s2]), h('i', {}, h('em', { style: `width:${Math.min(100, vals[i] / cap * 100)}%` })), h('b', {}, Math.round(vals[i]))))),
       h('div', { class: 'fd-love', title: `${GD.ORIENTATIONS[c.orientation].name} · ${GD.PREFERENCES[c.pref].name}` },
         loves(c), c.pref !== 'none' ? h('span', {}, ` · ${GD.PREFERENCES[c.pref].name.replace('Drawn to ', '')}`) : null),
-      h('div', { class: 'fd-body' }, `${GD.HEIGHTS[c.height].name} · ${GD.BUILDS[c.build].name}`));
+      h('div', { class: 'fd-body' }, `${GD.HEIGHTS[c.height].name} · ${GD.BUILDS[c.build].name}`)));
   };
-  const tile = (icon, value, label, cls = '') => h('div', { class: 'fd-tile ' + cls }, h('span', { class: 'fd-ti' }, icon), h('b', {}, value), h('small', {}, label));
+  const tile = (icon, value, label, cls = '') => h('div', { class: 'fd-tile ' + cls }, h('span', { class: 'fd-ti' }, symbol(icon)), h('b', {}, value), h('small', {}, label));
   const nameInput = h('input', { class: 'fd-nameinput', value: houseName, maxlength: 20, 'aria-label': 'House name', oninput: (e) => { houseName = e.target.value; } });
   const start = () => {
     const name = houseName.trim().slice(0, 20);
@@ -199,28 +204,28 @@ Game.creationSummary = function (random = false, draftName) {
   };
   UI.modal(h('div', { class: 'fd' },
     h('div', { class: 'fd-head' },
-      h('button', { class: 'fd-flag', onclick: flagEditor, 'aria-label': 'Edit flag and sigil' }, Heraldry.canvas(G.house.heraldry, 96), h('span', { class: 'fd-edit' }, '✎')),
+      h('button', { class: 'fd-flag', onclick: flagEditor, 'aria-label': 'Edit flag and sigil' }, Heraldry.canvas(G.house.heraldry, 96), h('span', { class: 'fd-edit' }, symbol('quill'))),
       h('div', { class: 'fd-title' },
-        h('small', {}, random ? '🎲 Random lineage · ready' : 'Step 8 of 8 · your House'),
-        h('label', { class: 'fd-name-row' }, h('span', {}, 'House'), nameInput, h('span', { class: 'fd-pen', 'aria-hidden': 'true' }, '✎')),
+        h('small', {}, random ? 'Random lineage · ready' : 'Your first chapter'),
+        h('label', { class: 'fd-name-row' }, h('span', {}, 'House'), nameInput, h('span', { class: 'fd-pen', 'aria-hidden': 'true' }, symbol('quill'))),
         h('small', { class: 'fd-sub' }, `${GD.ESTATE[G.house.tier].name} · ${seasonName()} ${year()} · ${era().name}`))),
     h('div', { class: 'fd-couple' },
       card(mc, 'Founder'),
-      partner ? h('div', { class: 'fd-bond', title: 'Married' }, '💍') : null,
-      partner ? card(partner, 'Partner') : h('div', { class: 'fd-card fd-empty' }, h('div', { class: 'fd-role' }, 'Partner'), h('p', {}, 'Unwed. Seek a match in town.'))),
+      partner ? h('div', { class: 'fd-bond', title: 'Married' }, symbol('bond')) : null,
+      partner ? card(partner, 'Partner') : h('div', { class: 'fd-card fd-empty' }, h('div', { class: 'fd-role' }, symbol('bond'),'Partner'), h('p', {}, 'Unwed. Seek a match in town.'))),
     h('div', { class: 'fd-tiles' },
-      tile('💰', Math.round(G.house.gold), 'gold', 'gold'),
-      tile('⭐', Math.round(G.house.prestige), 'fame'),
-      tile('🧪', G.house.potions, 'potions', 'potion'),
-      tile('🗡', `+${G.house.heirloom.power}`, G.house.heirloom.name, 'heirloom')),
+      tile('gold', Math.round(G.house.gold), 'gold', 'gold'),
+      tile('fame', Math.round(G.house.prestige), 'renown'),
+      tile('potion', G.house.potions, 'potions', 'potion'),
+      tile('heirloom', `+${G.house.heirloom.power}`, G.house.heirloom.name, 'heirloom')),
     h('div', { class: 'fd-goal' },
-      h('div', {}, h('span', {}, '👶'), h('b', {}, 'Raise an heir'), h('small', {}, ' before you fall')),
-      h('div', { class: 'doom' }, h('span', {}, '☠'), h('b', {}, `${Math.max(0, doomYearsLeft())} years`), h('small', {}, ` until ${GD.VILLAIN.name} wakes`))),
+      h('div', {}, symbol('heir'),h('span',{},h('b',{},'Continue the bloodline'),h('small',{},'Raise an heir to carry your House forward.'))),
+      h('div', { class: 'doom' }, symbol('doom'),h('span',{},h('b',{},`${Math.max(0, doomYearsLeft())} years until the awakening`),h('small',{},`${GD.VILLAIN.name} waits. Build a legacy that can withstand him.`)))),
     h('div', { class: 'fd-actions' },
-      h('button', { class: 'fd-btn ghost', onclick: () => { UI.closeAll(); this.title(); }, title: 'Back to start options' }, '◀', h('small', {}, 'Back')),
-      random ? h('button', { class: 'fd-btn ghost', onclick: () => { UI.closeAll(); this.beginRandomLineage(); }, title: 'Roll a different family' }, '🎲', h('small', {}, 'Reroll')) : null,
-      h('button', { class: 'fd-btn go', onclick: start }, '▶ Begin the line'))),
-    { title: null, wide: true, locked: true, noGold: true, cls: 'founding' });
+      random ? h('button', { class: 'fd-btn ghost', onclick: () => { UI.closeAll(); this.beginRandomLineage(); }, 'aria-label':'Reroll family' }, symbol('dice'),h('span',{},'Reroll family')) : null,
+      h('button',{class:'fd-btn ghost',onclick:flagEditor,'aria-label':'Edit House banner'},symbol('quill'),h('span',{},'Edit banner')))),
+    { title: null, wide: true, locked: true, noGold: true, cls: 'lineage-launch',
+      tray:{kind:'launch',title:'Found your House',action:{label:'Begin the line',run:start},back:()=>{UI.closeAll();this.title();}} });
 };
 
 // Find a spouse for someone of the House (the head, or one of their kin).
