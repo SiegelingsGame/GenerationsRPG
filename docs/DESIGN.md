@@ -303,7 +303,7 @@ Bands for the UI: I (1–5), II (6–10), III (11–15), IV (16–20). Inspect a
 ## 9. 2.5D presentation
 
 - Isometric world built from height-extruded tiles. Lighting shifts with the era: warm gold in Abundance, cold grey in Famine, red haze in War.
-- Characters are drawn procedurally and show their **race** (ears, beards, tusks, height) and **age** (children are small, elders are grey and stooped). You can watch your hero grow old.
+- Characters are pixel-art sprites baked from CC0 3D models (`scripts/sprite-bake`). They show their **race** (proportions, skin, ears, tusks), **age** (children are small, elders are grey and stooped), outfit, headgear and weapon, and they animate idle, walking, attacking, casting, flinching, dying and sitting. You can watch your hero grow old. Lost limbs are not shown on the sprites yet; eyepatches, scars and canes are.
 - The estate building on the map changes as you upgrade it, from hut to castle.
 - Battles play out on an isometric arena with lunges, hit flashes and floating numbers.
 
@@ -329,4 +329,4 @@ Implemented in the playable concept (`index.html`):
 - [x] Equipment slots and inventory try-on: class kits choose armour or robes, helms or crowns, blades/staves/bows, boots or shoes; house stash; Kasaya UI frames
 - [x] Mobile Here/Menu split, grouped place actions, and news popups for births, marriages, deaths, income and eras
 
-Future work: authored quests and story events, more enemy and skill variety, rival houses with politics, sprite art, music, and a balance pass.
+Future work: authored quests and story events, more enemy and skill variety, rival houses with politics, more baked outfits and beast sprites, music, and a balance pass.
