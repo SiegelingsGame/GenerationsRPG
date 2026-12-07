@@ -1229,6 +1229,7 @@ const CROWN_COLORS = ['', '#b08a4a', '#c9a24a', '#e0c27a', '#ffd76a', '#fff3a0']
 
 // ---------------------------------------------------------------- figures
 Render.drawFigure = function (x, y, look, scale = 1, o = {}) {
+  if (typeof Sprites !== 'undefined' && Sprites.draw(this.ctx, x, y, look, scale, o)) return;
   const c = this.ctx;
   const r = GD.RACES[look.race] || GD.RACES.human;
   const st = look.stage || 'prime';
@@ -1797,7 +1798,7 @@ Render.drawBattle = function () {
       const d = Math.hypot(bm.x - p.x, bm.y - (p.y - aimLift));
       if (d < 40 * Math.sqrt(this.unitScale(u))) { c.fillStyle = 'rgba(255,230,120,0.25)'; c.beginPath(); c.ellipse(p.x, p.y, footR * 1.15, footR * 0.5, 0, 0, Math.PI * 2); c.fill(); }
     }
-    const o = { flash: u.flash, dead: !u.alive };
+    const o = { flash: u.flash, dead: !u.alive, anim: u.anim, defending: u.defending };
     const facing = u.side === 'enemy';
     c.save();
     if (facing) { c.translate(p.x, 0); c.scale(-1, 1); c.translate(-p.x, 0); }

@@ -4,7 +4,7 @@ A 2.5D roguelike, turn-based RPG about a family line. You play the head of a Hou
 
 **Play online (phone or desktop):** https://siegelingsgame.github.io/GenerationsRPG/. It's published by `.github/workflows/pages.yml` on every push. On a phone, use your browser's "Add to Home Screen" to install it like an app.
 
-**Play locally:** open `index.html` in a browser. No build step and no dependencies. Everything is drawn procedurally with Canvas 2D.
+**Play locally:** open `index.html` in a browser. No build step and no dependencies. The world is drawn procedurally with Canvas 2D. People are pixel-art sprites baked from CC0 3D models (see below).
 
 **Controls:** click a tile to travel; mouse wheel or + / − to zoom; Q / E or the on-screen buttons to rotate the map.
 
@@ -38,6 +38,7 @@ A 2.5D roguelike, turn-based RPG about a family line. You play the head of a Hou
 | Churches by the towns, each sworn to its region's god: first-person nave with the god in stained glass; pray for fortune, orphanage wards, burials; House morale | `js/church.js` |
 | Mobile Here / Menu actions and news popups for births, marriages, deaths and yearly income | `js/ui.js`, `js/model.js` |
 | Static data: races, eras, enemies, estate, gear | `js/data.js` |
+| People as baked pixel sprites: every race, gender and age, with outfits, hair, headgear and weapons stacked per look, skin and hair tinted, and idle, walk, attack, cast, hit, death and sitting animations. The old procedural figures remain as a fallback while sheets load | `js/sprites.js`, `assets/sprites/`, baker in `scripts/sprite-bake/` |
 | PixelForge: procedural pixel attack-effect and cutscene generator shared with Siegelings TCG and ANIME VS+ (editor, CLI, runtime player, `cutscene-lineage` preset) | `pixelforge/` (open `pixelforge/index.html`; see `pixelforge/README.md`) |
 
 ## Quick tips
