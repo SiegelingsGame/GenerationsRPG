@@ -314,7 +314,7 @@ Game.matchmaker = function (who, opts = {}) {
       !opening ? act('Decline for now', () => done(null)) : null),
     kinMode ? h('p', { class: 'dim small' }, 'Close-kin unions concentrate the blood: children are more likely to be born with conditions, infertile, weaker and plainer.') : null,
   );
-  UI.modal(body, { title: opening ? 'Choose your Partner' : remarrying ? 'Seek a New Spouse' : self ? 'Arranged Match' : `A Match for ${who.name}`, wide: true, locked: true });
+  UI.modal(body, { title: opening ? 'Choose your Partner' : remarrying ? 'Seek a New Spouse' : self ? 'Arranged Match' : `A Match for ${who.name}`, wide: true, locked: true, cls: opening ? '' : 'arranged-match' });
 };
 Game.choosePartner = function (opening) { this.matchmaker(ch(G.mcId), { opening }); };
 function maxPartnerTier() {

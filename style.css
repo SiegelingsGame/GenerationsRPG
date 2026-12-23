@@ -1562,14 +1562,30 @@ button.act.quest-go small { color: #4a3812; }
 .es-seat, .es-guard, .mk-potions, .mk-smith { display: flex; flex-direction: column; gap: 8px; }
 .es-art { border-radius: 14px; overflow: hidden; line-height: 0; max-height: 140px; flex: none; }
 .es-art > * { width: 100%; max-height: 140px; object-fit: cover; }
-.es-art.estate-art { max-height: 168px; }
-.es-art.estate-art > * { max-height: 168px; object-fit: cover; }
+.es-art.estate-art { max-height: min(26vh, 208px); }
+.es-art.estate-art > * { width: 100%; height: auto; max-height: min(26vh, 208px); object-fit: contain; object-position: center top; }
 .es-seat { overflow: auto; }
+.es-seat .av-chips { gap: 4px; }
+.es-seat .es-next { gap: 4px; padding: 8px 10px; }
+.es-seat .es-next .fd-btn { min-height: 44px; }
 @media (min-width: 901px) {
-  .es-art.estate-art { max-height: 152px; }
-  .es-art.estate-art > * { max-height: 152px; }
+  .es-art.estate-art { max-height: min(26vh, 188px); }
+  .es-art.estate-art > * { max-height: min(26vh, 188px); }
   .es-seat .es-next { gap: 4px; padding: 8px 10px; }
 }
+.arranged-match .modal-body { padding-bottom: 28px; }
+.arranged-match .choices.partners-compact { gap: 6px; margin-bottom: 8px; }
+.arranged-match .choices.partners-compact .choice {
+  display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto auto;
+  align-items: center; text-align: left; padding: 6px 8px; gap: 1px 8px;
+}
+.arranged-match .choices.partners-compact .choice canvas,
+.arranged-match .choices.partners-compact .choice img { width: 52px; height: 52px; grid-row: 1 / 6; }
+.arranged-match .choices.partners-compact .choice b,
+.arranged-match .choices.partners-compact .choice small { grid-column: 2; text-align: left; }
+.arranged-match .choices.partners-compact .choice button.act { grid-column: 1 / -1; min-height: 38px; margin-top: 4px; }
+.arranged-match p.dim { margin: 4px 0 6px; }
+.fab-ui.has-game .arranged-match.modal-wrap:not(.founding) { padding-bottom: calc(var(--signature-panel-bottom, 108px) + 16px); }
 .es-next { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, #2d2740, #1b1824); border: 1px solid var(--line); }
 .es-next > small:first-child { color: var(--dim); text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
 .es-next b { font-size: 17px; }

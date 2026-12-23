@@ -175,53 +175,104 @@ TownView.drawBuilding = function (c, b) {
   const out = b.side === 'L' ? -1 : 1;
   const P = (x, y, z) => this.proj(x, y, z);
   const q = (pts, fill) => { c.fillStyle = fill; c.beginPath(); c.moveTo(pts[0].x, pts[0].y); for (const p of pts.slice(1)) c.lineTo(p.x, p.y); c.closePath(); c.fill(); };
+  const zMid = (b.z0 + b.z1) / 2;
+  const mat = Math.abs(Math.round(b.z0 * 11 + (b.side === 'L' ? 2 : 5))) % 3;
+  const wall = mat === 0 ? '#8a7460' : mat === 1 ? '#6d5644' : '#6a6560';
+  const timber = '#3a2818';
   const a0 = P(sx, 0, b.z0), a1 = P(sx, 0, b.z1), t1 = P(sx, b.hgt, b.z1), t0 = P(sx, b.hgt, b.z0);
-  // front gable face (facing the viewer) for depth
-  const f0 = P(sx + out * 3, 0, b.z0), f1 = P(sx + out * 3, b.hgt, b.z0);
-  q([a0, f0, f1, t0], shade(eraTint(b.col), -0.18));
-  q([t0, f1, P(sx + out * 1.5, b.hgt + 1.4, b.z0)], shade(eraTint(b.roof), -0.1));
-  // wall along the street
-  q([a0, a1, t1, t0], eraTint(b.col));
-  // roof slope
-  q([t0, t1, P(sx + out * 1.5, b.hgt + 1.4, b.z1), P(sx + out * 1.5, b.hgt + 1.4, b.z0)], eraTint(b.roof));
-  // stone footing, timber frame, and lit windows
-  q([P(sx, 0, b.z0), P(sx, 0, b.z1), P(sx, 0.42, b.z1), P(sx, 0.42, b.z0)], shade(eraTint('#5a5048'), -0.08));
-  c.strokeStyle = 'rgba(48,32,18,0.72)'; c.lineWidth = Math.max(1.2, (this.H * 0.005) / ((b.z0 + b.z1) / 2) * 3);
-  const beamY = [0.48, b.hgt * 0.52, b.hgt * 0.92];
-  for (const y of beamY) {
+  const f0 = P(sx + out * 3.15, 0, b.z0), f1 = P(sx + out * 3.15, b.hgt, b.z0);
+  const eave0 = P(sx - out * 0.22, b.hgt + 0.08, b.z0), eave1 = P(sx - out * 0.22, b.hgt + 0.08, b.z1);
+  const ridge0 = P(sx + out * 1.55, b.hgt + 1.55, b.z0), ridge1 = P(sx + out * 1.55, b.hgt + 1.55, b.z1);
+  q([a0, f0, f1, t0], shade(eraTint(wall), -0.22));
+  q([t0, f1, ridge0], shade(eraTint(b.roof), -0.16));
+  const sideWin = P(sx + out * 1.55, b.hgt * 0.55, b.z0);
+  const sw = Math.max(4, this.focal() / b.z0 * 0.18);
+  c.fillStyle = 'rgba(18,14,16,0.85)'; c.fillRect(sideWin.x - sw / 2, sideWin.y - sw * 0.7, sw, sw * 1.15);
+  c.fillStyle = 'rgba(255,206,120,0.55)'; c.fillRect(sideWin.x - sw / 2 + 1, sideWin.y - sw * 0.7 + 1, sw - 2, sw * 1.15 - 2);
+  q([a0, a1, t1, t0], eraTint(wall));
+  if (mat === 2) {
+    c.strokeStyle = 'rgba(40,36,34,0.35)'; c.lineWidth = 1;
+    for (let y = 0.55; y < b.hgt - 0.2; y += 0.38) {
+      const m0 = P(sx, y, b.z0), m1 = P(sx, y, b.z1);
+      c.beginPath(); c.moveTo(m0.x, m0.y); c.lineTo(m1.x, m1.y); c.stroke();
+    }
+  }
+  q([P(sx, 0, b.z0), P(sx, 0, b.z1), P(sx, 0.52, b.z1), P(sx, 0.52, b.z0)], shade(eraTint('#4e4842'), -0.04));
+  c.strokeStyle = 'rgba(28,22,18,0.45)'; c.lineWidth = 1;
+  for (let z = b.z0 + 0.35; z < b.z1 - 0.1; z += 0.42) {
+    const a = P(sx, 0.04, z), d = P(sx, 0.5, z);
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(d.x, d.y); c.stroke();
+  }
+  c.strokeStyle = timber; c.lineWidth = Math.max(1.4, (this.H * 0.006) / zMid * 3.2);
+  for (const y of [0.52, b.hgt * 0.5, b.hgt * 0.94]) {
     const m0 = P(sx, y, b.z0), m1 = P(sx, y, b.z1);
     c.beginPath(); c.moveTo(m0.x, m0.y); c.lineTo(m1.x, m1.y); c.stroke();
   }
-  const posts = Math.max(2, Math.round((b.z1 - b.z0) / 0.85));
+  const posts = Math.max(2, Math.round((b.z1 - b.z0) / 0.95));
   for (let i = 0; i <= posts; i++) {
     const z = b.z0 + (b.z1 - b.z0) * (i / posts);
-    const a = P(sx, 0.42, z), d = P(sx, b.hgt, z);
+    const a = P(sx, 0.5, z), d = P(sx, b.hgt, z);
     c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(d.x, d.y); c.stroke();
+    if (i < posts) {
+      const z2 = b.z0 + (b.z1 - b.z0) * ((i + 1) / posts);
+      const brace0 = P(sx, 0.58, z), brace1 = P(sx, b.hgt * 0.48, z2);
+      c.beginPath(); c.moveTo(brace0.x, brace0.y); c.lineTo(brace1.x, brace1.y); c.stroke();
+    }
   }
-  const chimney = P(sx + out * 0.15, b.hgt + 0.7, b.z0 + (b.z1 - b.z0) * 0.32);
-  c.fillStyle = shade(eraTint('#4a4038'), -0.05);
-  c.fillRect(chimney.x - 3, chimney.y - 10, 6, 12);
-  const n = Math.max(1, Math.round((b.z1 - b.z0) / 0.9));
-  for (let i = 0; i < n; i++) {
-    const za = b.z0 + (i + 0.28) * (b.z1 - b.z0) / n, zb = za + 0.32 * (b.z1 - b.z0) / n;
-    q([P(sx, b.hgt * 0.62, za), P(sx, b.hgt * 0.62, zb), P(sx, b.hgt * 0.84, zb), P(sx, b.hgt * 0.84, za)], 'rgba(255,214,130,0.88)');
-    q([P(sx, b.hgt * 0.28, za), P(sx, b.hgt * 0.28, zb), P(sx, b.hgt * 0.48, zb), P(sx, b.hgt * 0.48, za)], 'rgba(255,204,120,0.7)');
-    c.strokeStyle = 'rgba(70,48,24,0.7)'; c.lineWidth = 1;
-    const w0 = P(sx, b.hgt * 0.62, za), w1 = P(sx, b.hgt * 0.84, zb);
-    c.strokeRect(Math.min(w0.x, w1.x), Math.min(w0.y, w1.y), Math.abs(w1.x - w0.x), Math.abs(w1.y - w0.y));
+  q([t0, t1, eave1, eave0], shade(eraTint('#2a2018'), 0.05));
+  q([eave0, eave1, ridge1, ridge0], eraTint(b.roof));
+  c.strokeStyle = 'rgba(20,12,10,0.35)'; c.lineWidth = 1;
+  for (let k = 1; k <= 4; k++) {
+    const y = b.hgt + 0.18 + k * 0.28;
+    const r0 = P(sx + out * (0.1 + k * 0.28), y, b.z0), r1 = P(sx + out * (0.1 + k * 0.28), y, b.z1);
+    c.beginPath(); c.moveTo(r0.x, r0.y); c.lineTo(r1.x, r1.y); c.stroke();
   }
-  // door
-  const dz = (b.z0 + b.z1) / 2;
-  q([P(sx, 0, dz - 0.3), P(sx, 0, dz + 0.3), P(sx, 1.9, dz + 0.3), P(sx, 1.9, dz - 0.3)], '#4a3020');
+  const chimZ = b.z0 + (b.z1 - b.z0) * 0.28;
+  const chim = P(sx + out * 0.35, b.hgt + 0.85, chimZ);
+  const cw = Math.max(4, this.focal() / chimZ * 0.16);
+  c.fillStyle = shade(eraTint('#4a4038'), -0.08);
+  c.fillRect(chim.x - cw / 2, chim.y - cw * 2.1, cw, cw * 2.2);
+  c.fillStyle = '#2a2420'; c.fillRect(chim.x - cw / 2 - 1, chim.y - cw * 2.2, cw + 2, 3);
+  c.fillStyle = 'rgba(190,190,190,0.22)';
+  c.beginPath(); c.ellipse(chim.x + cw * 0.4, chim.y - cw * 2.8, cw * 0.7, cw * 0.45, 0, 0, Math.PI * 2); c.fill();
+  const bays = Math.max(1, Math.round((b.z1 - b.z0) / 1.15));
+  const windowAt = (za, zb, y0, y1, lit) => {
+    q([P(sx, y0 - 0.04, za - 0.04), P(sx, y0 - 0.04, zb + 0.04), P(sx, y1 + 0.04, zb + 0.04), P(sx, y1 + 0.04, za - 0.04)], '#2a2018');
+    q([P(sx, y0, za), P(sx, y0, zb), P(sx, y1, zb), P(sx, y1, za)], lit ? 'rgba(255,206,118,0.9)' : 'rgba(28,32,42,0.82)');
+    c.strokeStyle = 'rgba(210,176,104,0.55)'; c.lineWidth = 1;
+    const w0 = P(sx, y0, za), w1 = P(sx, y1, zb);
+    const x = Math.min(w0.x, w1.x), y = Math.min(w0.y, w1.y), ww = Math.abs(w1.x - w0.x), hh = Math.abs(w1.y - w0.y);
+    c.strokeRect(x, y, ww, hh);
+    c.beginPath(); c.moveTo(x + ww / 2, y); c.lineTo(x + ww / 2, y + hh); c.moveTo(x, y + hh / 2); c.lineTo(x + ww, y + hh / 2); c.stroke();
+    q([P(sx, y0 - 0.1, za - 0.06), P(sx, y0 - 0.1, zb + 0.06), P(sx, y0, zb + 0.06), P(sx, y0, za - 0.06)], shade(eraTint('#5a4a3a'), -0.05));
+    if (!lit) {
+      q([P(sx, y0, za - 0.08), P(sx, y0, za), P(sx, y1, za), P(sx, y1, za - 0.08)], '#4a3424');
+      q([P(sx, y0, zb), P(sx, y0, zb + 0.08), P(sx, y1, zb + 0.08), P(sx, y1, zb)], '#4a3424');
+    }
+  };
+  for (let i = 0; i < bays; i++) {
+    const za = b.z0 + (i + 0.22) * (b.z1 - b.z0) / bays;
+    const zb = za + 0.42 * (b.z1 - b.z0) / bays;
+    const litUp = ((i + Math.round(b.z0 * 3) + (b.side === 'L' ? 1 : 0)) % 3) !== 0;
+    windowAt(za, zb, b.hgt * 0.58, b.hgt * 0.86, litUp);
+    if (b.hgt > 3.1) windowAt(za, zb, b.hgt * 0.22, Math.min(b.hgt * 0.46, 1.85), i % 2 === 0);
+  }
+  const dz = zMid;
+  q([P(sx, 0.02, dz - 0.38), P(sx, 0.02, dz + 0.38), P(sx, 2.05, dz + 0.38), P(sx, 2.05, dz - 0.38)], '#2a1c14');
+  q([P(sx, 0.04, dz - 0.3), P(sx, 0.04, dz + 0.3), P(sx, 1.92, dz + 0.3), P(sx, 1.92, dz - 0.3)], '#5a3824');
+  q([P(sx - out * 0.02, 0, dz - 0.42), P(sx - out * 0.02, 0, dz + 0.42), P(sx - out * 0.02, 0.12, dz + 0.42), P(sx - out * 0.02, 0.12, dz - 0.42)], '#6a5a48');
+  const lamp = P(sx - out * 0.35, 2.15, b.z0 + 0.45);
+  const ls = Math.max(2.2, this.focal() / (b.z0 + 0.45) * 0.08);
+  c.fillStyle = 'rgba(255,196,96,0.28)'; c.beginPath(); c.arc(lamp.x, lamp.y, ls * 3.2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#f0c56a'; c.beginPath(); c.ellipse(lamp.x, lamp.y, ls, ls * 1.3, 0, 0, Math.PI * 2); c.fill();
   if (!b.kind) return;
-  // named places: a hanging sign, an awning, or banners, plus a tap target
   const names = { tavern: 'Tavern', inn: 'Inn', market: 'Market', hall: 'Notice Board' };
-  const sign = P(sx - out * 0.9, 2.6, b.z0 + 0.6);
+  const sign = P(sx - out * 0.95, 2.7, b.z0 + 0.6);
   if (b.kind === 'market') {
     for (let i = 0; i < 3; i++) {
       const z0 = b.z0 + 0.2 + i * 1, z1 = z0 + 0.8;
-      q([P(sx, 2.1, z0), P(sx, 2.1, z1), P(sx - out * 1.4, 1.7, z1), P(sx - out * 1.4, 1.7, z0)], ['#b03a2e', '#e6c06a', '#3d5a80'][i]);
-      q([P(sx - out * 0.2, 0.9, z0), P(sx - out * 0.2, 0.9, z1), P(sx - out * 1.3, 0.9, z1), P(sx - out * 1.3, 0.9, z0)], '#6b4a2a');
+      q([P(sx, 2.15, z0), P(sx, 2.15, z1), P(sx - out * 1.45, 1.72, z1), P(sx - out * 1.45, 1.72, z0)], ['#b03a2e', '#e6c06a', '#3d5a80'][i]);
+      q([P(sx - out * 0.2, 0.92, z0), P(sx - out * 0.2, 0.92, z1), P(sx - out * 1.35, 0.92, z1), P(sx - out * 1.35, 0.92, z0)], '#6b4a2a');
     }
   }
   if (b.kind === 'hall') {
@@ -231,13 +282,14 @@ TownView.drawBuilding = function (c, b) {
   }
   if (b.kind === 'tavern' || b.kind === 'inn') {
     c.strokeStyle = '#3a2a1a'; c.lineWidth = 2;
-    const top = P(sx, 2.9, b.z0 + 0.6);
+    const top = P(sx, 2.95, b.z0 + 0.6);
     c.beginPath(); c.moveTo(top.x, top.y); c.lineTo(sign.x, top.y); c.stroke();
     c.fillStyle = b.kind === 'tavern' ? '#7a4a2a' : '#4a5a3a';
-    const sw = Math.max(10, this.focal() / (b.z0 + 0.6) * 0.5);
-    c.fillRect(sign.x - sw / 2, top.y + 2, sw, sw * 0.7);
+    const swid = Math.max(12, this.focal() / (b.z0 + 0.6) * 0.55);
+    c.fillRect(sign.x - swid / 2, top.y + 2, swid, swid * 0.72);
+    c.strokeStyle = '#e6c06a'; c.lineWidth = 1; c.strokeRect(sign.x - swid / 2, top.y + 2, swid, swid * 0.72);
   }
-  const mid = P(sx, b.hgt * 0.5, (b.z0 + b.z1) / 2);
+  const mid = P(sx, b.hgt * 0.5, zMid);
   const lab = P(sx - out * 0.6, Math.min(b.hgt + 0.6, 4.2), b.z0 + 0.8);
   this.hot.push({ kind: b.kind, label: names[b.kind], lx: lab.x, ly: lab.y, poly: [a0, a1, t1, t0, f1, f0], mid });
 };
@@ -286,15 +338,124 @@ TownView.drawTrade = function (c, tr) {
 };
 TownView.drawPerson = function (c, p) {
   const s = this.proj(p.x, 0, p.z);
-  const sc = this.focal() / Math.min(p.z, 5.9) / 48;
-  const saved = Render.ctx; Render.ctx = c;
-  try {
-    c.save();
-    if (p.face < 0) { c.translate(s.x, 0); c.scale(-1, 1); c.translate(-s.x, 0); }
-    Render.drawFigure(s.x, s.y, figLook(p.c), sc, { bob: 0 });
-    c.restore();
-  } finally { Render.ctx = saved; }
-  const top = s.y - 60 * sc;
+  const sc = this.focal() / Math.min(p.z, 6.1) / 36;
+  const look = figLook(p.c);
+  const woman = look.gender === 'woman';
+  const child = look.stage === 'child';
+  const hScale = (child ? 0.74 : 1) * (look.hScale || 1);
+  const wd = (look.wScale || 1) * (woman ? 0.92 : 1);
+  const seed = (p.c.id || 1) * 17 + Math.round(p.z * 10);
+  const face = p.face < 0 ? -1 : 1;
+  const skin = look.skin || '#e2b48c';
+  const tunic = look.evil ? '#2a1420' : (look.tunic || '#6a4a32');
+  const hair = (look.stage === 'elder' || look.stage === 'venerable') ? '#c8c8c8' : (look.hair || '#3a2418');
+  c.save();
+  c.translate(s.x, s.y);
+  c.scale(face * sc * wd, sc * hScale);
+  c.fillStyle = 'rgba(0,0,0,0.42)';
+  c.beginPath(); c.ellipse(0.4, 1.2, 12.5, 3.8, 0, 0, Math.PI * 2); c.fill();
+  const stride = (seed % 2) ? 1.8 : -1.5;
+  const leg = (x0, x1, lean) => {
+    c.fillStyle = '#241c18';
+    c.beginPath(); c.moveTo(x0, -1.2); c.lineTo(x0 + 0.4, -15.6); c.lineTo(x1, -15.6); c.lineTo(x1 + lean, -1.2); c.closePath(); c.fill();
+    c.fillStyle = '#1a1410';
+    c.beginPath(); c.moveTo(x0 - 0.6, -2.4); c.lineTo(x1 + lean + 0.8, -2.4); c.lineTo(x1 + lean + 1.2, -0.2); c.lineTo(x0 - 1.1, -0.2); c.closePath(); c.fill();
+  };
+  leg(-5.4, -1.5, -0.3);
+  leg(1.2, 4.6, stride);
+  c.fillStyle = shade(tunic, -0.28);
+  c.beginPath();
+  c.moveTo(-8.8, -15.4); c.quadraticCurveTo(-10.2, -24, -7.6, -34.8); c.lineTo(8.2, -34.8); c.quadraticCurveTo(10.4, -24, 9.2, -15.4);
+  c.closePath(); c.fill();
+  c.fillStyle = tunic;
+  c.beginPath();
+  c.moveTo(-7.6, -15.6); c.quadraticCurveTo(-8.6, -24.2, -6.4, -34.2); c.lineTo(6.8, -34.2); c.quadraticCurveTo(8.8, -24.2, 8.0, -15.6);
+  c.closePath(); c.fill();
+  c.fillStyle = shade(tunic, 0.18);
+  c.beginPath(); c.moveTo(-1.4, -33.4); c.lineTo(1.6, -33.4); c.lineTo(1.1, -16.4); c.lineTo(-1.0, -16.4); c.closePath(); c.fill();
+  c.fillStyle = look.house ? G.house.color : '#4a3424';
+  c.fillRect(-8.2, -22.6, 16.6, 2.4);
+  if (look.armor) {
+    c.fillStyle = look.bodyStyle === 'robe' ? '#6a5a9a' : look.bodyStyle === 'leather' ? '#7a5538' : '#8d949c';
+    c.beginPath(); c.moveTo(-6.0, -18.2); c.lineTo(6.2, -18.2); c.lineTo(5.4, -32.6); c.lineTo(-5.2, -32.6); c.closePath(); c.fill();
+  }
+  const cloak = ['#3c2c2a', '#2a3340', '#3a3228', '#2c2830'][Math.abs(seed) % 4];
+  c.fillStyle = cloak;
+  c.beginPath();
+  c.moveTo(-6.4, -33.8); c.quadraticCurveTo(-12.6, -26, -11.2, -16.2); c.lineTo(-7.6, -15.8); c.quadraticCurveTo(-8.8, -25, -5.2, -32.6);
+  c.closePath(); c.fill();
+  const arm = (side) => {
+    c.fillStyle = shade(tunic, -0.2);
+    c.beginPath();
+    c.moveTo(side * 6.4, -33.4);
+    c.quadraticCurveTo(side * 12.4, -27.5, side * 11.2, -19.6);
+    c.lineTo(side * 8.6, -19.2);
+    c.quadraticCurveTo(side * 9.2, -27, side * 5.4, -32.2);
+    c.closePath(); c.fill();
+    c.fillStyle = skin;
+    c.beginPath(); c.ellipse(side * 11.0, -18.2, 1.7, 2.3, side * 0.25, 0, Math.PI * 2); c.fill();
+  };
+  arm(-1); arm(1);
+  if (seed % 3 === 0) {
+    c.fillStyle = '#6b4a2a'; c.fillRect(9.4, -17.6, 5.6, 4.4);
+    c.fillStyle = '#8a6238'; c.fillRect(9.4, -18.6, 5.6, 1.2);
+  } else if (seed % 3 === 1) {
+    c.strokeStyle = '#2a2018'; c.lineWidth = 1.15;
+    c.beginPath(); c.moveTo(11.4, -18.6); c.lineTo(11.4, -26.8); c.stroke();
+    c.fillStyle = 'rgba(255,214,130,0.28)'; c.beginPath(); c.arc(11.4, -28.2, 5.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#f0c56a'; c.beginPath(); c.arc(11.4, -28.2, 2.2, 0, Math.PI * 2); c.fill();
+  }
+  c.fillStyle = shade(skin, -0.08);
+  c.fillRect(-1.5, -37.4, 3.0, 3.8);
+  c.fillStyle = skin;
+  c.beginPath();
+  c.moveTo(-4.3, -40.8);
+  c.quadraticCurveTo(-4.8, -46.2, 0.1, -47.4);
+  c.quadraticCurveTo(5.0, -46.2, 4.5, -40.8);
+  c.quadraticCurveTo(4.1, -36.8, 0.1, -36.0);
+  c.quadraticCurveTo(-4.0, -36.8, -4.3, -40.8);
+  c.fill();
+  c.fillStyle = shade(skin, -0.12);
+  c.beginPath(); c.ellipse(-4.2, -41.2, 0.9, 1.4, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(4.3, -41.2, 0.9, 1.4, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#2a1c16';
+  c.beginPath(); c.ellipse(-1.45, -41.8, 0.72, 0.92, 0, 0, Math.PI * 2); c.fill();
+  c.beginPath(); c.ellipse(1.7, -41.8, 0.72, 0.92, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = 'rgba(255,255,255,0.55)';
+  c.fillRect(-1.65, -42.15, 0.38, 0.34);
+  c.fillRect(1.5, -42.15, 0.38, 0.34);
+  c.strokeStyle = 'rgba(90,50,40,0.55)'; c.lineWidth = 0.65;
+  c.beginPath(); c.moveTo(0.1, -41.2); c.lineTo(0.42, -39.5); c.stroke();
+  c.strokeStyle = 'rgba(120,70,60,0.7)'; c.lineWidth = 0.75;
+  c.beginPath(); c.moveTo(-1.15, -38.2); c.quadraticCurveTo(0.15, -37.5, 1.4, -38.2); c.stroke();
+  c.fillStyle = hair;
+  c.beginPath();
+  c.moveTo(-4.6, -42.8);
+  c.quadraticCurveTo(-5.0, -48.4, 0.1, -49.0);
+  c.quadraticCurveTo(5.2, -48.4, 4.7, -43.0);
+  c.quadraticCurveTo(2.7, -45.6, 0.1, -46.0);
+  c.quadraticCurveTo(-2.6, -45.6, -4.6, -42.8);
+  c.fill();
+  if ((look.hairStyle || 'short') === 'long' || woman) {
+    c.beginPath(); c.moveTo(-4.9, -43.4); c.quadraticCurveTo(-6.2, -38.2, -4.6, -33.8); c.lineTo(-3.2, -34.4); c.quadraticCurveTo(-4.4, -38.6, -3.7, -43.2); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(4.8, -43.4); c.quadraticCurveTo(6.1, -38.2, 4.5, -34.0); c.lineTo(3.1, -34.4); c.quadraticCurveTo(4.3, -38.6, 3.7, -43.2); c.closePath(); c.fill();
+  }
+  if (look.beard) {
+    c.fillStyle = hair;
+    c.beginPath(); c.moveTo(-3.1, -38.0); c.quadraticCurveTo(0.1, -34.2, 3.2, -38.0); c.lineTo(2.1, -36.5); c.quadraticCurveTo(0.1, -34.8, -2.0, -36.5); c.closePath(); c.fill();
+  }
+  if (seed % 4 === 2) {
+    c.fillStyle = '#3a2a22';
+    c.beginPath(); c.ellipse(0.1, -47.2, 6.4, 1.8, 0, Math.PI, 0); c.fill();
+    c.fillRect(-3.8, -50.4, 7.8, 3.3);
+    c.fillStyle = '#2a1e18'; c.fillRect(-3.8, -47.6, 7.8, 0.7);
+  } else if (look.race === 'elf') {
+    c.fillStyle = skin;
+    c.beginPath(); c.moveTo(-4.2, -41.8); c.lineTo(-8.2, -45.6); c.lineTo(-3.6, -42.6); c.fill();
+    c.beginPath(); c.moveTo(4.3, -41.8); c.lineTo(8.3, -45.6); c.lineTo(3.7, -42.6); c.fill();
+  }
+  c.restore();
+  const top = s.y - 54 * sc * hScale;
   const sel = this.selected === p.c, hov = this.hover && this.hover.person === p.c;
   if (sel || hov) {
     c.strokeStyle = sel ? '#e6c06a' : 'rgba(230,192,106,0.6)'; c.lineWidth = 2;
@@ -305,7 +466,7 @@ TownView.drawPerson = function (c, p) {
     c.fillStyle = 'rgba(20,16,12,0.85)'; c.fillRect(s.x - tw / 2, top - 22, tw, 18);
     c.fillStyle = '#f2ead8'; c.fillText(lab, s.x, top - 9);
   }
-  this.hot.push({ person: p.c, x0: s.x - 14 * sc, x1: s.x + 14 * sc, y0: top, y1: s.y + 4, z: p.z });
+  this.hot.push({ person: p.c, x0: s.x - 16 * sc, x1: s.x + 18 * sc, y0: top, y1: s.y + 4, z: p.z });
 };
 
 // ---------------------------------------------------------------- tapping
