@@ -173,7 +173,10 @@ Render.frame = function () {
     && OpeningCutscene.isApproachStage && OpeningCutscene.isApproachStage(OpeningCutscene.spirit.stage);
   if (approach) this.drawSpiritApproach(OpeningCutscene.spirit);
   else if (Battle.active) this.drawBattle();
-  else this.drawWorld();
+  else {
+    if (typeof LocationPrompt !== 'undefined') LocationPrompt.render();
+    this.drawWorld();
+  }
   if (!Battle.active && !approach && typeof FxLayer !== 'undefined') FxLayer.drawWeather(this);
   LocationPrompt.render();
   if (shaking) c.restore();
@@ -298,17 +301,14 @@ Render.drawTravelCoach = function () {
   c.fillStyle = `rgba(255, 220, 140, ${0.35 + pulse})`;
   c.beginPath(); c.ellipse(tip.x, tip.y, 18, 9, 0, 0, Math.PI * 2); c.fill();
   c.font = '600 11px Georgia, serif'; c.textAlign = 'center';
-  c.fillStyle = 'rgba(12,10,16,0.75)';
-  const label = `Road to ${town.name}`;
-  const tw = c.measureText(label).width + 10;
-  c.fillRect(tip.x - tw / 2, tip.y - 78, tw, 16);
-  c.fillStyle = '#ffe9a8'; c.fillText(label, tip.x, tip.y - 66);
+  this._coachLabel = { label: `Road to ${town.name}`, p: tip };
   c.restore();
 };
 
 // The seamless landscape: a painted terrain texture laid out in the 2.5D view, with trees, peaks,
 // settlements and parties standing upright on it, sorted by depth.
 Render.drawWorld = function () {
+  this._coachLabel = null;
   if (LS.ensure()) return this.drawLandscape();
   this.flat = false;
   return this.drawWorldTiles();
@@ -386,6 +386,7 @@ Render.drawLandscape = function () {
   // labels — soft ground rings help settlements read as places, not stickers
   c.font = '600 12px Georgia, serif';
   c.textAlign = 'center';
+  this._labelQueue = [];
   for (const t of map.tiles) {
     if (!t.feature) continue;
     const p = this.iso(t.x, t.y, 0);
@@ -396,14 +397,7 @@ Render.drawLandscape = function () {
     }
     // nearby place owns this spot as a live nametag chip
     if (typeof LocationPrompt !== 'undefined' && LocationPrompt.hidesLabel(t)) continue;
-    const town = t.feature === 'town' ? G.world.towns[t.townIdx] : null;
-    const label = town ? `${town.name}${town.size >= 4 ? ' ★' : ''}` : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.nameFor(t)
-      : Events.label(t) ? Events.label(t) : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? (t.lit ? 'Beacon (lit)' : 'Beacon Shrine')
-        : `${t.ruinOf ? 'Ruins of ' + t.ruinOf : 'Ruins'}${t.cleared ? ' (cleared)' : ''}`;
-    const w = c.measureText(label).width + 10;
-    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(p.x - w / 2, p.y - 62, w, 17);
-    c.fillStyle = t.feature === 'estate' ? '#ffd98a' : '#f2ead8';
-    c.fillText(label, p.x, p.y - 49);
+    this.queuePlaceLabel(t, p);
   }
   Living.drawLabels(this);
   const q = G.world.doom && G.world.doom.quest;
@@ -415,6 +409,7 @@ Render.drawLandscape = function () {
   }
   if (spiritCam && OpeningCutscene.spirit.stage !== 'mother') this.drawSpiritFlight(OpeningCutscene.spirit);
   c.restore();
+  this.drawQueuedPlaceLabels();
   this.drawCompass();
   this.drawMinimap();
   const v = c.createRadialGradient(this.w / 2, this.h / 2, this.h * 0.35, this.w / 2, this.h / 2, this.h * 0.9);
@@ -831,21 +826,14 @@ Render.drawWorldTiles = function () {
   // labels
   c.font = '600 12px Georgia, serif';
   c.textAlign = 'center';
+  this._labelQueue = [];
   for (const t of map.tiles) {
     if (!t.feature) continue;
     if (typeof LocationPrompt !== 'undefined' && LocationPrompt.hidesLabel(t)) continue;
-    const p = this.iso(t.x, t.y, t.h);
+    const p = this.iso(t.x, t.y, this.flat ? 0 : t.h);
     const zx = (p.x - this.w / 2) * this.zoom + this.w / 2, zy = (p.y - this.h / 2) * this.zoom + this.h / 2;
     if (zx < -60 || zx > this.w + 60 || zy < -60 || zy > this.h + 100) continue;
-    const town = t.feature === 'town' ? G.world.towns[t.townIdx] : null;
-    const label = town ? `${town.name}${town.size >= 4 ? ' ★' : ''}` : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.nameFor(t)
-      : Events.label(t) ? Events.label(t) : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? (t.lit ? 'Beacon (lit)' : 'Beacon Shrine')
-        : `${t.ruinOf ? 'Ruins of ' + t.ruinOf : 'Ruins'}${t.cleared ? ' (cleared)' : ''}`;
-    c.fillStyle = 'rgba(0,0,0,0.55)';
-    const w = c.measureText(label).width + 10;
-    c.fillRect(p.x - w / 2, p.y - 70, w, 17);
-    c.fillStyle = t.feature === 'estate' ? '#ffd98a' : '#f2ead8';
-    c.fillText(label, p.x, p.y - 57);
+    this.queuePlaceLabel(t, p);
   }
   Living.drawLabels(this);
   if (typeof Notices !== 'undefined') {
@@ -869,6 +857,7 @@ Render.drawWorldTiles = function () {
   }
   if (spiritCam && OpeningCutscene.spirit.stage !== 'mother') this.drawSpiritFlight(OpeningCutscene.spirit);
   c.restore();
+  this.drawQueuedPlaceLabels();
   // compass: which way is north on the rotated map
   this.drawCompass();
   this.drawMinimap();
@@ -984,6 +973,1209 @@ Render.drawTile = function (t, onPath) {
   }
 };
 
+Render.mapLabel = function (t) {
+  if (t.feature === 'town') {
+    const town = G.world.towns[t.townIdx];
+    return town ? `${town.name}${town.size >= 4 ? ' ★' : ''}` : '';
+  }
+  if (t.feature === 'estate') return `House ${G.house.name}`;
+  if (t.feature === 'church') return Church.mapName(t);
+  if (typeof Events !== 'undefined' && Events.label(t)) return Events.label(t);
+  if (t.feature === 'spire') return 'The Black Spire';
+  if (t.feature === 'shrine') return t.lit ? 'Beacon (lit)' : 'Beacon Shrine';
+  if (t.feature === 'ruins') return `${ruinPlaceName(t)}${t.cleared ? ' (cleared)' : ''}`;
+  return '';
+};
+Render.queuePlaceLabel = function (t, p) {
+  const label = this.mapLabel(t);
+  if (!label) return;
+  this._labelQueue = this._labelQueue || [];
+  this._labelQueue.push({ t, p, label });
+};
+Render.labelBlockers = function () {
+  const canvas = this.canvas;
+  const origin = canvas ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+  const boxes = [];
+  const add = (el) => {
+    if (!el || el.hidden) return;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    const pad = el.classList && el.classList.contains('fab-rail') ? 8 : 4;
+    boxes.push({ x: r.left - origin.left - pad, y: r.top - origin.top - pad, w: r.width + pad * 2, h: r.height + pad * 2 });
+  };
+  add(document.querySelector('.hud-header'));
+  add(document.getElementById('guide-goal'));
+  add(document.querySelector('.fab-rail'));
+  add(document.querySelector('.signature-tray'));
+  add(document.querySelector('.world-signature'));
+  const hudEl = document.querySelector('.hud-header');
+  const goalEl = document.getElementById('guide-goal');
+  const topBand = Math.max(
+    hudEl ? hudEl.getBoundingClientRect().bottom - origin.top : 0,
+    goalEl && !goalEl.hidden ? goalEl.getBoundingClientRect().bottom - origin.top : 0,
+  ) + 8;
+  boxes.push({ x: 0, y: 0, w: this.w, h: Math.max(8, topBand) });
+  const dockEl = document.querySelector('.world-signature, .signature-tray');
+  if (dockEl) {
+    const dockTop = dockEl.getBoundingClientRect().top - origin.top - 8;
+    boxes.push({ x: 0, y: dockTop, w: this.w, h: this.h - dockTop + 8 });
+  }
+  const railEl = document.querySelector('.fab-rail');
+  if (railEl) {
+    const rr = railEl.getBoundingClientRect();
+    boxes.push({ x: rr.left - origin.left - 8, y: rr.top - origin.top - 8, w: this.w - (rr.left - origin.left) + 16, h: rr.height + 16 });
+  }
+  if (typeof LocationPrompt !== 'undefined' && LocationPrompt.el && !LocationPrompt.el.hidden) {
+    const r = LocationPrompt.el.getBoundingClientRect();
+    const tall = LocationPrompt.el.classList.contains('is-open') ? Math.max(r.height, LocationPrompt.el.scrollHeight, 78) : Math.max(r.height, 28);
+    if (r.width >= 2 && tall >= 2) boxes.push({ x: r.left - origin.left - 12, y: r.top - origin.top - 12, w: r.width + 24, h: tall + 24 });
+  }
+  const zoom = this.zoom || 1;
+  const map = G.world && G.world.map;
+  const screenOf = (x, y) => ({
+    x: (x - this.w / 2) * zoom + this.w / 2,
+    y: (y - this.h / 2) * zoom + this.h / 2,
+  });
+  const markBox = (sx, sy, hw, ht) => {
+    boxes.push({ x: sx - hw * zoom, y: sy - ht * zoom, w: hw * 2 * zoom, h: (ht + 12) * zoom, kind: 'mark' });
+  };
+  const forestBox = (x, y, hw, top, bot) => {
+    const s = screenOf(x, y);
+    boxes.push({ x: s.x - hw * zoom, y: s.y - top * zoom, w: hw * 2 * zoom, h: (top + bot) * zoom, kind: 'forest' });
+  };
+  for (const t of (map && map.tiles) || []) {
+    const p = this.iso(t.x, t.y, this.flat ? 0 : t.h);
+    const s = screenOf(p.x, p.y);
+    if (s.x < -90 || s.y < -90 || s.x > this.w + 90 || s.y > this.h + 90) continue;
+    const growProps = (x0, y0, x1, y1) => {
+      const plan = G.world.assetSites && G.world.assetSites[`${t.x},${t.y}`];
+      if (!plan) return { x0, y0, x1, y1 };
+      for (const prop of plan.props) {
+        const q = this.iso(t.x + prop.dx, t.y + prop.dy, this.flat ? 0 : t.h);
+        const qs = screenOf(q.x, q.y);
+        x0 = Math.min(x0, qs.x - 12 * zoom);
+        y0 = Math.min(y0, qs.y - 24 * zoom);
+        x1 = Math.max(x1, qs.x + 12 * zoom);
+        y1 = Math.max(y1, qs.y + 10 * zoom);
+      }
+      return { x0, y0, x1, y1 };
+    };
+    if (t.feature === 'town') {
+      const town = G.world.towns[t.townIdx];
+      const size = town ? town.size : 2;
+      const hw = size >= 5 ? 34 : size >= 4 ? 32 : size >= 3 ? 30 : 28;
+      const top = size >= 5 ? 48 : size >= 4 ? 44 : size >= 3 ? 40 : 36;
+      const grown = growProps(s.x - hw * zoom, s.y - top * zoom, s.x + hw * zoom, s.y + 12 * zoom);
+      boxes.push({ x: grown.x0, y: grown.y0, w: grown.x1 - grown.x0, h: grown.y1 - grown.y0, kind: 'mark' });
+    } else if (t.feature === 'church') {
+      markBox(s.x, s.y, 34, 78);
+    } else if (t.feature === 'ruins') {
+      const grown = growProps(s.x - 28 * zoom, s.y - 40 * zoom, s.x + 28 * zoom, s.y + 12 * zoom);
+      boxes.push({ x: grown.x0, y: grown.y0, w: grown.x1 - grown.x0, h: grown.y1 - grown.y0, kind: 'mark' });
+    } else if (t.feature === 'estate') {
+      const grown = growProps(s.x - 30 * zoom, s.y - 46 * zoom, s.x + 30 * zoom, s.y + 12 * zoom);
+      boxes.push({ x: grown.x0, y: grown.y0, w: grown.x1 - grown.x0, h: grown.y1 - grown.y0, kind: 'mark' });
+    } else if (t.feature === 'spire') {
+      markBox(s.x, s.y, 28, 156);
+    } else if (t.feature === 'shrine') {
+      markBox(s.x, s.y, 26, 48);
+    } else if (t.feature === 'cave' || t.feature === 'mine' || t.feature === 'camp') {
+      markBox(s.x, s.y, 30, 38);
+    } else if (t.type === 'forest' && !t.feature) {
+      const spots = [[-12, -2], [10, -4], [0, 6], [-2, -9]];
+      const n = 3 + ((t.x + t.y) % 2);
+      for (let i = 0; i < n; i++) {
+        const [ox, oy] = spots[i];
+        const sc = 0.8 + ((t.x * 3 + i) % 3) * 0.12;
+        forestBox(p.x + ox, p.y + oy, 9 * sc, 26 * sc, 4);
+      }
+    } else if (t.type === 'jungle' && !t.feature) {
+      forestBox(p.x, p.y - 4, 32, 36, 12);
+    } else if (t.type === 'snow' && !t.feature) {
+      const seed = (t.x * 73 + t.y * 31) % 7;
+      if (seed < 3) {
+        forestBox(p.x - 8, p.y, 9.5, 23, 6);
+        forestBox(p.x + 6, p.y - 4, 9.5, 23, 6);
+      }
+    }
+    if (t.type === 'mountain') {
+      boxes.push({ x: s.x - 23 * zoom, y: s.y - 36 * zoom, w: 46 * zoom, h: 46 * zoom, kind: 'mountain' });
+    }
+  }
+  const mini = document.querySelector('canvas.minimap, #minimap, .hud-mini');
+  if (mini && mini.id !== 'view' && !(UI.isMobile && UI.isMobile())) add(mini);
+  if (!(UI.isMobile && UI.isMobile()) && this.w >= 700) {
+    const size = Math.min(150, this.w * 0.22);
+    boxes.push({ x: 4, y: 4, w: size + 16, h: size + 16 });
+  }
+  return boxes;
+};
+Render.labelInkKind = function (r, g, b) {
+  const sat = Math.max(r, g, b) - Math.min(r, g, b);
+  const lum = (r + g + b) / 3;
+  // Crowns stay brighter and greener than the dusk forest floor. Dark crown edges stay inside the crown boxes.
+  if (g >= 100 && r < 122 && b < 114 && g > r + 16 && g > b + 18 && (g - r) + (g - b) > 46) return 'tree';
+  if ((r > 210 && g > 210 && b > 210) || (sat <= 18 && lum >= 140 && lum <= 190 && Math.abs(r - g) <= 8 && Math.abs(g - b) <= 8)) return 'peak';
+  if (r > 110 && r > g + 28 && r > b + 24 && g < 100 && b < 96) return 'build';
+  if (b > 150 && b > r + 18 && b > g + 32 && r > 100 && g < 140) return 'build';
+  if (r > 190 && g > 140 && g < 185 && b < 100 && r > b + 55) return 'build';
+  if (r > 150 && g > 120 && b > 90 && r > b + 18 && g > b + 8 && r < 220 && sat < 90) return 'build';
+  return null;
+};
+Render.labelField = function (ink) {
+  const prompt = (typeof LocationPrompt !== 'undefined' && LocationPrompt.el && !LocationPrompt.el.hidden)
+    ? LocationPrompt.el.getBoundingClientRect() : null;
+  const fieldKey = [
+    Math.round(this.cam.x / 3), Math.round(this.cam.y / 3), (this.zoom || 1).toFixed(3), this.w, this.h, this.rot,
+    prompt ? [Math.round(prompt.left), Math.round(prompt.top), Math.round(prompt.width), Math.round(prompt.height), LocationPrompt.el.classList.contains('is-open') ? 1 : 0].join(',') : '',
+    ink ? 1 : 0,
+  ].join(';');
+  if (!ink && this._labelFieldCache && this._labelFieldCache.key === fieldKey) return this._labelFieldCache.field;
+  const cell = 4;
+  const cols = Math.ceil(this.w / cell) + 1;
+  const rows = Math.ceil(this.h / cell) + 1;
+  const field = new Uint8Array(cols * rows);
+  const bits = { mark: 1, mountain: 2, forest: 4, water: 8, chrome: 16, floor: 32 };
+  const stamp = (box, bit) => {
+    const x0 = Math.max(0, Math.floor(box.x / cell));
+    const y0 = Math.max(0, Math.floor(box.y / cell));
+    const x1 = Math.min(cols - 1, Math.ceil((box.x + box.w) / cell));
+    const y1 = Math.min(rows - 1, Math.ceil((box.y + box.h) / cell));
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) field[y * cols + x] |= bit;
+    }
+  };
+  const blockers = this.labelBlockers();
+  for (const box of blockers) stamp(box, bits[box.kind] || bits.chrome);
+  const zoom = this.zoom || 1;
+  const map = G.world && G.world.map;
+  for (const t of (map && map.tiles) || []) {
+    const water = !t || t.type === 'water' || t.type === 'deep';
+    const forest = t && (t.type === 'forest' || t.type === 'jungle') && !t.feature;
+    if (!water && !forest) continue;
+    const p = this.iso(t.x, t.y, this.flat ? 0 : t.h);
+    const sx = (p.x - this.w / 2) * zoom + this.w / 2;
+    const sy = (p.y - this.h / 2) * zoom + this.h / 2;
+    if (sx < -40 || sy < -40 || sx > this.w + 40 || sy > this.h + 40) continue;
+    if (water) stamp({ x: sx - 34 * zoom, y: sy - 18 * zoom, w: 68 * zoom, h: 36 * zoom }, bits.water);
+    if (forest) stamp({ x: sx - 22 * zoom, y: sy - 18 * zoom, w: 44 * zoom, h: 28 * zoom }, bits.floor);
+  }
+  const dilate = (bit, radius) => {
+    const marked = new Uint8Array(field.length);
+    for (let i = 0; i < field.length; i++) if (field[i] & bit) marked[i] = 1;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < cols; col++) {
+        if (!marked[row * cols + col]) continue;
+        for (let dy = -radius; dy <= radius; dy++) {
+          for (let dx = -radius; dx <= radius; dx++) {
+            const x = col + dx, y = row + dy;
+            if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+            field[y * cols + x] |= bit;
+          }
+        }
+      }
+    }
+  };
+  dilate(bits.floor, 1);
+  const built = { field, cols, rows, cell, bits };
+  if (!ink) this._labelFieldCache = { key: fieldKey, field: built };
+  return built;
+};
+Render.stampDrawnInk = function (field, cols, rows, cell, bits, ink) {
+  if (!ink || !field) return;
+  const data = ink.data;
+  const width = ink.width;
+  const height = ink.height;
+  const dpr = this.dpr || 1;
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const x0 = Math.min(width - 1, Math.floor(col * cell * dpr));
+      const y0 = Math.min(height - 1, Math.floor(row * cell * dpr));
+      const x1 = Math.min(width, Math.ceil((col + 1) * cell * dpr));
+      const y1 = Math.min(height, Math.ceil((row + 1) * cell * dpr));
+      let tree = 0, peak = 0, build = 0, n = 0;
+      for (let y = y0; y < y1; y += Math.max(1, Math.round(dpr))) {
+        for (let x = x0; x < x1; x += Math.max(1, Math.round(dpr))) {
+          const i = (y * width + x) * 4;
+          const kind = this.labelInkKind(data[i], data[i + 1], data[i + 2]);
+          n++;
+          if (kind === 'tree') tree++;
+          else if (kind === 'peak') peak++;
+          else if (kind === 'build') build++;
+        }
+      }
+      if (!n) continue;
+      const i = row * cols + col;
+      if (tree / n >= 0.28) field[i] |= bits.forest;
+      if (peak / n >= 0.14) field[i] |= bits.mountain;
+      if (build / n >= 0.08) field[i] |= bits.mark;
+    }
+  }
+};
+Render.drawQueuedPlaceLabels = function () {
+  const c = this.ctx;
+  const queue = (this._labelQueue || []).slice();
+  this._labelQueue = [];
+  if (this._coachLabel) {
+    queue.push({ t: { feature: 'coach' }, p: this._coachLabel.p, label: this._coachLabel.label });
+    this._coachLabel = null;
+  }
+  const zoom = this.zoom || 1;
+  const canvas = this.canvas;
+  const origin = canvas ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+  const rail = document.querySelector('.fab-rail');
+  const dock = document.querySelector('.signature-tray, .world-signature');
+  const railBox = rail ? rail.getBoundingClientRect() : null;
+  const dockBox = dock ? dock.getBoundingClientRect() : null;
+  const phone = this.w < 700;
+  const leftSafe = 18;
+  const rightSafe = railBox ? railBox.left - origin.left - 18 : this.w - 18;
+  const hud = document.querySelector('.hud-header');
+  const goal = document.getElementById('guide-goal');
+  const hudBottom = hud ? hud.getBoundingClientRect().bottom - origin.top : 0;
+  const goalBottom = goal && !goal.hidden ? goal.getBoundingClientRect().bottom - origin.top : 0;
+  const topSafe = Math.max(10, hudBottom, goalBottom) + 12;
+  const botSafe = dockBox ? dockBox.top - origin.top - 12 : this.h - 14;
+  const prompt = (typeof LocationPrompt !== 'undefined' && LocationPrompt.el && !LocationPrompt.el.hidden)
+    ? LocationPrompt.el.getBoundingClientRect() : null;
+  const cacheKey = [
+    Math.round(this.cam.x / 3), Math.round(this.cam.y / 3), zoom.toFixed(3), this.w, this.h, this.rot,
+    queue.map((item) => item.label + '@' + Math.round(item.p.x) + ',' + Math.round(item.p.y)).join('|'),
+    prompt ? [Math.round(prompt.left), Math.round(prompt.top), Math.round(prompt.width), Math.round(prompt.height), LocationPrompt.el.classList.contains('is-open') ? 1 : 0].join(',') : '',
+    railBox ? Math.round(railBox.left) : '',
+    dockBox ? Math.round(dockBox.top) : '',
+    Math.round(topSafe), Math.round(botSafe),
+  ].join(';');
+  const drawLaid = (laid) => {
+    c.save();
+    c.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    for (const entry of laid) {
+      const { item, size, lines, chosen, markX, markY, baseX, baseY } = entry;
+      const moved = Math.hypot(chosen.sx - baseX, chosen.sy - baseY) > 18;
+      if (moved) {
+        c.strokeStyle = 'rgba(242,234,216,0.38)';
+        c.lineWidth = 1;
+        c.beginPath();
+        c.moveTo(markX, markY - 8 * zoom);
+        c.lineTo(chosen.sx, chosen.box.y + chosen.box.h);
+        c.stroke();
+      }
+      c.font = `600 ${size}px Georgia, serif`;
+      c.fillStyle = 'rgba(8,10,16,0.78)';
+      c.fillRect(chosen.box.x, chosen.box.y, chosen.box.w, chosen.box.h);
+      c.fillStyle = item.t.feature === 'estate' ? '#ffd98a' : item.t.feature === 'coach' ? '#ffe9a8' : '#f2ead8';
+      const lineH = size + 3;
+      let ty = chosen.box.y + size + 2;
+      for (const line of lines) {
+        c.fillText(line, chosen.sx, ty);
+        ty += lineH;
+      }
+    }
+    c.restore();
+  };
+  if (this._labelCache && this._labelCache.key === cacheKey) {
+    this._labelPass = this._labelCache.pass;
+    drawLaid(this._labelCache.laid);
+    return;
+  }
+  if (typeof UI !== 'undefined' && UI.modalStack && UI.modalStack.length) {
+    if (this._labelCache && this._labelCache.laid) {
+      this._labelPass = this._labelCache.pass;
+      drawLaid(this._labelCache.laid);
+    }
+    return;
+  }
+  const placed = [];
+  const laid = [];
+  this._labelPass = [];
+  const overlapsGap = (a, b, gap) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+  const inkKey = [
+    Math.round(this.cam.x / 3), Math.round(this.cam.y / 3), (this.zoom || 1).toFixed(3), this.w, this.h, this.rot,
+  ].join(';');
+  let fieldInfo = this._labelInkCache && this._labelInkCache.key === inkKey ? this._labelInkCache.field : null;
+  if (!fieldInfo) {
+    const baseField = this.labelField(null);
+    let ink = null;
+    try {
+      ink = c.getImageData(0, 0, this.canvas.width, this.canvas.height);
+    } catch (err) {
+      ink = null;
+    }
+    const fieldCopy = new Uint8Array(baseField.field);
+    this.stampDrawnInk(fieldCopy, baseField.cols, baseField.rows, baseField.cell, baseField.bits, ink);
+    const dilateInkLand = (bit) => {
+      const marked = new Uint8Array(fieldCopy.length);
+      for (let i = 0; i < fieldCopy.length; i++) if (fieldCopy[i] & bit) marked[i] = 1;
+      for (let row = 0; row < baseField.rows; row++) {
+        for (let col = 0; col < baseField.cols; col++) {
+          if (!marked[row * baseField.cols + col]) continue;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const x = col + dx, y = row + dy;
+              if (x < 0 || y < 0 || x >= baseField.cols || y >= baseField.rows) continue;
+              const idx = y * baseField.cols + x;
+              if (fieldCopy[idx] & baseField.bits.water) continue;
+              fieldCopy[idx] |= bit;
+            }
+          }
+        }
+      }
+    };
+    dilateInkLand(baseField.bits.mountain);
+    fieldInfo = { field: fieldCopy, cols: baseField.cols, rows: baseField.rows, cell: baseField.cell, bits: baseField.bits };
+    this._labelInkCache = { key: inkKey, field: fieldInfo };
+  }
+  const kindMask = { mark: 1, mountain: 2, forest: 4, water: 8, chrome: 16, floor: 32 };
+  const hardMask = kindMask.mark | kindMask.mountain | kindMask.forest;
+  const landMask = hardMask | kindMask.floor;
+  const satW = fieldInfo.cols + 1;
+  const satOf = (mask) => {
+    const sat = new Uint32Array(satW * (fieldInfo.rows + 1));
+    for (let row = 0; row < fieldInfo.rows; row++) {
+      let run = 0;
+      for (let col = 0; col < fieldInfo.cols; col++) {
+        if (fieldInfo.field[row * fieldInfo.cols + col] & mask) run++;
+        sat[(row + 1) * satW + (col + 1)] = sat[row * satW + (col + 1)] + run;
+      }
+    }
+    return sat;
+  };
+  const hardSat = satOf(hardMask);
+  const landSat = satOf(landMask);
+  const chromeSat = satOf(kindMask.chrome);
+  const waterSat = satOf(kindMask.water);
+  const floorSat = satOf(kindMask.floor);
+  const satHit = (sat, box) => {
+    const x0 = Math.max(0, Math.floor(box.x / fieldInfo.cell));
+    const y0 = Math.max(0, Math.floor(box.y / fieldInfo.cell));
+    const x1 = Math.min(fieldInfo.cols - 1, Math.ceil((box.x + box.w) / fieldInfo.cell));
+    const y1 = Math.min(fieldInfo.rows - 1, Math.ceil((box.y + box.h) / fieldInfo.cell));
+    if (x1 < x0 || y1 < y0) return false;
+    return sat[(y1 + 1) * satW + (x1 + 1)] - sat[y0 * satW + (x1 + 1)] - sat[(y1 + 1) * satW + x0] + sat[y0 * satW + x0] > 0;
+  };
+  const hitsKind = (box, kinds) => {
+    const mask = kinds.reduce((sum, kind) => sum | (kindMask[kind] || 0), 0);
+    if (mask === kindMask.water) return satHit(waterSat, box);
+    if (mask === kindMask.floor) return satHit(floorSat, box);
+    if (mask === kindMask.chrome) return satHit(chromeSat, box);
+    if (mask === hardMask) return satHit(hardSat, box);
+    if (mask === landMask) return satHit(landSat, box);
+    return satHit(hardSat, box) || satHit(floorSat, box);
+  };
+  c.save();
+  c.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  const minSize = phone ? 9 : 11;
+  const measureLines = (lines, size) => {
+    c.font = `600 ${size}px Georgia, serif`;
+    let tw = 12;
+    for (const line of lines) tw = Math.max(tw, Math.ceil(c.measureText(line).width) + 12);
+    const sh = lines.length * (size + 3) + 6;
+    return { tw, sh };
+  };
+  const prepared = queue.map((item) => {
+    const lift = item.t.feature === 'spire' ? 184 : item.t.feature === 'church' ? 164 : item.t.feature === 'ruins' ? 122 : item.t.feature === 'estate' ? 118 : item.t.feature === 'town' ? 108 : item.t.feature === 'coach' ? 96 : 70;
+    const markX = (item.p.x - this.w / 2) * zoom + this.w / 2;
+    const markY = (item.p.y - this.h / 2) * zoom + this.h / 2;
+    return { item, size: 12, lines: [item.label], tw: 12, sh: 18, markX, markY, baseX: markX, baseY: (item.p.y - lift - this.h / 2) * zoom + this.h / 2 };
+  });
+  const padBox = (box) => ({ x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 });
+  const applyPrep = (prep, nextLines, nextSize) => {
+    prep.lines = nextLines;
+    prep.size = nextSize;
+    let metrics = measureLines(prep.lines, prep.size);
+    const maxW = Math.max(48, rightSafe - leftSafe - 4);
+    while (metrics.tw > maxW && prep.size > minSize) {
+      prep.size -= 1;
+      metrics = measureLines(prep.lines, prep.size);
+    }
+    prep.tw = metrics.tw;
+    prep.sh = metrics.sh;
+  };
+  const bestWrap = (label, parts, size) => {
+    const words = label.split(' ').filter(Boolean);
+    if (words.length < 2 || parts < 2) return [label];
+    const lineCount = Math.min(parts, words.length);
+    let best = null, bestW = Infinity;
+    const consider = (lines) => {
+      if (lines.some((line) => !line)) return;
+      const width = measureLines(lines, size).tw;
+      if (width < bestW) { bestW = width; best = lines; }
+    };
+    if (lineCount === 2) {
+      for (let i = 1; i < words.length; i++) consider([words.slice(0, i).join(' '), words.slice(i).join(' ')]);
+    } else {
+      for (let i = 1; i < words.length - 1; i++) {
+        for (let j = i + 1; j < words.length; j++) {
+          consider([words.slice(0, i).join(' '), words.slice(i, j).join(' '), words.slice(j).join(' ')]);
+        }
+      }
+    }
+    return best || [label];
+  };
+  const shapePrep = (prep, size, parts) => {
+    const label = prep.item.label;
+    let lines = [label];
+    if (label.includes(' · ')) {
+      const cut = label.indexOf(' · ');
+      const head = label.slice(0, cut);
+      const town = label.slice(cut + 3);
+      const maxW = Math.max(48, rightSafe - leftSafe - 4);
+      if (!phone && measureLines([label], size).tw <= Math.min(maxW, 220)) lines = [label];
+      else {
+        lines = [head, town];
+        if (measureLines(lines, size).tw > maxW) lines = bestWrap(head, 2, size).concat([town]);
+      }
+    } else if ((parts > 1 || phone) && measureLines([label], size).tw > (phone ? 88 : 168)) {
+      lines = bestWrap(label, 2, size);
+    }
+    applyPrep(prep, lines, size);
+  };
+  const boxOf = (prep, sx, sy) => ({ x: sx - prep.tw / 2, y: sy - prep.sh + 4, w: prep.tw, h: prep.sh });
+  const chipBox = prompt ? {
+    x: prompt.left - origin.left - 10,
+    y: prompt.top - origin.top - 10,
+    w: prompt.width + 20,
+    h: prompt.height + 20,
+  } : null;
+  const hitsChip = (box) => chipBox && box.x < chipBox.x + chipBox.w && box.x + box.w > chipBox.x && box.y < chipBox.y + chipBox.h && box.y + box.h > chipBox.y;
+  const inBounds = (box) => box.x >= leftSafe && box.y >= topSafe && box.x + box.w <= rightSafe && box.y + box.h <= botSafe
+    && box.x >= 14 && box.x + box.w <= this.w - 14 && !satHit(chromeSat, box) && !hitsChip(box);
+  const crowdNear = (box, radius) => {
+    const cx = box.x + box.w / 2, cy = box.y + box.h / 2;
+    let near = 0;
+    for (const other of placed) {
+      if (Math.hypot(cx - (other.x + other.w / 2), cy - (other.y + other.h / 2)) < radius) near++;
+    }
+    return near;
+  };
+  const commit = (prep, chosen) => {
+    placed.push(chosen.box);
+    laid.push({
+      item: prep.item, size: prep.size, lines: prep.lines.slice(), tw: prep.tw, sh: prep.sh,
+      chosen, markX: prep.markX, markY: prep.markY, baseX: prep.baseX, baseY: prep.baseY,
+    });
+  };
+  const commitSeat = (prep, seat, pass) => {
+    commit(prep, { sx: seat.sx, sy: seat.box.y + seat.box.h - 4, box: seat.box, pass });
+  };
+  const pileR = phone ? 96 : 124;
+  const clusterR = phone ? 78 : 104;
+  const hardCells = (box) => {
+    const pad = padBox(box);
+    const x0 = Math.max(0, Math.floor(pad.x / fieldInfo.cell));
+    const y0 = Math.max(0, Math.floor(pad.y / fieldInfo.cell));
+    const x1 = Math.min(fieldInfo.cols - 1, Math.ceil((pad.x + pad.w) / fieldInfo.cell));
+    const y1 = Math.min(fieldInfo.rows - 1, Math.ceil((pad.y + pad.h) / fieldInfo.cell));
+    if (x1 < x0 || y1 < y0) return 99;
+    return hardSat[(y1 + 1) * satW + (x1 + 1)] - hardSat[y0 * satW + (x1 + 1)] - hardSat[(y1 + 1) * satW + x0] + hardSat[y0 * satW + x0];
+  };
+  const seatOk = (box, gap, allowFloor, allowHard) => {
+    if (!inBounds(box)) return false;
+    if (!allowHard && satHit(hardSat, padBox(box))) return false;
+    if (!allowFloor && satHit(floorSat, padBox(box))) return false;
+    return !placed.some((other) => overlapsGap(box, other, gap));
+  };
+  const scoreSeat = (prep, seat, spread) => {
+    const crowd = crowdNear(seat.box, clusterR);
+    const local = crowdNear(seat.box, pileR);
+    const onWater = satHit(waterSat, padBox(seat.box)) ? 1 : 0;
+    const onFloor = satHit(floorSat, padBox(seat.box)) ? 1 : 0;
+    const hard = hardCells(seat.box);
+    const dist = Math.hypot(seat.sx - prep.baseX, (seat.box.y + seat.box.h / 2) - prep.baseY);
+    return local * (spread ? 1400 : 420) + crowd * (spread ? 360 : 180) + dist * (spread ? 0.2 : 0.55)
+      + onWater * 4 + onFloor * 32 + hard * 800;
+  };
+  const scanSeats = (prep, gap, step, allowFloor, allowHard) => {
+    const seats = [];
+    const minX = leftSafe + prep.tw / 2;
+    const maxX = rightSafe - prep.tw / 2;
+    const consider = (x, y) => {
+      const box = boxOf(prep, x, y);
+      if (!seatOk(box, gap, allowFloor, allowHard)) return;
+      seats.push({ sx: x, sy: y, box });
+    };
+    consider(prep.baseX, prep.baseY);
+    for (let y = topSafe + prep.sh; y <= botSafe; y += step) {
+      for (let x = minX; x <= maxX; x += step) consider(x, y);
+    }
+    return seats;
+  };
+  const bestSeat = (prep, gap, step, spread, allowFloor, allowHard, maxLocal) => {
+    let best = null, bestScore = Infinity, fallback = null, fallbackScore = Infinity;
+    for (const seat of scanSeats(prep, gap, step, allowFloor, allowHard)) {
+      const local = crowdNear(seat.box, pileR);
+      const score = scoreSeat(prep, seat, spread);
+      const packed = { ...seat, score, local };
+      if (maxLocal != null && local > maxLocal) {
+        if (score < fallbackScore) { fallbackScore = score; fallback = packed; }
+        continue;
+      }
+      if (score < bestScore) { bestScore = score; best = packed; }
+    }
+    return best || fallback;
+  };
+  const liftHeld = (held) => {
+    const idx = placed.indexOf(held.chosen.box);
+    const at = laid.indexOf(held);
+    if (idx >= 0) placed.splice(idx, 1);
+    if (at >= 0) laid.splice(at, 1);
+  };
+  const restoreHeld = (held, at) => {
+    placed.push(held.chosen.box);
+    laid.splice(Math.max(0, at), 0, held);
+  };
+  const homeHard = (prep) => satHit(hardSat, padBox(boxOf(prep, prep.baseX, prep.baseY)));
+  const compactSeat = (prep, gap, step) => {
+    let best = null, bestScore = Infinity;
+    const minX = leftSafe + prep.tw / 2;
+    const maxX = rightSafe - prep.tw / 2;
+    for (let y = topSafe + prep.sh; y <= botSafe; y += step) {
+      for (let x = minX; x <= maxX; x += step) {
+        const box = boxOf(prep, x, y);
+        if (!seatOk(box, gap, true, false)) continue;
+        const dist = Math.hypot(x - prep.baseX, (box.y + box.h / 2) - prep.baseY);
+        const local = crowdNear(box, pileR);
+        const onFloor = satHit(floorSat, padBox(box)) ? 1 : 0;
+        const onWater = satHit(waterSat, padBox(box)) ? 1 : 0;
+        const score = local * 900 + dist * 0.22 + onFloor * 24 + onWater * 4;
+        if (score < bestScore) { bestScore = score; best = { sx: x, sy: y, box }; }
+      }
+    }
+    return best;
+  };
+  const packOnce = (size, parts, gap, step, pass, compact) => {
+    placed.length = 0;
+    laid.length = 0;
+    for (const prep of prepared) shapePrep(prep, size, parts);
+    const remaining = prepared.slice().sort((a, b) => {
+      if (compact) return (b.tw * b.sh) - (a.tw * a.sh) || b.tw - a.tw;
+      const ha = homeHard(a) ? 0 : 1;
+      const hb = homeHard(b) ? 0 : 1;
+      if (ha !== hb) return ha - hb;
+      if (b.tw !== a.tw) return b.tw - a.tw;
+      return (b.tw * b.sh) - (a.tw * a.sh);
+    });
+    const maxLocal = phone ? 1 : 2;
+    for (const prep of remaining) {
+      const seat = compact ? compactSeat(prep, gap, step) : bestSeat(prep, gap, step, true, true, false, maxLocal);
+      if (seat) commitSeat(prep, seat, pass);
+    }
+    return laid.length === prepared.length;
+  };
+  const pullHome = () => {
+    for (const held of laid.slice()) {
+      const mover = prepared.find((item) => item.item === held.item);
+      if (!mover) continue;
+      const at = laid.indexOf(held);
+      const before = Math.hypot(held.chosen.sx - held.baseX, held.chosen.box.y - held.baseY);
+      const beforeCrowd = crowdNear(held.chosen.box, pileR);
+      liftHeld(held);
+      shapePrep(mover, held.size, Math.max(1, held.lines.length));
+      const moved = bestSeat(mover, phone ? 6 : 8, phone ? 4 : 6, false, true, false, phone ? 1 : 2);
+      const after = moved ? Math.hypot(moved.sx - held.baseX, moved.box.y - held.baseY) : Infinity;
+      const afterCrowd = moved ? crowdNear(moved.box, pileR) : 99;
+      if (moved && after + 10 < before && afterCrowd <= beforeCrowd && afterCrowd < (phone ? 3 : 4)) {
+        commitSeat(mover, moved, held.chosen.pass || 'pack');
+      } else restoreHeld(held, at);
+    }
+  };
+  const spreadCrowds = () => {
+    const gap = phone ? 7 : 10;
+    const limit = phone ? 2 : 3;
+    for (let round = 0; round < 16; round++) {
+      const ranked = laid.slice().sort((a, b) => crowdNear(b.chosen.box, pileR) - crowdNear(a.chosen.box, pileR));
+      let movedAny = false;
+      for (const held of ranked) {
+        const crowd = crowdNear(held.chosen.box, pileR);
+        if (crowd < limit) continue;
+        const at = laid.indexOf(held);
+        liftHeld(held);
+        const mover = prepared.find((item) => item.item === held.item);
+        if (!mover) {
+          restoreHeld(held, at);
+          continue;
+        }
+        const wraps = [Math.max(1, held.lines.length), 2, 3];
+        let moved = null;
+        for (const parts of wraps) {
+          shapePrep(mover, Math.min(held.size, phone ? 10 : 11), parts);
+          if (mover.tw > rightSafe - leftSafe - 4) shapePrep(mover, minSize, 3);
+          const seat = bestSeat(mover, gap, phone ? 4 : 6, true, true, false, phone ? 1 : 2);
+          if (seat && seat.local < crowd) { moved = seat; break; }
+        }
+        if (moved) {
+          commitSeat(mover, moved, held.chosen.pass || 'pack');
+          movedAny = true;
+        } else {
+          shapePrep(mover, held.size, Math.max(1, held.lines.length));
+          restoreHeld(held, at);
+        }
+      }
+      if (!movedAny) break;
+    }
+  };
+  const openPiles = () => {
+    const limit = phone ? 2 : 3;
+    for (let round = 0; round < 10; round++) {
+      const crowded = laid.filter((held) => crowdNear(held.chosen.box, pileR) >= limit)
+        .sort((a, b) => crowdNear(b.chosen.box, pileR) - crowdNear(a.chosen.box, pileR));
+      if (!crowded.length) break;
+      let movedAny = false;
+      for (const held of crowded) {
+        const crowd = crowdNear(held.chosen.box, pileR);
+        if (crowd < limit) continue;
+        const at = laid.indexOf(held);
+        liftHeld(held);
+        const mover = prepared.find((item) => item.item === held.item);
+        if (!mover) {
+          restoreHeld(held, at);
+          continue;
+        }
+        shapePrep(mover, minSize, 2);
+        let seat = bestSeat(mover, 4, 4, true, true, false, 1);
+        if (!seat || seat.local >= crowd) {
+          shapePrep(mover, minSize, 3);
+          seat = bestSeat(mover, 3, 3, true, true, false, 1);
+        }
+        if (seat && seat.local < crowd) {
+          commitSeat(mover, seat, held.chosen.pass || 'open');
+          movedAny = true;
+        } else {
+          shapePrep(mover, held.size, Math.max(1, held.lines.length));
+          restoreHeld(held, at);
+        }
+      }
+      if (!movedAny) break;
+    }
+  };
+  const placeMissing = (size, parts, gap, step) => {
+    for (const prep of prepared) {
+      if (laid.some((entry) => entry.item === prep.item)) continue;
+      shapePrep(prep, size, parts);
+      if (prep.tw > rightSafe - leftSafe - 4) shapePrep(prep, minSize, 3);
+      const seat = bestSeat(prep, gap, step, true, true, false, phone ? 1 : 2) || compactSeat(prep, gap, step);
+      if (seat) commitSeat(prep, seat, 'open');
+    }
+  };
+  const firstFit = (prep, gap, step) => {
+    const minX = leftSafe + prep.tw / 2;
+    const maxX = rightSafe - prep.tw / 2;
+    let best = null, bestLocal = Infinity, bestDist = Infinity;
+    for (let y = topSafe + prep.sh; y <= botSafe; y += step) {
+      for (let x = minX; x <= maxX; x += step) {
+        const box = boxOf(prep, x, y);
+        if (!seatOk(box, gap, true, false)) continue;
+        const local = crowdNear(box, pileR);
+        const dist = Math.hypot(x - prep.baseX, (box.y + box.h / 2) - prep.baseY);
+        if (local < bestLocal || (local === bestLocal && dist < bestDist)) {
+          bestLocal = local;
+          bestDist = dist;
+          best = { sx: x, sy: y, box };
+        }
+      }
+    }
+    return best;
+  };
+  const fillHoles = () => {
+    const missing = prepared.filter((prep) => !laid.some((entry) => entry.item === prep.item));
+    missing.sort((a, b) => (b.tw * b.sh) - (a.tw * a.sh));
+    for (const prep of missing) {
+      shapePrep(prep, minSize, 2);
+      let seat = bestSeat(prep, 3, 4, true, true, false, phone ? 1 : 2);
+      if (!seat) {
+        shapePrep(prep, minSize, 1);
+        seat = bestSeat(prep, 2, 3, true, true, false, phone ? 1 : 2);
+      }
+      if (!seat) {
+        shapePrep(prep, minSize, 3);
+        seat = bestSeat(prep, 2, 3, true, true, false, null);
+      }
+      if (!seat) seat = firstFit(prep, 2, 2);
+      if (seat) commitSeat(prep, seat, 'open');
+    }
+  };
+  const placeAny = () => {
+    const missing = prepared.filter((prep) => !laid.some((entry) => entry.item === prep.item));
+    missing.sort((a, b) => b.item.label.length - a.item.label.length);
+    for (const prep of missing) {
+      shapePrep(prep, minSize, 2);
+      if (prep.tw > rightSafe - leftSafe - 4) {
+        const cut = prep.item.label.indexOf(' · ');
+        if (cut > 0) {
+          const head = prep.item.label.slice(0, cut);
+          const town = prep.item.label.slice(cut + 3);
+          applyPrep(prep, bestWrap(head, 2, minSize).concat([town]), minSize);
+        } else shapePrep(prep, minSize, 3);
+      }
+      const seat = bestSeat(prep, 2, 2, true, true, false, null) || firstFit(prep, 2, 2);
+      if (seat) commitSeat(prep, seat, 'open');
+    }
+  };
+  const easePile = () => {
+    const radius = 92;
+    const limit = phone ? 3 : 4;
+    for (let round = 0; round < 8; round++) {
+      const ranked = laid.slice().sort((a, b) => crowdNear(b.chosen.box, radius) - crowdNear(a.chosen.box, radius));
+      let movedAny = false;
+      for (const held of ranked) {
+        const crowd = crowdNear(held.chosen.box, radius);
+        if (crowd < limit) continue;
+        const snapshot = { box: held.chosen.box, size: held.size, lines: held.lines.slice(), tw: held.tw, sh: held.sh };
+        liftHeld(held);
+        const mover = prepared.find((item) => item.item === held.item);
+        if (!mover) {
+          restoreHeld(held, laid.length);
+          continue;
+        }
+        shapePrep(mover, held.size, Math.max(1, held.lines.length));
+        const seat = bestSeat(mover, phone ? 6 : 8, 4, true, true, false, phone ? 1 : 2);
+        if (seat && seat.local < crowd) {
+          commitSeat(mover, seat, held.chosen.pass || 'open');
+          movedAny = true;
+        } else {
+          mover.size = snapshot.size;
+          mover.lines = snapshot.lines;
+          mover.tw = snapshot.tw;
+          mover.sh = snapshot.sh;
+          restoreHeld(held, laid.length);
+        }
+      }
+      if (!movedAny) break;
+    }
+  };
+  const makeRoom = () => {
+    const missing = prepared.filter((prep) => !laid.some((entry) => entry.item === prep.item));
+    for (const prep of missing) {
+      shapePrep(prep, minSize, 2);
+      if (prep.tw > rightSafe - leftSafe - 4) shapePrep(prep, minSize, 3);
+      const neighbors = laid.slice().sort((a, b) => {
+        const da = Math.hypot(a.markX - prep.markX, a.markY - prep.markY);
+        const db = Math.hypot(b.markX - prep.markX, b.markY - prep.markY);
+        return da - db;
+      }).slice(0, 6);
+      let placedMissing = false;
+      for (const held of neighbors) {
+        const at = laid.indexOf(held);
+        liftHeld(held);
+        let seat = bestSeat(prep, 2, 3, true, true, false, null) || firstFit(prep, 1, 3);
+        if (!seat) {
+          restoreHeld(held, at);
+          continue;
+        }
+        commitSeat(prep, seat, 'open');
+        const mover = prepared.find((item) => item.item === held.item);
+        if (mover) {
+          shapePrep(mover, held.size, Math.max(1, held.lines.length));
+          const back = bestSeat(mover, 3, 3, true, true, false, phone ? 1 : 2) || firstFit(mover, 1, 3);
+          if (back) {
+            commitSeat(mover, back, held.chosen.pass || 'open');
+            placedMissing = true;
+            break;
+          }
+          const missingHeld = laid.find((entry) => entry.item === prep.item);
+          if (missingHeld) liftHeld(missingHeld);
+        }
+        restoreHeld(held, at);
+      }
+      if (!placedMissing) {
+        const seat = bestSeat(prep, 1, 3, true, true, false, null) || firstFit(prep, 1, 2);
+        if (seat) commitSeat(prep, seat, 'open');
+      }
+    }
+  };
+  const plans = phone
+    ? [[11, 2, 6, 6], [10, 2, 5, 4], [9, 3, 3, 4]]
+    : [[12, 2, 8, 6], [11, 2, 6, 5], [11, 3, 4, 4]];
+  let bestSnap = null;
+  for (const [size, parts, gap, step] of plans) {
+    packOnce(size, parts, gap, step, gap >= (phone ? 5 : 6) ? 'pack' : 'open', false);
+    if (!bestSnap || laid.length > bestSnap.laid.length) {
+      bestSnap = { laid: laid.slice(), placed: placed.slice() };
+    }
+    if (laid.length === prepared.length) break;
+  }
+  if (bestSnap && laid.length < prepared.length) {
+    laid.length = 0;
+    placed.length = 0;
+    laid.push(...bestSnap.laid);
+    placed.push(...bestSnap.placed);
+  }
+  if (laid.length < prepared.length) placeMissing(phone ? 10 : 11, 2, 4, 3);
+  if (laid.length < prepared.length) placeMissing(minSize, 1, 3, 3);
+  if (laid.length < prepared.length) fillHoles();
+  spreadCrowds();
+  openPiles();
+  pullHome();
+  spreadCrowds();
+  if (laid.length < prepared.length) fillHoles();
+  if (laid.length < prepared.length) makeRoom();
+  if (laid.length < prepared.length) placeAny();
+  spreadCrowds();
+  openPiles();
+  easePile();
+  if (laid.length < prepared.length) placeAny();
+  easePile();
+  const snapshotLaid = () => laid.map((entry) => ({
+    item: entry.item, size: entry.size, lines: entry.lines.slice(), tw: entry.tw, sh: entry.sh,
+    chosen: { sx: entry.chosen.sx, sy: entry.chosen.sy, box: { ...entry.chosen.box }, pass: entry.chosen.pass },
+    markX: entry.markX, markY: entry.markY, baseX: entry.baseX, baseY: entry.baseY,
+  }));
+  const restoreSnap = (snap) => {
+    laid.length = 0;
+    placed.length = 0;
+    for (const entry of snap) {
+      laid.push(entry);
+      placed.push(entry.chosen.box);
+    }
+  };
+  const missingCount = () => prepared.filter((prep) => !laid.some((entry) => entry.item === prep.item)).length;
+  const pileCount = () => laid.filter((held) => crowdNear(held.chosen.box, 92) >= 3).length;
+  if (missingCount()) {
+    const before = snapshotLaid();
+    const beforeMissing = missingCount();
+    const beforePiles = pileCount();
+    const landSeats = (prep) => {
+      const held = placed.slice();
+      placed.length = 0;
+      const seats = scanSeats(prep, 2, 3, true, false);
+      placed.push(...held);
+      return seats;
+    };
+    for (const prep of prepared.filter((item) => !laid.some((entry) => entry.item === item.item))) {
+      shapePrep(prep, minSize, 2);
+      if (prep.tw > rightSafe - leftSafe - 4) shapePrep(prep, minSize, 3);
+      let placedMissing = false;
+      const open = bestSeat(prep, 2, 3, true, true, false, phone ? 1 : 2) || firstFit(prep, 1, 2);
+      if (open) {
+        commitSeat(prep, open, 'open');
+        continue;
+      }
+      const candidates = landSeats(prep).sort((a, b) => {
+        const da = Math.hypot(a.sx - prep.baseX, a.box.y - prep.baseY);
+        const db = Math.hypot(b.sx - prep.baseX, b.box.y - prep.baseY);
+        return da - db;
+      }).slice(0, 18);
+      for (const seat of candidates) {
+        const blockers = laid.filter((held) => overlapsGap(seat.box, held.chosen.box, 2));
+        if (!blockers.length || blockers.length > 3) continue;
+        const trial = snapshotLaid();
+        const lifted = blockers.slice();
+        for (const held of lifted) liftHeld(held);
+        if (!seatOk(seat.box, 2, true, false)) {
+          restoreSnap(trial);
+          continue;
+        }
+        commitSeat(prep, seat, 'open');
+        let reseated = true;
+        for (const held of lifted) {
+          const mover = prepared.find((entry) => entry.item === held.item);
+          if (!mover) { reseated = false; break; }
+          shapePrep(mover, held.size, Math.max(1, held.lines.length));
+          const back = bestSeat(mover, 3, 3, true, true, false, phone ? 2 : 3) || firstFit(mover, 1, 2);
+          if (!back) { reseated = false; break; }
+          commitSeat(mover, back, held.chosen.pass || 'open');
+        }
+        if (reseated) { placedMissing = true; break; }
+        restoreSnap(trial);
+      }
+      if (!placedMissing) {
+        shapePrep(prep, minSize, 3);
+        const seat = firstFit(prep, 1, 2);
+        if (seat) commitSeat(prep, seat, 'open');
+      }
+    }
+    if (missingCount() > beforeMissing || laid.length < before.length || (missingCount() === beforeMissing && pileCount() > beforePiles)) restoreSnap(before);
+    else if (missingCount() >= beforeMissing && pileCount() > beforePiles + 1) restoreSnap(before);
+  }
+  if (laid.length < prepared.length) {
+    const before = snapshotLaid();
+    makeRoom();
+    placeAny();
+    if (laid.length < before.length) restoreSnap(before);
+  }
+  spreadCrowds();
+  openPiles();
+  easePile();
+  const breakDense = () => {
+    for (let round = 0; round < 6; round++) {
+      const piled = laid.filter((held) => crowdNear(held.chosen.box, 92) >= 3)
+        .sort((a, b) => crowdNear(b.chosen.box, 92) - crowdNear(a.chosen.box, 92));
+      if (!piled.length) break;
+      let movedAny = false;
+      for (const held of piled) {
+        const crowd = crowdNear(held.chosen.box, 92);
+        if (crowd < 3) continue;
+        const at = laid.indexOf(held);
+        const snapshot = { box: held.chosen.box, size: held.size, lines: held.lines.slice(), tw: held.tw, sh: held.sh };
+        liftHeld(held);
+        const mover = prepared.find((item) => item.item === held.item);
+        if (!mover) {
+          restoreHeld(held, at);
+          continue;
+        }
+        let moved = null;
+        let bestLocal = crowd;
+        for (const parts of [2, 3, 1]) {
+          shapePrep(mover, minSize, parts);
+          if (mover.tw > rightSafe - leftSafe - 4) continue;
+          for (const seat of scanSeats(mover, 3, 3, true, false)) {
+            const local = crowdNear(seat.box, 92);
+            if (local < bestLocal) {
+              bestLocal = local;
+              moved = seat;
+            }
+          }
+        }
+        if (moved) {
+          commitSeat(mover, moved, held.chosen.pass || 'open');
+          movedAny = true;
+        } else {
+          mover.size = snapshot.size;
+          mover.lines = snapshot.lines;
+          mover.tw = snapshot.tw;
+          mover.sh = snapshot.sh;
+          restoreHeld(held, at);
+        }
+      }
+      if (!movedAny) break;
+    }
+  };
+  breakDense();
+  if (missingCount()) placeAny();
+  if (pileCount()) breakDense();
+  if (missingCount() || pileCount()) {
+    const before = snapshotLaid();
+    const beforeMissing = missingCount();
+    const beforePiles = pileCount();
+    laid.length = 0;
+    placed.length = 0;
+    const order = prepared.slice().sort((a, b) => (b.tw * b.sh) - (a.tw * a.sh) || b.tw - a.tw);
+    for (const prep of order) {
+      shapePrep(prep, minSize, 2);
+      if (prep.tw > rightSafe - leftSafe - 4) shapePrep(prep, minSize, 3);
+      const seat = bestSeat(prep, 4, 3, true, true, false, 1)
+        || bestSeat(prep, 3, 3, true, true, false, 2)
+        || firstFit(prep, 2, 2);
+      if (seat) commitSeat(prep, seat, 'open');
+    }
+    const hard = laid.some((entry) => hitsKind(padBox(entry.chosen.box), ['mark', 'mountain', 'forest']));
+    const afterMissing = missingCount();
+    const afterPiles = pileCount();
+    const better = !hard && (
+      afterMissing < beforeMissing
+      || (afterMissing === beforeMissing && afterPiles < beforePiles)
+      || (afterMissing === beforeMissing && afterPiles === beforePiles && laid.length > before.length)
+    );
+    if (!better) restoreSnap(before);
+    else {
+      const spaced = snapshotLaid();
+      if (missingCount()) placeAny();
+      if (pileCount()) breakDense();
+      const settledHard = laid.some((entry) => hitsKind(padBox(entry.chosen.box), ['mark', 'mountain', 'forest']));
+      if (settledHard || missingCount() > afterMissing || (missingCount() === afterMissing && pileCount() > afterPiles)) restoreSnap(spaced);
+    }
+  }
+  const overlapPairs = () => {
+    let n = 0;
+    for (let a = 0; a < laid.length; a++) for (let b = a + 1; b < laid.length; b++) {
+      if (overlapsGap(laid[a].chosen.box, laid[b].chosen.box, 2)) n++;
+    }
+    return n;
+  };
+  const hardLaid = () => laid.some((entry) => hitsKind(padBox(entry.chosen.box), ['mark', 'mountain', 'forest']));
+  if (overlapPairs() || pileCount()) {
+    const before = snapshotLaid();
+    const beforeMissing = missingCount();
+    const beforePiles = pileCount();
+    const beforeOverlaps = overlapPairs();
+    const reseatHeld = (held, needGap) => {
+      const crowd = crowdNear(held.chosen.box, 92);
+      const at = laid.indexOf(held);
+      const snapshot = { box: held.chosen.box, size: held.size, lines: held.lines.slice(), tw: held.tw, sh: held.sh };
+      liftHeld(held);
+      const mover = prepared.find((item) => item.item === held.item);
+      if (!mover) {
+        restoreHeld(held, at);
+        return false;
+      }
+      let moved = null;
+      let bestLocal = needGap ? Infinity : crowd;
+      let bestDist = Infinity;
+      for (const parts of [2, 3, 1]) {
+        shapePrep(mover, minSize, parts);
+        if (mover.tw > rightSafe - leftSafe - 4) continue;
+        const seat = bestSeat(mover, 3, 3, true, true, false, needGap ? 8 : 2);
+        if (!seat) continue;
+        const local = crowdNear(seat.box, 92);
+        const dist = Math.hypot(seat.sx - held.baseX, seat.box.y - held.baseY);
+        const better = local < bestLocal || (local === bestLocal && dist < bestDist);
+        if (!better) continue;
+        if (!needGap && local >= crowd) continue;
+        bestLocal = local;
+        bestDist = dist;
+        moved = seat;
+      }
+      if (moved && (needGap || bestLocal < crowd)) {
+        commitSeat(mover, moved, held.chosen.pass || 'open');
+        return true;
+      }
+      mover.size = snapshot.size;
+      mover.lines = snapshot.lines;
+      mover.tw = snapshot.tw;
+      mover.sh = snapshot.sh;
+      restoreHeld(held, at);
+      return false;
+    };
+    for (let round = 0; round < 4; round++) {
+      let movedAny = false;
+      for (let a = 0; a < laid.length; a++) {
+        for (let b = a + 1; b < laid.length; b++) {
+          if (!overlapsGap(laid[a].chosen.box, laid[b].chosen.box, 2)) continue;
+          const held = crowdNear(laid[a].chosen.box, 92) >= crowdNear(laid[b].chosen.box, 92) ? laid[a] : laid[b];
+          if (reseatHeld(held, true)) movedAny = true;
+        }
+      }
+      if (!movedAny) break;
+    }
+    for (let round = 0; round < 8; round++) {
+      const piled = laid.filter((held) => crowdNear(held.chosen.box, 92) >= 3)
+        .sort((a, b) => crowdNear(b.chosen.box, 92) - crowdNear(a.chosen.box, 92));
+      if (!piled.length) break;
+      let movedAny = false;
+      for (const held of piled) {
+        if (crowdNear(held.chosen.box, 92) < 3) continue;
+        if (reseatHeld(held, false)) movedAny = true;
+      }
+      if (!movedAny) break;
+    }
+    if (missingCount()) placeAny();
+    if (missingCount() > beforeMissing || overlapPairs() > beforeOverlaps || pileCount() > beforePiles || hardLaid()) restoreSnap(before);
+  }
+  const sightBoxes = this.labelBlockers().filter((box) => box.kind === 'forest' || box.kind === 'mark' || box.kind === 'mountain');
+  const crownBoxes = [];
+  const peakBoxes = [];
+  const markBoxes = [];
+  {
+    const map = G.world && G.world.map;
+    const screenOf = (x, y) => ({
+      x: (x - this.w / 2) * zoom + this.w / 2,
+      y: (y - this.h / 2) * zoom + this.h / 2,
+    });
+    for (const t of (map && map.tiles) || []) {
+      const p = this.iso(t.x, t.y, this.flat ? 0 : t.h);
+      const s = screenOf(p.x, p.y);
+      if (s.x < -90 || s.y < -90 || s.x > this.w + 90 || s.y > this.h + 90) continue;
+      if (t.type === 'forest' && !t.feature) {
+        const spots = [[-12, -2], [10, -4], [0, 6], [-2, -9]];
+        const n = 3 + ((t.x + t.y) % 2);
+        for (let i = 0; i < n; i++) {
+          const sc = 0.8 + ((t.x * 3 + i) % 3) * 0.12;
+          const cs = screenOf(p.x + spots[i][0], p.y + spots[i][1]);
+          crownBoxes.push({ x: cs.x - 9 * sc * zoom, y: cs.y - 26 * sc * zoom, w: 18 * sc * zoom, h: 22 * sc * zoom });
+        }
+      }
+      if (t.type === 'mountain' && !t.feature) peakBoxes.push({ x: s.x - 22 * zoom, y: s.y - 34 * zoom, w: 44 * zoom, h: 40 * zoom });
+      if (t.feature === 'town' || t.feature === 'church' || t.feature === 'ruins' || t.feature === 'estate' || t.feature === 'shrine') {
+        markBoxes.push({ x: s.x - 16 * zoom, y: s.y - 28 * zoom, w: 32 * zoom, h: 36 * zoom });
+      }
+    }
+  }
+  const hitsList = (box, list) => list.some((other) => box.x < other.x + other.w && box.x + box.w > other.x && box.y < other.y + other.h && box.y + box.h > other.y);
+  const clearSeat = (box, loose) => {
+    if (!inBounds(box)) return false;
+    if (placed.some((other) => overlapsGap(box, other, 2))) return false;
+    if (hitsList(box, sightBoxes.filter((item) => item.kind !== 'forest'))) return false;
+    if (!loose && hitsList(box, sightBoxes)) return false;
+    if (loose && (hitsList(box, crownBoxes) || hitsList(box, peakBoxes) || hitsList(box, markBoxes))) return false;
+    return true;
+  };
+  const bestClear = (prep, loose) => {
+    const minX = leftSafe + prep.tw / 2;
+    const maxX = rightSafe - prep.tw / 2;
+    let best = null, bestLocal = Infinity, bestDist = Infinity;
+    for (let y = topSafe + prep.sh; y <= botSafe; y += 2) {
+      for (let x = minX; x <= maxX; x += 2) {
+        const box = boxOf(prep, x, y);
+        if (!clearSeat(box, loose)) continue;
+        const local = crowdNear(box, 92);
+        const dist = Math.hypot(x - prep.baseX, (box.y + box.h / 2) - prep.baseY);
+        if (local < bestLocal || (local === bestLocal && dist < bestDist)) {
+          bestLocal = local;
+          bestDist = dist;
+          best = { sx: x, sy: y, box, local };
+        }
+      }
+    }
+    return best;
+  };
+  if (missingCount()) {
+    for (const prep of prepared.filter((item) => !laid.some((entry) => entry.item === item.item))) {
+      let seat = null;
+      for (const parts of [2, 3, 1]) {
+        shapePrep(prep, minSize, parts);
+        if (prep.tw > rightSafe - leftSafe - 4) continue;
+        seat = bestClear(prep, false) || bestClear(prep, true);
+        if (seat) break;
+      }
+      if (seat) commitSeat(prep, seat, 'open');
+    }
+  }
+  if (pileCount() || overlapPairs()) {
+    for (let round = 0; round < 6; round++) {
+      const piled = laid.filter((held) => crowdNear(held.chosen.box, 92) >= 3 || laid.some((other) => other !== held && overlapsGap(held.chosen.box, other.chosen.box, 2)))
+        .sort((a, b) => crowdNear(b.chosen.box, 92) - crowdNear(a.chosen.box, 92));
+      if (!piled.length) break;
+      let movedAny = false;
+      for (const held of piled) {
+        const crowd = crowdNear(held.chosen.box, 92);
+        const overlapping = laid.some((other) => other !== held && overlapsGap(held.chosen.box, other.chosen.box, 2));
+        if (crowd < 3 && !overlapping) continue;
+        const at = laid.indexOf(held);
+        const snapshot = { box: held.chosen.box, size: held.size, lines: held.lines.slice(), tw: held.tw, sh: held.sh };
+        liftHeld(held);
+        const mover = prepared.find((item) => item.item === held.item);
+        if (!mover) {
+          restoreHeld(held, at);
+          continue;
+        }
+        let moved = null;
+        for (const parts of [2, 3, 1]) {
+          shapePrep(mover, minSize, parts);
+          if (mover.tw > rightSafe - leftSafe - 4) continue;
+          const seat = bestClear(mover, false) || bestClear(mover, true);
+          if (seat && (seat.local < crowd || overlapping)) {
+            moved = seat;
+            break;
+          }
+        }
+        if (moved) {
+          commitSeat(mover, moved, held.chosen.pass || 'open');
+          movedAny = true;
+        } else {
+          mover.size = snapshot.size;
+          mover.lines = snapshot.lines;
+          mover.tw = snapshot.tw;
+          mover.sh = snapshot.sh;
+          restoreHeld(held, at);
+        }
+      }
+      if (!movedAny) break;
+    }
+  }
+  c.restore();
+  this._labelPass = laid.map((entry) => ({
+    label: entry.item.label,
+    pass: entry.chosen.pass,
+    forest: hitsKind(padBox(entry.chosen.box), ['forest']),
+    mark: hitsKind(padBox(entry.chosen.box), ['mark']),
+  }));
+  this._labelCache = { key: cacheKey, laid, pass: this._labelPass };
+  drawLaid(laid);
+};
 Render.drawFeature = function (t) {
   const c = this.ctx;
   const p = this.iso(t.x, t.y, t.h);
@@ -1028,7 +2220,7 @@ Render.drawFeature = function (t) {
   WorldArt.drawSite(this, t);
   if (t.feature === 'town') this.drawTown(p, G.world.towns[t.townIdx]);
   if (t.feature === 'estate') this.drawEstate(p, G.house.tier);
-  if (t.feature === 'ruins') this.drawRuins(p, t.cleared);
+  if (t.feature === 'ruins') this.drawRuins(p, t.cleared, t);
   if (t.feature === 'spire') this.drawSpire(p);
   if (t.feature === 'shrine') this.drawShrine(p, t.lit);
   if (t.feature === 'church') this.drawChurch(p, t);
@@ -1047,14 +2239,21 @@ Render.drawPalm = function (x, y, s) {
 };
 Render.drawSpire = function (p) {
   const c = this.ctx;
-  c.fillStyle = '#1a1020';
-  c.beginPath(); c.moveTo(p.x - 14, p.y + 6); c.lineTo(p.x - 4, p.y - 70); c.lineTo(p.x, p.y - 92); c.lineTo(p.x + 4, p.y - 70); c.lineTo(p.x + 14, p.y + 6); c.closePath(); c.fill();
-  c.fillStyle = '#2c1838';
-  c.beginPath(); c.moveTo(p.x, p.y - 92); c.lineTo(p.x + 4, p.y - 70); c.lineTo(p.x + 14, p.y + 6); c.lineTo(p.x + 2, p.y + 8); c.closePath(); c.fill();
-  const glow = 0.5 + Math.sin(this.t / 350) * 0.3;
+  c.fillStyle = 'rgba(20, 8, 28, 0.35)';
+  c.beginPath(); c.ellipse(p.x, p.y + 8, 28, 10, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3a2450';
+  c.beginPath(); c.moveTo(p.x - 26, p.y + 8); c.lineTo(p.x - 10, p.y - 118); c.lineTo(p.x, p.y - 156); c.lineTo(p.x + 10, p.y - 118); c.lineTo(p.x + 26, p.y + 8); c.closePath(); c.fill();
+  c.fillStyle = '#241433';
+  c.beginPath(); c.moveTo(p.x, p.y - 156); c.lineTo(p.x + 10, p.y - 118); c.lineTo(p.x + 26, p.y + 8); c.lineTo(p.x + 6, p.y + 10); c.closePath(); c.fill();
+  c.fillStyle = '#5a3878';
+  c.beginPath(); c.moveTo(p.x - 16, p.y - 108); c.lineTo(p.x, p.y - 148); c.lineTo(p.x + 16, p.y - 108); c.closePath(); c.fill();
+  const glow = 0.55 + Math.sin(this.t / 350) * 0.3;
+  c.fillStyle = `rgba(210,120,255,${0.35 + glow * 0.25})`;
+  c.beginPath(); c.arc(p.x, p.y - 150, 16 + glow * 4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = `rgba(236,190,255,${glow})`;
+  c.beginPath(); c.arc(p.x, p.y - 150, 6 + glow * 2, 0, Math.PI * 2); c.fill();
   c.fillStyle = `rgba(190,80,255,${glow})`;
-  c.beginPath(); c.arc(p.x, p.y - 60, 3, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.arc(p.x, p.y - 94, 4 + glow * 3, 0, Math.PI * 2); c.fill();
+  c.fillRect(p.x - 3, p.y - 92, 6, 18);
 };
 Render.drawShrine = function (p, lit) {
   const c = this.ctx;
@@ -1154,18 +2353,42 @@ Render.drawEstate = function (p, tier) {
   Heraldry.paint(c, G.house.heraldry, bx, by - 8, 22, 15);
 };
 
-Render.drawRuins = function (p, cleared) {
+Render.drawRuins = function (p, cleared, t) {
   const c = this.ctx;
   const stone = eraTint(cleared ? '#9d9a8c' : '#6f6a78');
-  this.drawBox(p.x - 12, p.y, 0.25, 0.25, 22, stone, stone);
-  this.drawBox(p.x + 12, p.y, 0.25, 0.25, 16, stone, stone);
-  this.drawBox(p.x, p.y + 8, 0.6, 0.3, 6, stone, stone);
-  c.fillStyle = stone;
-  c.fillRect(p.x - 14, p.y - 24, 28, 5);
+  const dark = eraTint(cleared ? '#7a766c' : '#4a4654');
+  const kind = t && t.ruinKind != null ? t.ruinKind : (((t && t.x) || 0) * 3 + ((t && t.y) || 0) * 5) % 3;
+  if (kind === 1) {
+    this.drawBox(p.x - 16, p.y + 2, 0.62, 0.5, 28, stone, dark, 8);
+    this.drawBox(p.x + 14, p.y + 6, 0.9, 0.55, 16, stone, dark);
+    this.drawBox(p.x + 2, p.y + 12, 1.15, 0.55, 9, stone, stone);
+    c.fillStyle = dark;
+    c.fillRect(p.x - 26, p.y - 22, 18, 26);
+    c.fillRect(p.x + 16, p.y - 10, 22, 10);
+    c.fillStyle = stone;
+    c.fillRect(p.x - 10, p.y - 4, 16, 8);
+  } else if (kind === 2) {
+    this.drawBox(p.x - 2, p.y + 8, 1.2, 0.62, 10, stone, dark);
+    this.drawBox(p.x - 12, p.y, 0.4, 0.38, 46, stone, dark, 10);
+    c.fillStyle = stone;
+    c.fillRect(p.x - 20, p.y - 50, 12, 34);
+    c.fillRect(p.x - 24, p.y - 54, 26, 7);
+    this.drawBox(p.x + 20, p.y + 2, 0.42, 0.36, 22, stone, dark);
+    c.fillStyle = dark;
+    c.fillRect(p.x + 8, p.y - 8, 16, 10);
+  } else {
+    this.drawBox(p.x - 18, p.y, 0.52, 0.46, 38, stone, dark, 9);
+    this.drawBox(p.x + 18, p.y + 2, 0.48, 0.42, 28, stone, dark, 7);
+    this.drawBox(p.x, p.y + 12, 1.15, 0.55, 10, stone, stone);
+    c.fillStyle = stone;
+    c.fillRect(p.x - 24, p.y - 40, 48, 8);
+    c.fillStyle = dark;
+    c.fillRect(p.x - 8, p.y - 22, 16, 20);
+  }
   if (!cleared) {
     const pulse = 0.4 + Math.sin(this.t / 400) * 0.2;
     c.fillStyle = `rgba(160,110,255,${pulse})`;
-    c.beginPath(); c.ellipse(p.x, p.y - 8, 6, 9, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(p.x, p.y - 10, 8, 12, 0, 0, Math.PI * 2); c.fill();
   }
 };
 
@@ -1706,7 +2929,8 @@ Render.drawBattleScenery = function (scene, layer) {
 // Visual size: enemy defs may set scale (>1) / giant; party chars stay at 1.
 Render.unitScale = function (u) { return (u && u.scale) || 1; };
 Render.unitFigScale = function (u) {
-  const base = !u ? 1.25 : u.shape === 'beast' ? 1.1 : u.shape === 'brute' ? 1.7 : 1.25;
+  const phone = typeof UI !== 'undefined' && UI.isMobile && UI.isMobile();
+  const base = !u ? (phone ? 1.78 : 1.45) : u.shape === 'beast' ? (phone ? 1.58 : 1.28) : u.shape === 'brute' ? (phone ? 2.2 : 1.9) : (phone ? 1.78 : 1.45);
   return base * this.unitScale(u);
 };
 // Mid-torso aim / pick height in battle pixels (feet at unitScreen.y).
@@ -1811,6 +3035,10 @@ Render.drawBattle = function () {
       c.globalAlpha = 1;
     }
     c.restore();
+    if (u.kind === 'char' && u.alive && u.gearRarity && typeof Equip !== 'undefined' && Equip.isRarePlus && Equip.isRarePlus(u.gearRarity)) {
+      c.fillStyle = Equip.rarityColor(u.gearRarity);
+      c.beginPath(); c.arc(p.x + 14, p.y - 42, 3, 0, Math.PI * 2); c.fill();
+    }
     // hp bar
     if (u.alive) {
       const bw = u.giant ? 72 : 50, bx = p.x - bw / 2, byy = p.y - this.unitBarLift(u);

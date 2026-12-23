@@ -354,7 +354,7 @@ LS.paint = function () {
   const rgb = (hex) => { const n = parseInt(hex.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
   const tint = {};
   for (const k in GD.BIOMES) tint[k] = rgb(eraTint(GD.BIOMES[k].top));
-  const shallow = rgb(eraTint('#3f7fb0')), deep = rgb(eraTint('#1f4d78')), sand = rgb(eraTint('#d9c48a'));
+  const shallow = rgb(eraTint('#2a5578')), deep = rgb(eraTint('#16344f')), sand = rgb(eraTint('#b9a678'));
   for (let py = 0; py < THp; py++) {
     const wy = (py + 0.5) / S - 0.5;
     for (let pxx = 0; pxx < TWp; pxx++) {
@@ -390,6 +390,12 @@ LS.paint = function () {
         const grain = (lsHash(pxx * 3, py * 7) - 0.5) * 10;
         r += grain; g += grain; b += grain;
       }
+      // Gothic dusk: cooler and darker than noon grass, still split by biome.
+      const dusk = (r + g + b) / 3;
+      r = r * 0.58 + dusk * 0.16;
+      g = g * 0.5 + dusk * 0.12;
+      b = b * 0.62 + dusk * 0.18;
+      r = r * 0.46 + 8; g = g * 0.44 + 9; b = b * 0.52 + 20;
       const o = (py * TWp + pxx) * 4;
       px[o] = clamp(r, 0, 255); px[o + 1] = clamp(g, 0, 255); px[o + 2] = clamp(b, 0, 255); px[o + 3] = 255;
     }
@@ -423,8 +429,8 @@ LS.paint = function () {
   };
   for (const r of G.world.landscape.rivers) {
     const wid = (k) => S * (0.16 + Math.min(0.22, k / r.cells.length * 0.22));
-    stroke(r.cells, wid(r.cells.length) + 2, eraTint('#2b5f88'));
-    stroke(r.cells, wid(r.cells.length), eraTint('#4a8cc0'));
+    stroke(r.cells, wid(r.cells.length) + 2, eraTint('#143044'));
+    stroke(r.cells, wid(r.cells.length), eraTint('#1f4a68'));
 
   }
   // the bridge itself is a raised model (see LS.drawBridge); the land only carries its shadow
@@ -441,16 +447,16 @@ LS.paint = function () {
       const [xa, ya] = toPx(r.cells[Math.max(0, k - 1)]), [xb, yb] = toPx(r.cells[Math.min(r.cells.length - 1, k + 1)]);
       const flow = Math.atan2(yb - ya, xb - xa), across = flow + Math.PI / 2;
       // a track leading off both banks
-      c.strokeStyle = eraTint('#b8996a'); c.lineWidth = S * 0.1; c.lineCap = 'round';
+      c.strokeStyle = eraTint('#7a6244'); c.lineWidth = S * 0.1; c.lineCap = 'round';
       c.beginPath(); c.moveTo(x - Math.cos(across) * S * 1.4, y - Math.sin(across) * S * 1.4); c.lineTo(x + Math.cos(across) * S * 1.4, y + Math.sin(across) * S * 1.4); c.stroke();
       bridgeAt(x, y, across);
     }
   }
   // roads, then bridges where they cross a river — slightly brighter so routes read as the world's veins
   for (const rd of G.world.landscape.roads) {
-    stroke(rd, S * 0.26, 'rgba(70,48,24,0.62)');
-    stroke(rd, S * 0.15, eraTint('#c9a878'));
-    stroke(rd, S * 0.06, 'rgba(235,210,160,0.35)');
+    stroke(rd, S * 0.26, 'rgba(18,12,10,0.78)');
+    stroke(rd, S * 0.15, eraTint('#5c4a38'));
+    stroke(rd, S * 0.06, 'rgba(150,132,104,0.22)');
   }
   for (const rd of G.world.landscape.roads) {
     for (let k = 1; k < rd.length - 1; k++) {

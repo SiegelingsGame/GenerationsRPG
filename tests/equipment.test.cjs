@@ -12,8 +12,10 @@ test('class kits drive equipment; try-on and equip update figure and combat bonu
     await p.goto(process.env.GAME_TEST_URL || 'http://127.0.0.1:8770');
     await p.getByRole('button', { name: /^Random Lineage/ }).click();
   await p.getByRole('button', { name: /^Skip$/ }).click();
-    await p.getByRole('button', { name: 'Start the game', exact: true }).click();
-    await p.getByRole('button', { name: /^Guide me/ }).click();
+    const start = p.getByRole('button', { name: /^(Start the game|Begin the line)$/ });
+    await start.click();
+    const guide = p.getByRole('button', { name: /^Guide me/ });
+    if (await guide.count()) await guide.click();
 
     const state = await p.evaluate(() => {
       Equip.ensureHouse();
@@ -85,10 +87,10 @@ test('class kits drive equipment; try-on and equip update figure and combat bonu
     assert.equal(preview.ok, true, preview.err || 'preview portrait');
 
     await p.evaluate(() => UI.showInventory(ch(G.mcId)));
-    await p.locator('.inv-screen').waitFor();
+    await p.locator('.inv2-worn, .inv-screen').first().waitFor();
     await p.screenshot({ path: '/tmp/inventory-tryon.png' });
     await p.evaluate(() => { UI.closeAll(); UI.showEquipment(ch(G.mcId)); });
-    await p.locator('.equip-screen').waitFor();
+    await p.locator('.inv2-worn, .equip-screen').first().waitFor();
     await p.screenshot({ path: '/tmp/equipment-screen.png' });
     assert.deepEqual(errors, []);
   } finally {

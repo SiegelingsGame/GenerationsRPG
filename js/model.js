@@ -85,6 +85,9 @@ function ensureInjuryLedger(c) {
 
 // ---------------------------------------------------------------- time
 function year(day = G.day) { return START_YEAR + Math.floor(day / DAYS_PER_YEAR); }
+function shownYear() {
+  return (typeof UI !== 'undefined' && UI.yearsTurnYear != null) ? UI.yearsTurnYear : year();
+}
 function seasonName(day = G.day) {
   return ['Spring', 'Summer', 'Autumn', 'Winter'][Math.floor((day % DAYS_PER_YEAR) / 90)];
 }
@@ -217,6 +220,7 @@ function stat(c, k) {
   if (b.mods[k]) v *= b.mods[k];
   if (birthKey(c) === 'bastard' && c.bastardStat === k) v *= 1.15;
   v *= ageMod(c, k);
+  if (typeof Equip !== 'undefined' && Equip.isChar && Equip.isChar(c)) v += Equip.statBonus(c, k) || 0;
   return Math.max(1, Math.round(v * 10) / 10);
 }
 function topStat(c) {
@@ -572,7 +576,22 @@ function seedPopulation() {
     }
   }
   for (let i = 0; i < 5; i++) spawnWanderer();
+  ensureTownFolk();
   G.log = [];
+}
+function townAdults(idx) {
+  return Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === idx && !c.evil && isAdult(c));
+}
+function ensureTownFolk() {
+  if (!G || !G.world || !G.world.towns) return;
+  G.world.towns.forEach((town, idx) => {
+    if (!town || town.fallen) return;
+    let n = townAdults(idx).length;
+    while (n < 4) {
+      makeChar({ town: idx, birth: R.pick(['lowborn', 'lowborn', 'highborn']) });
+      n++;
+    }
+  });
 }
 function spawnWanderer(town) {
   const orphan = R.chance(0.45);
@@ -780,6 +799,7 @@ function yearTickInner() {
   townTick();
   if (typeof Events !== 'undefined') Events.yearly();
   if (typeof Notices !== 'undefined') Notices.yearly();
+  if (typeof Equip !== 'undefined' && Equip.refreshAllMarkets) Equip.refreshAllMarkets();
   doomTick();
   G.house.scandal = Math.max(0, (G.house.scandal || 0) - 0.05);
   if (y % 5 === 0) pruneDead();
@@ -903,7 +923,7 @@ function liveAYear(c, heir) {
       const cur = c.equip[slot];
       const next = (cur ? cur.tier : 0) + 1;
       if (next <= 4) {
-        const item = Equip.makeItem(kind, next);
+        const item = Equip.makeItem(kind, next, { rollRarity: true, maxRarity: 'rare' });
         if (cur) Equip.addToStash(cur);
         c.equip[slot] = item;
         Equip.syncLegacy(c);
@@ -1040,6 +1060,8 @@ function loadGame() {
     G.notices = G.notices || { jobs: [], boards: {} };
     for (const c of Object.values(G.chars)) ensureInjuryLedger(c);
     Equip.ensureHouse();
+    if (G.world && Array.isArray(G.world.towns)) for (const town of G.world.towns) Equip.ensureTownMarket(town);
+    if (typeof ensureRuinNames === 'function') ensureRuinNames();
     Heraldry.ensureAll();
     return true;
   } catch (e) { return false; }

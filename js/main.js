@@ -295,14 +295,14 @@ Game.matchmaker = function (who, opts = {}) {
   const body = h('div', {},
     opening ? h('p', { class: 'dim small' }, 'Step 7 of 8 · Choose your partner') : null,
     h('p', { class: 'dim' }, intro),
-    h('div', { class: 'choices partners' }, cands.map((c) => h('div', { class: 'choice' },
-      portrait(c, 110),
+    h('div', { class: 'choices partners' + (!opening && UI.isMobile && UI.isMobile() ? ' partners-compact' : '') }, cands.map((c) => h('div', { class: 'choice' },
+      portrait(c, !opening && UI.isMobile && UI.isMobile() ? 64 : 110),
       h('b', {}, c.name), h('small', {}, UI.charLine(c)),
-      h('small', {}, `${bodyText(c)}${c.condition ? ' · ' + GD.CONDITIONS[c.condition].name : ''}`),
-      h('small', {}, `${GD.BIRTH[birthKey(c)].name}${c.trait ? ' · ' + GD.TRAITS[c.trait].name : ''} · L${c.level} · Power ${power(c)}`),
-      h('small', { class: 'dim' }, STATS.map((k) => `${STAT_NAMES[k]} ${stat(c, k).toFixed(0)}`).join(' · ')),
-      h('small', { class: 'dim' }, `${orientationText(c)}`),
-      h('small', { class: 'dim' }, `Children would come of age at ~${GD.RACES[c.race].maturity} (if ${GD.RACES[c.race].name})`),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', {}, `${bodyText(c)}${c.condition ? ' · ' + GD.CONDITIONS[c.condition].name : ''}`),
+      !opening && UI.isMobile && UI.isMobile() ? h('small', {}, `${GD.BIRTH[birthKey(c)].name} · L${c.level}`) : h('small', {}, `${GD.BIRTH[birthKey(c)].name}${c.trait ? ' · ' + GD.TRAITS[c.trait].name : ''} · L${c.level} · Power ${power(c)}`),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', { class: 'dim' }, STATS.map((k) => `${STAT_NAMES[k]} ${stat(c, k).toFixed(0)}`).join(' · ')),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', { class: 'dim' }, `${orientationText(c)}`),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', { class: 'dim' }, `Children would come of age at ~${GD.RACES[c.race].maturity} (if ${GD.RACES[c.race].name})`),
       note(c),
       act(opening ? 'Choose' : kinMode ? 'Marry' : `Marry (${c.dowry}g)`, () => done(c), { cls: 'hl', disabled: !opening && !kinMode && G.house.gold < c.dowry })))),
     kinMode && !cands.length ? h('p', { class: 'dim' }, `${who.name} has no unmarried adult kin.`) : null,
@@ -314,7 +314,7 @@ Game.matchmaker = function (who, opts = {}) {
       !opening ? act('Decline for now', () => done(null)) : null),
     kinMode ? h('p', { class: 'dim small' }, 'Close-kin unions concentrate the blood: children are more likely to be born with conditions, infertile, weaker and plainer.') : null,
   );
-  UI.modal(body, { title: opening ? 'Choose your Partner' : remarrying ? 'Seek a New Spouse' : self ? 'Arranged Match' : `A Match for ${who.name}`, wide: true, locked: true });
+  UI.modal(body, { title: opening ? 'Choose your Partner' : remarrying ? 'Seek a New Spouse' : self ? 'Arranged Match' : `A Match for ${who.name}`, wide: true, locked: true, cls: opening ? '' : 'arranged-match' });
 };
 Game.choosePartner = function (opening) { this.matchmaker(ch(G.mcId), { opening }); };
 function maxPartnerTier() {
@@ -348,6 +348,7 @@ Game.enterWorld = function (fresh) {
   Equip.ensureHouse();
   Guide.init();
   Church.ensure();
+  if (typeof ensureTownFolk === 'function') ensureTownFolk();
   Escort.restore();
   if (typeof Notices !== 'undefined') Notices.ensure();
   if(G.world.doom.quest?.type==='beacon')describeBeaconQuest(G.world.doom.quest);
@@ -472,6 +473,7 @@ Game.battle = function (enemies, opts) {
   Living.stop();
   if (TownView.open) TownView.close();
   if (ChurchView.open) ChurchView.close();
+  if (typeof EstateView !== 'undefined' && EstateView.open) EstateView.close();
   // the battle waits for its transition: no one acts, and the menu stays hidden, until the screen is clear
   document.body.classList.add('battle-intro');
   Battle.start({
@@ -589,9 +591,10 @@ Game.deed = function (town, kind) {
   const finish = (pros, pres, text) => {
     town.deedYear = year();
     addProsperity(pros);
-    G.house.prestige += pres + hb + amb;
+    const relic = typeof Equip !== 'undefined' ? Equip.affixBonus(mc, 'prestige') : 0;
+    G.house.prestige += pres + hb + amb + relic;
     G.party.map(ch).forEach((c) => { addFormative(c, 2); c.loyalty = clamp(c.loyalty + 3, -100, 100); });
-    chron(`${text} Prosperity +${pros}, Prestige +${pres + hb + amb}.`, 'good', G.party.slice(), 'deed');
+    chron(`${text} Prosperity +${pros}, Prestige +${pres + hb + amb + relic}.`, 'good', G.party.slice(), 'deed');
     recordChoice('charity', 1, G.mcId);
     const q = G.world.doom.quest;
     if (q && q.type === 'rally' && !q.progress.includes(town.name)) {
@@ -886,7 +889,7 @@ Game.buyGear = function (c, slot, cost) {
   if (!kind) return;
   const cur = c.equip[eqSlot];
   const next = (cur ? cur.tier : 0) + 1;
-  const item = Equip.makeItem(kind, next);
+  const item = Equip.makeItem(kind, next, { rollRarity: true, maxRarity: 'rare' });
   G.house.gold -= cost;
   if (cur) Equip.addToStash(cur);
   c.equip[eqSlot] = item;
@@ -894,17 +897,70 @@ Game.buyGear = function (c, slot, cost) {
   this.after(true);
 };
 Game.buyEquipOffer = function (c, offer) {
-  if (!offer || G.house.gold < offer.cost) return;
+  // Road traders still pass a generated offer. Keep the offered piece so rarity survives.
+  if (!offer || !offer.item) return;
+  const town = Equip.hereTown();
+  const cost = offer.cost != null ? offer.cost : Equip.buyPrice(offer.item, town);
+  if (G.house.gold < cost) return;
   const mc = ch(G.mcId);
   Equip.ensureChar(c);
-  G.house.gold -= offer.cost;
-  const item = Equip.makeItem(offer.kind, offer.item.tier);
+  G.house.gold -= cost;
+  const item = Equip.migrateItem(offer.item);
   Equip.addToStash(item);
-  Equip.equipItem(c, item, true);
+  const wornBefore = c.equip[item.slot];
+  const equipped = Equip.canWear(c, item) && Equip.equipItem(c, item, true);
   chron(`${mc.name} bought ${item.name} for ${c.name}.`, 'gear', [c.id, mc.id], 'gift');
+  UI.toast(Equip.buyToast(item, equipped ? c : null, equipped ? wornBefore : null), item.rarity);
   this.after(true);
 };
-Game.buyPotion = function () { if (G.house.gold < 25) return; G.house.gold -= 25; G.house.potions++; this.after(true); };
+Game.buyTownItem = function (itemId, wearerId) {
+  const town = Equip.hereTown();
+  if (!town) return false;
+  Equip.ensureTownMarket(town);
+  const stockItem = town.market.stock.find((it) => it && it.id === itemId);
+  if (!stockItem) return false;
+  const cost = Equip.buyPrice(stockItem, town);
+  if (G.house.gold < cost) return false;
+  const item = Equip.takeTownItem(town, itemId);
+  if (!item) return false;
+  G.house.gold -= cost;
+  Equip.addToStash(item);
+  const wearer = ch(wearerId) || Equip.defaultWearer(item);
+  let stashedOld = null;
+  let worn = false;
+  if (wearer && Equip.canWear(wearer, item)) {
+    stashedOld = wearer.equip[item.slot];
+    worn = Equip.equipItem(wearer, item, true);
+  }
+  const mc = ch(G.mcId);
+  chron(`${mc.name} bought ${Equip.rarityInfo(item).name} ${item.name} in ${town.name}.`, 'gear', wearer ? [wearer.id, mc.id] : [mc.id], 'gift');
+  UI.toast(Equip.buyToast(item, worn ? wearer : null, worn ? stashedOld : null), item.rarity);
+  this.lastMarketBuy = { itemId: item.id, wearerId: worn ? wearer.id : null, worn, replaced: !!(worn && stashedOld) };
+  UI.marketSel = UI.marketSel || {};
+  UI.marketSel.buy = null;
+  this.after(true);
+  return true;
+};
+Game.sellStashItem = function (itemId) {
+  const town = Equip.hereTown();
+  if (!town) return false;
+  const item = Equip.findInStash(itemId);
+  if (!item) { UI.toast('Merchants buy from the House stash, not from worn gear.'); return false; }
+  const price = Equip.sellPrice(item, town);
+  Equip.removeFromStash(itemId);
+  G.house.gold += price;
+  chron(`Sold ${Equip.rarityInfo(item).name} ${item.name} in ${town.name} for ${price}g.`, 'gear', [G.mcId], 'gift');
+  UI.toast(`Sold ${item.name} for ${price}g.`);
+  this.after(true);
+  return true;
+};
+Game.buyPotion = function () {
+  const cost = Equip.potionPrice();
+  if (G.house.gold < cost) return;
+  G.house.gold -= cost;
+  G.house.potions++;
+  this.after(true);
+};
 Game.upgradeEstate = function () {
   const next = GD.ESTATE[G.house.tier + 1];
   G.house.gold -= next.cost;
@@ -926,7 +982,7 @@ Game.hireRetinue = function (cost) { G.house.gold -= cost; G.house.retinue++; Lo
 
 // ---------------------------------------------------------------- after every action
 Game.after = function (quiet) {
-  if (G.pendingSuccession || G.pendingVictory || G.pendingSaved || G.pendingWorldEnd || G.pendingDoom) { if (TownView.open) TownView.close(); if (ChurchView.open) ChurchView.close(); }
+  if (G.pendingSuccession || G.pendingVictory || G.pendingSaved || G.pendingWorldEnd || G.pendingDoom) { if (TownView.open) TownView.close(); if (ChurchView.open) ChurchView.close(); if (typeof EstateView !== 'undefined' && EstateView.open) EstateView.close(); }
   if (G.pendingVictory) {
     G.pendingVictory = false;
     UI.closeAll();
@@ -971,9 +1027,18 @@ Game.after = function (quiet) {
   if (G.world.doom && !G.world.doom.quest && !G.world.doom.ended) newQuest();
   UI.refresh();
   if (!quiet && !Battle.active && G.newsQueue && G.newsQueue.length) {
-    return UI.showNews(() => { if (!quiet) saveGame(); UI.refresh(); });
+    return UI.showNews(() => { if (!quiet) saveGame(); UI.refresh(); this.flushHeirToast(); });
   }
   if (!quiet) saveGame();
+  this.flushHeirToast();
+};
+Game.flushHeirToast = function () {
+  if (!G || !G.pendingHeirToast || UI.modalStack.length || Battle.active) return;
+  G.pendingHeirToast = false;
+  const heir = ch(G.mcId);
+  const n = (this.inheritedGear || []).length || G.pendingHeirCount || 0;
+  if (heir && n) UI.toast(`${heir.name} leads House ${G.house.name}. ${n} pieces wait in the House stash.`);
+  UI.updateChip();
 };
 
 // The head of House is dead: no choosing, no regency. The heir is named by
@@ -982,10 +1047,12 @@ Game.succession = function () {
   const dead = ch(G.mcId);
   UI.closeAll();
   if (!heirCandidates().length) return this.lineEnd(dead);
+  const named = heirCandidates().find((x) => x.c.id === G.heirId) || heirCandidates()[0];
+  const inherited = Equip.inheritHeadGear(dead, named && named.c);
+  this.inheritedGear = inherited;
   const startYear = year();
   const before = {};
   const watch = new Set();
-  if (opening && opts.random) { done(R.pick(cands)); return; }
   const note = (c) => { if (c && !before[c.id]) { before[c.id] = snapshot(c); watch.add(c.id); } };
   heirCandidates().slice(0, 2).forEach((x) => note(x.c));
   G.party.map(ch).forEach(note);
@@ -1009,12 +1076,37 @@ Game.succession = function () {
     .slice(0, 10);
   G.mode = 'world';
   saveGame();
-  UI.timeline({ dead, heir, startYear, endYear: year(), events, before, people: people.map((c) => c.id), lineEnded }, () => {
+  const inheritEvents = (this.inheritedGear || []).map((it) => ({
+    year: startYear, day: G.day, kind: 'gear', type: 'gear',
+    text: `${heir.name} inherited ${dead.name}'s ${Equip.rarityInfo(it).name} ${it.name}.`,
+    ids: [heir.id, dead.id],
+  }));
+  UI.timeline({ dead, heir, startYear, endYear: year(), events: inheritEvents.concat(events), before, people: people.map((c) => c.id), lineEnded, inherited: this.inheritedGear || [] }, () => {
+    UI.yearsTurnYear = null;
     if (lineEnded) return this.lineEnd(dead);
     Render.camInit = false;
-    if (!spouseOf(heir) && isAdult(heir)) this.choosePartner(false);
-    else this.after();
+    G.pendingHeirStash = !!(this.inheritedGear && this.inheritedGear.length);
+    G.pendingHeirCount = (this.inheritedGear || []).length;
+    G.pendingHeirToast = G.pendingHeirStash;
+    const next = () => {
+      if (!spouseOf(heir) && isAdult(heir)) this.choosePartner(false);
+      else this.after();
+    };
+    this.showHeirHandover(heir, next);
   });
+};
+
+Game.showHeirHandover = function (heir, next) {
+  const locked = (this.inheritedGear || []).filter((it) => Equip.isRarePlus(it) && heir && !Equip.canWear(heir, it));
+  if (!heir || !locked.length) return next();
+  const cls = classOf(heir).name;
+  const lines = locked.map((it) => `${heir.name} cannot wear ${Equip.rarityInfo(it).name} ${it.name}. It stays in the House stash.`);
+  const go = () => { UI.closeModal(); next(); };
+  UI.modal([
+    h('p', {}, `${heir.name} leads as ${cls}.`),
+    ...lines.map((text) => h('p', {}, text)),
+    act('Continue', go, { cls: 'hl' }),
+  ], { title: 'House stash', locked: true, tray: { kind: 'handover', title: 'House stash', action: { label: 'Continue', run: go } } });
 };
 
 Game.lineEnd = function (dead) {

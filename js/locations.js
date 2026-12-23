@@ -23,8 +23,8 @@ const LocationPrompt = {
   },
 
   name(t) {
-    return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.nameFor(t) :
-      Events.label(t) || ({ ruins: 'Ruins', spire: 'The Black Spire', shrine: 'Beacon Shrine' }[t.feature]) || t.feature;
+    return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.mapName(t) :
+      t.feature === 'ruins' ? ruinPlaceName(t) : Events.label(t) || ({ spire: 'The Black Spire', shrine: 'Beacon Shrine' }[t.feature]) || t.feature;
   },
 
   // glyph that blooms out of the nametag when you are close enough to act
@@ -168,7 +168,8 @@ const LocationPrompt = {
     // pin the chip exactly where the painted nametag sat
     const p = Render.iso(t.x, t.y, Render.flat ? 0 : t.h);
     const x = Render.w / 2 + (p.x - Render.w / 2) * Render.zoom;
-    const y = Render.h / 2 + (p.y - Render.h / 2) * Render.zoom - 55 * Render.zoom;
+    const lift = t.feature === 'church' ? 132 : t.feature === 'ruins' ? 104 : t.feature === 'spire' ? 156 : t.feature === 'town' || t.feature === 'estate' ? 82 : 55;
+    const y = Render.h / 2 + (p.y - Render.h / 2) * Render.zoom - lift * Render.zoom;
     const width = this.el.offsetWidth || 160;
     const height = this.el.offsetHeight || 28;
     this.el.style.left = `${Math.max(6, Math.min(Render.w - width - 6, x - width / 2))}px`;

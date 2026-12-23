@@ -172,6 +172,7 @@ OpeningCutscene.play = function (done) {
 
 OpeningCutscene.phaseBattle = function () {
   this.phase = 'battle';
+  if (this.el) this.el.classList.add('oc-last-stand');
   const cast = this.setupBattle();
   const { heroes, king, herald } = cast;
   const [knight, mage, priest, bard] = heroes;
@@ -227,6 +228,7 @@ OpeningCutscene.phaseBattle = function () {
 
 OpeningCutscene.phaseEpilogue = function (king) {
   this.phase = 'epilogue';
+  if (this.el) this.el.classList.remove('oc-last-stand');
   // Keep the battle arena mounted so PackArt VFX still paint through the epilogue.
   Battle.over = true;
   Battle.waiting = false;

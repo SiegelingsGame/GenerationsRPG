@@ -352,7 +352,7 @@ UI.renderDrawer = function () {
   const hs = G.house;
   $('#drawer-crest').replaceChildren(
     Heraldry.canvas(hs.heraldry, 40),
-    h('div', { class: 'hv-name' }, h('b', {}, `House ${hs.name}`), h('small', {}, `${seasonName()} ${year()} · Gen ${hs.generation} · ${GD.ESTATE[hs.tier].name}`)),
+    h('div', { class: 'hv-name' }, h('b', {}, `House ${hs.name}`), h('small', {}, `${seasonName()} ${shownYear()} · Gen ${hs.generation} · ${GD.ESTATE[hs.tier].name}`)),
     h('div', { class: 'hv-stats' },
       h('span', { class: 'hv-gold', title: 'Gold' }, h('span', { class: 'coin', 'aria-hidden': 'true' }), h('b', {}, Math.round(hs.gold))),
       h('span', { title: 'Potions' }, '⚗', h('b', {}, hs.potions)),
@@ -611,9 +611,14 @@ UI.closeModalQuiet = function () {
 UI.placeName = function () {
   if (!G || !G.world || !G.world.map) return '';
   const t = this.hereTile ? this.hereTile() : tileAt(G.pos.x, G.pos.y);
-  return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? 'Your estate' : t.feature === 'ruins' ? 'Ruins'
-    : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? 'Beacon Shrine' : t.feature === 'church' ? Church.nameFor(t)
+  return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? 'Your estate' : t.feature === 'ruins' ? ruinPlaceName(t)
+    : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? 'Beacon Shrine' : t.feature === 'church' ? Church.mapName(t)
     : (Events.label && Events.label(t)) || (isWater(t) ? 'At sea' : GD.BIOMES[t.type].name);
+};
+UI.locationWingName = function () {
+  const name = this.placeName();
+  const cut = name.indexOf(' · ');
+  return cut > 0 ? `${name.slice(0, cut)}\n${name.slice(cut + 3)}` : name;
 };
 UI.placeLayout = function () {
   if (!this.mob) return;
@@ -661,7 +666,7 @@ UI.updateChip = function () {
   $('#hudchip').replaceChildren(
     h('span', { class: 'hud-house' }, `House ${G.house.name}`),
     h('b', { class: 'hud-place' }, place),
-    h('span', { class: 'hud-date' }, `${seasonName()} ${year()} · `, h('b', { class: 'hud-gold' }, `${Math.round(G.house.gold)} gold`)),
+    h('span', { class: 'hud-date' }, `${seasonName()} ${shownYear()} · `, h('b', { class: 'hud-gold' }, `${Math.round(G.house.gold)} gold`)),
     // replaceChildren() would print a bare `false` as text when there is no hero
     !mc ? '' : h('span', { class: 'hud-health' },
       h('span', { class: 'hud-hero' }, mc.name),
@@ -734,8 +739,8 @@ UI.closeModal = function () {
 };
 UI.closeAll = function () { while (this.modalStack.length) { const m = this.modalStack.pop(); m.el.remove(); } };
 UI.replaceModal = function (content, opts = {}) { const m = this.modalStack.pop(); if (m) m.el.remove(); return this.modal(content, {...opts,onback:opts.onback||m?.onback}); };
-UI.toast = function (text) {
-  const t = h('div', { class: 'toast' }, text);
+UI.toast = function (text, rarity) {
+  const t = h('div', { class: 'toast' + (rarity && Equip.isRarePlus && Equip.isRarePlus(rarity) ? ' rar-' + rarity : '') }, text);
   document.body.append(t);
   setTimeout(() => t.classList.add('show'), 10);
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2600);
@@ -813,7 +818,7 @@ UI.renderTop = function () {
   $('#topbar').replaceChildren(
     Heraldry.canvas(hs.heraldry, 54),
     h('div', { class: 'house' }, h('b', {}, `House ${hs.name}`), h('small', {}, `Generation ${hs.generation} · ${GD.ESTATE[hs.tier].name}`)),
-    h('div', { class: 'tb' }, h('small', {}, 'Year'), h('b', {}, `${seasonName()} ${year()}`)),
+    h('div', { class: 'tb' }, h('small', {}, 'Year'), h('b', {}, `${seasonName()} ${shownYear()}`)),
     h('div', { class: 'tb' }, h('small', {}, 'Era'), h('b', { style: `color:${E.color}` }, E.name), h('small', {}, w.era.type === 'golden' ? 'Victory!' : `${yearsLeft} yr left`)),
     h('div', { class: 'tb grow' }, h('small', {}, `Prosperity ${Math.round(w.prosperity)} / 95`), bar(w.prosperity, 100, 'pros')),
     h('div', { class: 'tb doom', title: `${GD.VILLAIN.name} will end the world in ${w.doom.year}` }, h('small', {}, 'Doom'), h('b', { class: doomYearsLeft() < 100 ? 'bad' : '' }, `${Math.max(0, doomYearsLeft())} yrs`), h('small', {}, `Wards ${w.doom.wards}/${GD.WARDS_NEEDED}`)),
@@ -895,11 +900,11 @@ UI.renderExpandableLog = function () {
     const worn = mc && mc.equip ? Object.entries(mc.equip).filter(([, it]) => it).map(([slot, it]) =>
       h('div', { class: 'hud-item-row' },
         h('span', { class: 'hud-item-slot' }, Equip.slotLabel(mc, slot)),
-        h('span', { class: 'hud-item-name' }, it.name),
+        h('span', { class: 'hud-item-name rar-' + (it.rarity || 'common') }, it.name),
         h('small', { class: 'dim' }, Equip.itemDesc(it)))) : [];
     const stash = (G.house.stash || []).slice(0, 12).map((it) =>
       h('div', { class: 'hud-item-row' },
-        h('span', { class: 'hud-item-name' }, it.name),
+        h('span', { class: 'hud-item-name rar-' + (it.rarity || 'common') }, it.name),
         h('small', { class: 'dim' }, Equip.itemDesc(it))));
     setKids(
       h('div', { class: 'hud-item-summary' },
@@ -1075,7 +1080,7 @@ UI.ruinsPanel = function (t) {
   const isQuest = q && q.type === 'seal' && q.x === t.x && q.y === t.y;
   const ready = pl >= lvl - 1 && G.party.length >= 2;
   return [
-    h('h3', {}, t.ruinOf ? `Ruins of ${t.ruinOf}` : 'Ancient Ruins'),
+    h('h3', {}, ruinPlaceName(t)),
     h('p', { class: 'dim' }, quiet ? `Cleared in ${t.clearedYear}. Something may return in time.` : 'Dark things gather here. Clearing it makes the land safer and brings great prestige.'),
     h('p', { class: ready ? 'dim' : 'bad' }, `Foes around level ${lvl} (your party: ${pl.toFixed(1)}). ${ready ? 'Your party looks ready.' : `Your party looks outmatched. Train, recruit or clear nearer ruins first. Death here is permanent.`}`),
     isQuest ? h('p', { class: 'good small' }, 'The Seal of Warding lies here. Its guardians are never far beyond your strength.') : null,
@@ -1110,7 +1115,7 @@ UI.battleChanged = function () {
     const focusMax = Battle.maxFocus(u);
     // one line: whose turn, their class, focus as pips, and the auto toggle
     kids.push(h('div', { class: 'bt-head' },
-      h('div', {}, h('b', {}, `${u.name}'s turn`), h('small', { class: 'dim' }, ` ${cl ? cl.icon + ' ' + cl.name : ''}${st.length ? ' · ' + st.join(', ') : ''}`)),
+      h('div', {}, h('b', {}, `${u.name}'s turn`), h('small', { class: 'dim' }, ` ${cl ? cl.icon + ' ' + cl.name : ''}${st.length ? ' · ' + st.join(', ') : ''}`), this.rareGearLine(u)),
       h('span', { class: 'bt-focus', title: `Focus ${u.focus}/${focusMax}` }, Array.from({ length: focusMax }, (_, i) => h('i', { class: i < u.focus ? 'on' : '' }))),
       auto));
     const grid = h('div', { class: 'bt-acts' });
@@ -1151,6 +1156,15 @@ UI.battleChanged = function () {
   // Keep the battle canvas full-bleed; the tray overlays it. Inset is measured for the dock, not for arena fitting.
   if (this.isMobile() && this.mob) $('#stage').style.bottom = '';
   if (!(typeof UI.measureBattleTray === 'function' && document.body.classList.contains('fab-ui'))) Render.battleInset = 0;
+};
+UI.rareGearLine = function (u) {
+  const c = u && u.charId ? ch(u.charId) : null;
+  if (!c || typeof Equip === 'undefined' || !Equip.fightPiece) return null;
+  const found = Equip.fightPiece(c);
+  if (!found.piece) return null;
+  const aff = (found.piece.affixes || []).map((a) => Equip.affixText(a)).find(Boolean);
+  const extra = found.extra ? ` · +${found.extra} more` : '';
+  return h('small', { class: 'bt-gear rar-' + found.piece.rarity }, `${Equip.rarityInfo(found.piece).name} ${found.piece.name}${aff ? ' · ' + aff : ''}${extra}`);
 };
 UI.beginTarget = function (kind) {
   this.targeting = kind;
@@ -1478,28 +1492,32 @@ UI.miniCard = function (c, onclick, extra = []) {
       ...extra));
 };
 
-UI.showMarket = function () {
+UI.showMarket = function (tab) {
+  // Live path is the Signature tray screen in js/screens.js, which replaces this after load.
   Equip.loadUi();
   Equip.ensureHouse();
-  const maxTier = Math.min(GD.GEAR.length, 2 + G.house.up.armory + Math.floor(G.house.tier / 2));
-  const party = G.party.map(ch);
+  const town = Equip.hereTown();
+  if (town) Equip.ensureTownMarket(town);
+  const potionCost = Equip.potionPrice();
   const rows = [];
   rows.push(WorldArt.room('market', WorldArt.seedHere()));
-  rows.push(h('div', { class: 'row' }, act('Buy Potion', () => { Game.buyPotion(); this.closeModal(); this.showMarket(); }, { sub: `25g · you have ${G.house.potions}`, disabled: G.house.gold < 25 })));
-  rows.push(h('p', { class: 'dim' }, 'Smiths stock armour or robes, helms or crowns, blades or staves — whatever your class can wear.'));
-  for (const c of party) {
-    const kit = Equip.kitFor(c);
-    rows.push(h('div', { class: 'market-char' },
-      h('div', { class: 'row' }, portrait(c, 44), h('div', {}, h('b', {}, c.name), h('small', { class: 'dim' }, ` · ${classOf(c).icon} ${classOf(c).name}`))),
-      h('div', { class: 'eq-offers' }, Equip.marketOffers(c, maxTier).map((offer) =>
-        act(offer.item.name, () => { Game.buyEquipOffer(c, offer); this.closeModal(); this.showMarket(); }, {
-          sub: `${offer.cost}g · ${Equip.itemDesc(offer.item)} · ${Equip.slotLabel(c, offer.slot)}`,
-          disabled: G.house.gold < offer.cost,
-        }))),
-      act('Try on / equip', () => { this.closeModal(); this.showInventory(c); }, { sub: 'open inventory with this character' }),
-    ));
+  rows.push(h('p', { class: 'mk-reason' }, Equip.priceReason(town)));
+  rows.push(h('div', { class: 'row' }, act('Buy Potion', () => { Game.buyPotion(); this.closeModal(); this.showMarket(); }, { sub: `${potionCost}g · you have ${G.house.potions}`, disabled: G.house.gold < potionCost })));
+  const stock = town && town.market ? town.market.stock : [];
+  rows.push(h('h4', {}, 'Buy'));
+  for (const item of stock) {
+    const cost = Equip.buyPrice(item, town);
+    rows.push(act(item.name, () => { Game.buyTownItem(item.id); this.closeModal(); this.showMarket('buy'); }, {
+      sub: `${cost}g · ${Equip.itemDesc(item)}`,
+      disabled: G.house.gold < cost,
+    }));
   }
-  rows.push(h('p', { class: 'dim' }, `Gear up to tier ${maxTier}. An armory and a bigger estate unlock better smiths. House stash: ${G.house.stash.length} item${G.house.stash.length === 1 ? '' : 's'}.`));
+  rows.push(h('h4', {}, 'Sell stash'));
+  for (const item of G.house.stash || []) {
+    const price = Equip.sellPrice(item, town);
+    rows.push(act(`Sell ${item.name}`, () => { Game.sellStashItem(item.id); this.closeModal(); this.showMarket('sell'); }, { sub: `${price}g · ${Equip.itemDesc(item)}` }));
+  }
+  rows.push(act('Try on / equip', () => { this.closeModal(); this.showInventory(ch(G.mcId)); }, { sub: 'open inventory' }));
   this.modal(rows, { title: 'Market', wide: true });
 };
 
@@ -1515,7 +1533,7 @@ UI.slotButton = function (c, slot, opts = {}) {
   const trying = opts.tryItem && opts.tryItem.slot === slot;
   const emptySrc = `assets/ui/${GD.EQ_SLOTS[slot].empty}.png`;
   const btn = h('button', {
-    class: 'eq-slot' + (item ? ' filled' : '') + (trying ? ' trying' : '') + (opts.selected === slot ? ' selected' : ''),
+    class: 'eq-slot' + (item ? ' filled rar-' + (item.rarity || 'common') : '') + (trying ? ' trying' : '') + (opts.selected === slot ? ' selected' : ''),
     title: item ? `${item.name} (${Equip.itemDesc(item)})` : `Empty ${Equip.slotLabel(c, slot)}`,
     onclick: opts.onclick || (() => {}),
   },
@@ -1527,7 +1545,7 @@ UI.slotButton = function (c, slot, opts = {}) {
       return cv;
     })() : null,
     h('small', { class: 'eq-slot-label' }, Equip.slotLabel(c, slot)),
-    item ? h('small', { class: 'eq-slot-name' }, item.name) : null,
+    item ? h('small', { class: 'eq-slot-name rar-' + (item.rarity || 'common') }, item.name) : null,
   );
   return btn;
 };
@@ -1642,7 +1660,7 @@ UI.showInventory = function (c, tryId) {
       onclick: () => rebuild(it.id),
     },
       (() => { const cv = document.createElement('canvas'); cv.width = 36; cv.height = 36; Equip.drawIcon(cv.getContext('2d'), it, 2, 2, 32); return cv; })(),
-      h('small', {}, it.name),
+      h('small', { class: 'rar-' + (it.rarity || 'common') }, it.name),
     );
 
     return h('div', { class: 'inv-screen' },
@@ -1846,7 +1864,7 @@ UI.timeline = function (d, onDone) {
   const yearEl = h('div', { class: 'tl-year' }, d.startYear);
   const fill = h('div', { class: 'tl-fill' });
   const track = h('div', { class: 'tl-track' }, fill,
-    events.filter((e) => ['death', 'birth', 'marriage', 'injury', 'head'].includes(e.kind)).map((e) => h('span', { class: 'tl-dot k-' + e.kind, style: `left:${((e.year - d.startYear) / span) * 100}%`, title: e.text })));
+    events.filter((e) => ['death', 'birth', 'marriage', 'injury', 'head', 'gear'].includes(e.kind)).map((e) => h('span', { class: 'tl-dot k-' + e.kind, style: `left:${((e.year - d.startYear) / span) * 100}%`, title: e.text })));
   const feed = h('div', { class: 'tl-feed' });
   const roster = h('div', { class: 'tl-roster' });
   const drawRoster = (yr) => {
@@ -1861,12 +1879,23 @@ UI.timeline = function (d, onDone) {
   };
   const skipBtn = act('Skip ▸▸', () => { t0 = -1e9; });
   const body = h('div', { class: 'timeline' },
-    h('div', { class: 'row' }, portrait(d.dead, 70), h('div', {},
+    h('div', { class: 'row tl-dead' }, portrait(d.dead, 70), h('div', {},
       h('p', { class: 'big' }, `† ${d.dead.name}`),
       h('p', { class: 'dim' }, `Head of House ${G.house.name}, died ${year(d.dead.died)} aged ${ageStr(d.dead)}: ${d.dead.cause}.`),
       h('p', {}, `The House waits for its heir to come of age. The years turn…`))),
     yearEl, track, roster, feed, h('div', { class: 'tl-actions' }, skipBtn));
   this.modal(body, { title: 'The Years Turn', wide: true, locked: true });
+  const keepSkipReachable = () => {
+    if (!skipBtn.isConnected) return;
+    const tray = document.querySelector('.world-signature, .signature-tray');
+    const wing = document.querySelector('button.signature-wing.signature-right');
+    const sr = skipBtn.getBoundingClientRect();
+    const trayTop = tray ? tray.getBoundingClientRect().top : window.innerHeight;
+    const wr = wing ? wing.getBoundingClientRect() : null;
+    const covered = wr && !(sr.right < wr.left || sr.left > wr.right || sr.bottom < wr.top || sr.top > wr.bottom);
+    if (covered || sr.bottom > trayTop - 18 || sr.top < 8) skipBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  requestAnimationFrame(keepSkipReachable);
   let t0 = performance.now();
   let shown = 0;
   let lastYr = null;
@@ -1874,8 +1903,13 @@ UI.timeline = function (d, onDone) {
     const k = clamp((performance.now() - t0) / dur, 0, 1);
     const yr = Math.floor(d.startYear + span * k);
     yearEl.textContent = yr;
+    this.yearsTurnYear = yr;
+    const hudDate = document.querySelector('.hud-date');
+    if (hudDate) hudDate.replaceChildren(`${seasonName()} ${yr} · `, h('b', { class: 'hud-gold' }, `${Math.round(G.house.gold)} gold`));
+    const topYear = document.querySelector('#topbar .tb b');
+    if (topYear) topYear.textContent = `${seasonName()} ${yr}`;
     fill.style.width = `${k * 100}%`;
-    if (yr !== lastYr) { drawRoster(yr); lastYr = yr; }
+    if (yr !== lastYr) { drawRoster(yr); lastYr = yr; keepSkipReachable(); }
     while (shown < events.length && events[shown].year <= yr) {
       const row = this.ledgerRow(events[shown]);
       row.classList.add('pop');
@@ -1886,6 +1920,7 @@ UI.timeline = function (d, onDone) {
     else finish();
   };
   const finish = () => {
+    this.yearsTurnYear = d.endYear;
     skipBtn.remove();
     const rows = people.map((c) => {
       const b = d.before[c.id];
@@ -1900,8 +1935,32 @@ UI.timeline = function (d, onDone) {
         h('td', {}, c.name), h('td', {}, c.alive ? `${b.age} → ${ageStr(c)}` : `† at ${ageStr(c)}`), h('td', {}, `L${b.level} → L${c.level}`),
         h('td', { class: 'dim' }, c.alive ? (changes.join(' · ') || 'a quiet life') : c.cause));
     }).filter(Boolean);
-    feed.after(h('div', {}, h('h4', {}, 'How the years treated them'), h('div', { class: 'tablewrap' }, h('table', { class: 'stats sum' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Age'), h('th', {}, 'Level'), h('th', {}, 'Changes')), rows)),
-      act(d.lineEnded ? 'See the history of your House' : `Lead as ${d.heir.name}`, () => { this.closeModal(); onDone(); }, { cls: 'hl' })));
+    const left = (d.inherited || []).map((it) => h('p', { class: 'tl-inherit rar-' + (it.rarity || 'common') }, `${Equip.rarityInfo(it).name} ${it.name}`));
+    const finishBox = h('div', { class: 'tl-finish' },
+      left.length ? h('h4', {}, 'What the last head left') : null,
+      left.length ? h('div', { class: 'tl-left' }, left) : null,
+      h('h4', {}, 'How the years treated them'), h('div', { class: 'tablewrap' }, h('table', { class: 'stats sum' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Age'), h('th', {}, 'Level'), h('th', {}, 'Changes')), rows)),
+      act(d.lineEnded ? 'See the history of your House' : `Lead as ${d.heir.name}`, () => { this.closeModal(); onDone(); }, { cls: 'hl' }));
+    feed.after(finishBox);
+    feed.classList.add('done');
+    body.classList.add('done');
+    const inheritRows = [...feed.querySelectorAll('.lrow')].filter((row) => / inherited /.test(row.textContent || ''));
+    for (let i = inheritRows.length - 1; i >= 0; i--) feed.prepend(inheritRows[i]);
+    feed.querySelectorAll('.lrow.pop').forEach((row) => row.classList.remove('pop'));
+    feed.scrollTop = 0;
+    if (inheritRows.length) {
+      const last = inheritRows[inheritRows.length - 1];
+      const borderBottom = parseFloat(getComputedStyle(feed).borderBottomWidth) || 0;
+      feed.style.maxHeight = `${Math.ceil(last.offsetTop + last.offsetHeight + borderBottom)}px`;
+    }
+    const scroller = finishBox.closest('.modal-body');
+    if (scroller) scroller.scrollTop = 0;
+    const box = finishBox.getBoundingClientRect();
+    if (box.bottom > window.innerHeight - 4 || box.top < 4) finishBox.scrollIntoView({ block: 'nearest' });
+    const leadLabel = d.lineEnded ? 'See the history of your House' : `Lead as ${d.heir.name}`;
+    const entry = this.modalStack[this.modalStack.length - 1];
+    if (entry) entry.tray = { kind: 'succession', title: 'The Years Turn', action: { label: leadLabel, run: () => { this.closeModal(); onDone(); } } };
+    if (this.updateChip) this.updateChip();
   };
   requestAnimationFrame(frame);
 };
