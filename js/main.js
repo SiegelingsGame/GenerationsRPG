@@ -473,6 +473,7 @@ Game.battle = function (enemies, opts) {
   Living.stop();
   if (TownView.open) TownView.close();
   if (ChurchView.open) ChurchView.close();
+  if (typeof EstateView !== 'undefined' && EstateView.open) EstateView.close();
   // the battle waits for its transition: no one acts, and the menu stays hidden, until the screen is clear
   document.body.classList.add('battle-intro');
   Battle.start({
@@ -981,7 +982,7 @@ Game.hireRetinue = function (cost) { G.house.gold -= cost; G.house.retinue++; Lo
 
 // ---------------------------------------------------------------- after every action
 Game.after = function (quiet) {
-  if (G.pendingSuccession || G.pendingVictory || G.pendingSaved || G.pendingWorldEnd || G.pendingDoom) { if (TownView.open) TownView.close(); if (ChurchView.open) ChurchView.close(); }
+  if (G.pendingSuccession || G.pendingVictory || G.pendingSaved || G.pendingWorldEnd || G.pendingDoom) { if (TownView.open) TownView.close(); if (ChurchView.open) ChurchView.close(); if (typeof EstateView !== 'undefined' && EstateView.open) EstateView.close(); }
   if (G.pendingVictory) {
     G.pendingVictory = false;
     UI.closeAll();

@@ -304,22 +304,20 @@ UI.showInventory = function (c, tryId, tab, opts = {}) {
 };
 
 // ---------------------------------------------------------------- estate
-UI.showEstate = function (tab) {
-  Guide.mark('estate');
+UI.fillEstateSheet = function (host, tab) {
   const hs = G.house, cur = GD.ESTATE[hs.tier], next = GD.ESTATE[hs.tier + 1];
   const income = Math.round(cur.income * era().income + hs.up.livestock * 40);
   const again = (t) => this.showEstate(t);
   const seat = h('div', { class: 'es-seat' },
-    h('div', { class: 'es-art estate-art' }, WorldArt.room('estate', WorldArt.seedHere())),
     h('div', { class: 'av-chips' },
       this.chip(`🏠 ${cur.name}`, 'gold'), this.chip(`💰 +${income}/yr`, 'good'),
       this.chip(`👪 ${householdCount()}/${cur.household}`), this.chip(`⚔ Retinue ${hs.retinue}/${cur.retinue}`)),
     next ? h('div', { class: 'es-next' },
       h('small', {}, 'Next seat'), h('b', {}, `🏰 ${next.name}`),
+      h('button', { class: 'fd-btn go', disabled: hs.gold < next.cost || hs.prestige < next.prestige, onclick: () => { Game.upgradeEstate(); again('seat'); } }, `🔨 Build for ${next.cost}g`),
       this.meter('💰 Gold', hs.gold, next.cost, '#e0b84c', `${Math.round(hs.gold)}/${next.cost}`),
       this.meter('✦ Fame', hs.prestige, next.prestige, '#a565dd', `${Math.round(hs.prestige)}/${next.prestige}`),
-      h('small', { class: 'dim' }, `Income ${next.income}/yr · household ${next.household} · retinue ${next.retinue}`),
-      h('button', { class: 'fd-btn go', disabled: hs.gold < next.cost || hs.prestige < next.prestige, onclick: () => { Game.upgradeEstate(); again('seat'); } }, `🔨 Build for ${next.cost}g`))
+      h('small', { class: 'dim' }, `Income ${next.income}/yr · household ${next.household} · retinue ${next.retinue}`))
       : h('p', { class: 'good' }, 'Your seat is a mighty castle.'));
   const ups = h('div', { class: 'es-grid' }, Object.entries(GD.UPGRADES).map(([k, u]) => {
     const lvl = hs.up[k], cost = u.cost[lvl];
@@ -338,12 +336,28 @@ UI.showEstate = function (tab) {
       h('small', {}, 'Heirloom'), h('b', {}, `🗡 ${hs.heirloom.name}`),
       this.chip(`+${hs.heirloom.power} attack`, 'gold'), this.chip(`carried by ${hs.heirloom.gens} generation${hs.heirloom.gens === 1 ? '' : 's'}`),
       h('small', { class: 'dim' }, 'It grows stronger every time it passes on.')) : null);
-  this.screen({ key: 'estate', title: 'Your Estate', icon: '🏰', sub: `House ${hs.name}`, accent: '#e0b84c', tab, extra: this.goldPill(),
-    tabs: [
-      { k: 'seat', icon: '🏠', label: 'Seat', body: seat },
-      { k: 'build', icon: '🔨', label: 'Upgrades', body: ups },
-      { k: 'guard', icon: '⚔', label: 'Retinue', body: guard },
-    ] });
+  const panes = { seat, build: ups, guard };
+  const tabs = [['seat', 'Seat'], ['build', 'Upgrades'], ['guard', 'Retinue']];
+  const current = panes[tab] ? tab : 'seat';
+  if (typeof EstateView !== 'undefined') EstateView.tab = current;
+  host.replaceChildren(
+    h('div', { class: 'estate-tabs' }, tabs.map(([k, label]) => h('button', { class: 'estate-tab' + (k === current ? ' on' : ''), onclick: () => this.showEstate(k) }, label))),
+    panes[current],
+    h('button', { class: 'camp-btn scene-house-action', onclick: () => UI.openSignatureHouse() }, 'House'),
+    h('button', { class: 'camp-btn leave', onclick: () => EstateView.close() }, 'Leave Estate'));
+};
+UI.showEstate = function (tab) {
+  Guide.mark('estate');
+  this.closeModalQuiet();
+  if (typeof EstateView !== 'undefined' && !EstateView.open) EstateView.start();
+  if (typeof EstateView !== 'undefined' && EstateView.open) {
+    EstateView.tab = tab || EstateView.tab || 'seat';
+    EstateView.greet();
+    EstateView.renderButtons(EstateView.tab);
+    UI.revealSceneTray(EstateView);
+    UI.updateChip();
+    return;
+  }
 };
 
 // ---------------------------------------------------------------- market

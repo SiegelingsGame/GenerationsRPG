@@ -49,6 +49,7 @@
   if(Campfire.open)return this.toggleSceneTray(Campfire);
   if(TownView.open)return this.toggleSceneTray(TownView);
   if(ChurchView.open)return this.toggleSceneTray(ChurchView);
+  if(typeof EstateView!=='undefined'&&EstateView.open)return this.toggleSceneTray(EstateView);
   this.openSignatureHouse();
  };
  UI.toggleSceneTray=function(scene){scene.menuCollapsed=!scene.menuCollapsed;scene.el.classList.toggle('scene-menu-collapsed',scene.menuCollapsed);this.updateChip();};
@@ -60,7 +61,7 @@
    const first=(meta.primary?.tagName==='BUTTON'?meta.primary:null)||buttons.find(b=>/^Make camp$/i.test(b.firstChild?.textContent||''))||buttons.find(b=>b.matches('.fd-btn.go,.w-go'))||(top.locked?buttons[0]:null);
    const action=first?.isConnected?first:null;
    const kind=meta.kind||'menu',persistent=kind==='cave'||kind==='event'||!!top.locked;
-   const nested=!!top.onback||this.modalStack.length>1||TownView.open||ChurchView.open||Campfire.open;
+   const nested=!!top.onback||this.modalStack.length>1||TownView.open||ChurchView.open||Campfire.open||(typeof EstateView!=='undefined'&&EstateView.open);
    const inventory=top.scrKey==='inventory';
    const worldInventory=inventory&&!nested;
    const title=meta.title||top.el.querySelector('.scr-title b,h2,.cs-id b')?.textContent||'Menu';
@@ -72,12 +73,12 @@
     primary:()=>{if(meta.action){if(!meta.action.disabled)meta.action.run();}else if(action){if(!action.disabled)action.click();}else if(!top.locked)this.closeModal();}};
   }
   if(Battle.active)return null;
-  const scene=Campfire.open?Campfire:TownView.open?TownView:ChurchView.open?ChurchView:null;
+  const scene=Campfire.open?Campfire:TownView.open?TownView:ChurchView.open?ChurchView:(typeof EstateView!=='undefined'&&EstateView.open?EstateView:null);
   if(scene?.el){
-   const camp=scene===Campfire,town=scene===TownView,name=camp?'Camp':town?'City':'Church';
-   return {kind:camp?'camp':town?'city':'church',title:town?scene.town.name:name,icon:camp?'♨':town?'⌂':'✝',scene,collapsed:!!scene.menuCollapsed,
+   const camp=scene===Campfire,town=scene===TownView,estate=scene===EstateView,name=camp?'Camp':town?'City':estate?'Estate':'Church';
+   return {kind:camp?'camp':town?'city':estate?'estate':'church',title:town?scene.town.name:name,icon:camp?'♨':town?'⌂':estate?'♛':'✝',scene,collapsed:!!scene.menuCollapsed,
     left:scene.menuCollapsed?name+' Menu':'Hide Menu',closeLabel:scene.menuCollapsed?'Show '+name.toLowerCase()+' menu':'Hide '+name.toLowerCase()+' menu',close:()=>this.toggleSceneTray(scene),
-    right:camp?'Break Camp':town?'Leave City':'Leave Church',rightLabel:camp?'Break camp':town?'Leave city':'Leave church',sub:'RETURN TO THE ROAD',primary:()=>scene.close()};
+    right:camp?'Break Camp':town?'Leave City':estate?'Leave Estate':'Leave Church',rightLabel:camp?'Break camp':town?'Leave city':estate?'Leave estate':'Leave church',sub:'RETURN TO THE ROAD',primary:()=>scene.close()};
   }
   if(Crawl.active)return {kind:'cave',title:Crawl.tile.dungeon?'Dungeon':'Cave',icon:'◈',left:'Cave Menu',closeLabel:'Show cave menu',close:()=>Crawl.room(),right:'Turn Back',rightLabel:'Leave cave',sub:'RETURN TO THE ROAD',primary:()=>Crawl.leave()};
   return null;
@@ -85,7 +86,7 @@
  const originalModal=UI.modal;
  UI.modal=function(content,opts={}){if(document.body.classList.contains('drawer-open')){const tab=this.houseTab;opts={...opts,onback:opts.onback||this.nextMenuBack||(()=>{this.houseTab=tab;this.openDrawer();})};this.closeDrawer();}const wrap=originalModal.call(this,content,opts);const entry=this.modalStack[this.modalStack.length-1];entry.tray=opts.tray||entry.tray||{};if(G?.mcId&&!opts.cls?.includes('founding'))wrap.classList.add('signature-context');this.updateChip();return wrap;};
  for(const name of ['closeAll','closeModalQuiet']){const original=UI[name];UI[name]=function(...args){const result=original.apply(this,args);this.updateChip();return result;};}
- for(const scene of [Campfire,TownView,ChurchView]){
+ for(const scene of [Campfire,TownView,ChurchView,EstateView]){
   const start=scene.start,render=scene.renderButtons;
   scene.start=function(...args){const wasOpen=this.open;const result=start.apply(this,args);if(!wasOpen&&this.open&&this.el){this.menuCollapsed=scene===Campfire||scene===TownView;this.el.classList.toggle('scene-menu-collapsed',this.menuCollapsed);}UI.updateChip();return result;};
   scene.renderButtons=function(...args){const result=render.apply(this,args);if(this.btns&&!this.btns.querySelector('.scene-house-action'))this.btns.append(h('button',{class:'camp-btn scene-house-action',onclick:()=>UI.openSignatureHouse()},'House'));UI.updateChip();return result;};

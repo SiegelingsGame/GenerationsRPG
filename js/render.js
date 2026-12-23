@@ -173,7 +173,10 @@ Render.frame = function () {
     && OpeningCutscene.isApproachStage && OpeningCutscene.isApproachStage(OpeningCutscene.spirit.stage);
   if (approach) this.drawSpiritApproach(OpeningCutscene.spirit);
   else if (Battle.active) this.drawBattle();
-  else this.drawWorld();
+  else {
+    if (typeof LocationPrompt !== 'undefined') LocationPrompt.render();
+    this.drawWorld();
+  }
   if (!Battle.active && !approach && typeof FxLayer !== 'undefined') FxLayer.drawWeather(this);
   LocationPrompt.render();
   if (shaking) c.restore();
@@ -1017,7 +1020,9 @@ Render.labelBlockers = function () {
       const [hw, ht] = sprite[t.feature];
       boxes.push({ x: sx - hw * zoom, y: sy - ht * zoom, w: hw * 2 * zoom, h: (ht + 12) * zoom, kind: 'mark' });
     } else if (t.type === 'mountain' && !t.feature) {
-      boxes.push({ x: sx - 28 * zoom, y: sy - 42 * zoom, w: 56 * zoom, h: 52 * zoom, kind: 'mountain' });
+      boxes.push({ x: sx - 28 * zoom, y: sy - 42 * zoom, w: 56 * zoom, h: 54 * zoom, kind: 'mountain' });
+    } else if (t.type === 'forest' && !t.feature) {
+      boxes.push({ x: sx - 28 * zoom, y: sy - 42 * zoom, w: 56 * zoom, h: 54 * zoom, kind: 'forest' });
     }
   }
   const mini = document.querySelector('canvas.minimap, #minimap, .hud-mini');
@@ -1037,8 +1042,6 @@ Render.drawQueuedPlaceLabels = function () {
     this._coachLabel = null;
   }
   const zoom = this.zoom || 1;
-  const rank = { estate: 0, town: 1, spire: 2, church: 3, ruins: 4, shrine: 5, coach: 6 };
-  queue.sort((a, b) => (rank[a.t.feature] ?? 7) - (rank[b.t.feature] ?? 7));
   const canvas = this.canvas;
   const origin = canvas ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
   const blockers = this.labelBlockers();
@@ -1048,79 +1051,150 @@ Render.drawQueuedPlaceLabels = function () {
   const dockBox = dock ? dock.getBoundingClientRect() : null;
   const leftSafe = 8;
   const rightSafe = railBox ? railBox.left - origin.left - 8 : this.w - 12;
-  const topSafe = 8;
+  const hud = document.querySelector('.hud-header');
+  const goal = document.getElementById('guide-goal');
+  const hudBottom = hud ? hud.getBoundingClientRect().bottom - origin.top : 0;
+  const goalBottom = goal && !goal.hidden ? goal.getBoundingClientRect().bottom - origin.top : 0;
+  const topSafe = Math.max(8, hudBottom, goalBottom) + 6;
   const botSafe = dockBox ? dockBox.top - origin.top - 8 : this.h - 12;
   const placed = [];
   const overlaps = (a, b) => a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
-  const fits = (box) => box.x >= leftSafe && box.y >= topSafe && box.x + box.w <= rightSafe && box.y + box.h <= botSafe
-    && !blockers.some((b) => overlaps(box, b)) && !placed.some((b) => overlaps(box, b));
+  const hitsKind = (box, kinds) => blockers.some((b) => kinds.includes(b.kind) && overlaps(box, b));
   c.save();
   c.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
   c.textAlign = 'center';
   c.textBaseline = 'alphabetic';
-  for (const item of queue) {
-    let size = 12;
-    c.font = `600 ${size}px Georgia, serif`;
-    let tw = Math.ceil(c.measureText(item.label).width) + 12;
-    while (tw > rightSafe - leftSafe - 4 && size > 10) {
-      size -= 1;
-      c.font = `600 ${size}px Georgia, serif`;
-      tw = Math.ceil(c.measureText(item.label).width) + 12;
+  const splitLabel = (label) => {
+    if (label.includes(' · ')) {
+      const i = label.indexOf(' · ');
+      return [label.slice(0, i), label.slice(i + 3)];
     }
-    const sh = 18;
+    const mid = Math.floor(label.length / 2);
+    let best = -1;
+    for (let i = 0; i < label.length; i++) {
+      if (label[i] !== ' ') continue;
+      if (best < 0 || Math.abs(i - mid) < Math.abs(best - mid)) best = i;
+    }
+    if (best < 0) return [label];
+    return [label.slice(0, best), label.slice(best + 1)];
+  };
+  const measureLines = (lines, size) => {
+    c.font = `600 ${size}px Georgia, serif`;
+    let tw = 12;
+    for (const line of lines) tw = Math.max(tw, Math.ceil(c.measureText(line).width) + 12);
+    return { tw, sh: lines.length > 1 ? 32 : 18 };
+  };
+  const prepared = queue.map((item) => {
+    let size = 12;
+    let lines = [item.label];
+    let metrics = measureLines(lines, size);
+    while (metrics.tw > rightSafe - leftSafe - 4 && size > 10) {
+      size -= 1;
+      metrics = measureLines(lines, size);
+    }
     const lift = item.t.feature === 'spire' ? 176 : item.t.feature === 'church' ? 154 : item.t.feature === 'ruins' ? 112 : item.t.feature === 'estate' ? 108 : item.t.feature === 'town' ? 92 : item.t.feature === 'coach' ? 92 : 70;
     const markX = (item.p.x - this.w / 2) * zoom + this.w / 2;
     const markY = (item.p.y - this.h / 2) * zoom + this.h / 2;
     const baseX = markX;
     const baseY = (item.p.y - lift - this.h / 2) * zoom + this.h / 2;
-    const tries = [];
-    for (let dy = 0; dy >= -160; dy -= 16) tries.push([0, dy]);
-    for (const dx of [-40, 40, -80, 80, -120, 120, -160, 160, -200, 200]) {
-      tries.push([dx, 0], [dx, -16], [dx, -32], [dx, -48], [dx, -64], [dx, 12]);
-    }
-    let chosen = null;
-    for (const [dx, dy] of tries) {
-      const sx = baseX + dx;
-      const sy = baseY + dy;
-      if (sx < leftSafe + tw / 2 || sx > rightSafe - tw / 2 || sy < topSafe + sh || sy > botSafe) continue;
-      const box = { x: sx - tw / 2, y: sy - sh + 4, w: tw, h: sh };
-      if (fits(box)) { chosen = { sx, sy, box }; break; }
-    }
-    const search = (allowOverlap) => {
+    const home = { x: baseX - metrics.tw / 2, y: baseY - metrics.sh + 4, w: metrics.tw, h: metrics.sh };
+    const tight = hitsKind(home, ['mark', 'mountain', 'forest']) ? 0 : 1;
+    return { item, size, lines, tw: metrics.tw, sh: metrics.sh, markX, markY, baseX, baseY, tight };
+  });
+  prepared.sort((a, b) => a.tight - b.tight || b.tw - a.tw);
+  const landmarkHit = (box) => hitsKind(box, ['mark', 'mountain', 'forest']);
+  for (const prep of prepared) {
+    const { item, markX, markY, baseX, baseY } = prep;
+    let { size, lines, tw, sh } = prep;
+    const fits = (box) => box.x >= leftSafe && box.y >= topSafe && box.x + box.w <= rightSafe && box.y + box.h <= botSafe
+      && !blockers.some((b) => overlaps(box, b)) && !placed.some((b) => overlaps(box, b));
+    const boxAt = (sx, sy) => ({ x: sx - tw / 2, y: sy - sh + 4, w: tw, h: sh });
+    const seek = () => {
+      const tries = [];
+      for (let dy = 0; dy >= -160; dy -= 16) tries.push([0, dy]);
+      for (const dx of [-40, 40, -80, 80, -120, 120, -160, 160, -200, 200]) {
+        tries.push([dx, 0], [dx, -16], [dx, -32], [dx, -48], [dx, -64], [dx, 12]);
+      }
+      for (const [dx, dy] of tries) {
+        const sx = baseX + dx;
+        const sy = baseY + dy;
+        if (sx < leftSafe + tw / 2 || sx > rightSafe - tw / 2 || sy < topSafe + sh || sy > botSafe) continue;
+        const box = boxAt(sx, sy);
+        if (fits(box)) return { sx, sy, box };
+      }
       let best = null, bestD = Infinity;
-      for (let y = topSafe + sh; y <= botSafe; y += 6) {
-        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 6) {
-          const box = { x: x - tw / 2, y: y - sh + 4, w: tw, h: sh };
-          if (box.x < leftSafe || box.x + box.w > rightSafe || box.y < topSafe || box.y + box.h > botSafe) continue;
-          if (placed.some((b) => overlaps(box, b))) continue;
-          if (!allowOverlap && blockers.some((b) => overlaps(box, b))) continue;
-          if (allowOverlap && blockers.some((b) => b.kind !== 'mountain' && overlaps(box, b))) continue;
+      for (let y = topSafe + sh; y <= botSafe; y += 3) {
+        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 3) {
+          const box = boxAt(x, y);
+          if (!fits(box)) continue;
           const d = (x - baseX) * (x - baseX) + (y - baseY) * (y - baseY);
           if (d < bestD) { bestD = d; best = { sx: x, sy: y, box }; }
         }
       }
       return best;
     };
-    if (!chosen) chosen = search(false);
-    if (!chosen) chosen = search(true);
-    if (!chosen) {
-      let best = null, bestScore = Infinity;
-      for (let y = topSafe + sh; y <= botSafe; y += 6) {
-        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 6) {
-          const box = { x: x - tw / 2, y: y - sh + 4, w: tw, h: sh };
-          if (box.x < leftSafe || box.x + box.w > rightSafe) continue;
-          if (placed.some((b) => overlaps(box, b))) continue;
-          const markHit = blockers.some((b) => (b.kind === 'mark' || b.kind === 'mountain') && overlaps(box, b));
-          const d = (x - baseX) * (x - baseX) + (y - baseY) * (y - baseY) + (markHit ? 1e9 : 0);
-          if (d < bestScore) { bestScore = d; best = { sx: x, sy: y, box }; }
+    let chosen = seek();
+    if (!chosen && lines.length === 1) {
+      const wrapped = splitLabel(item.label);
+      if (wrapped.length > 1 && wrapped[0] && wrapped[1]) {
+        lines = wrapped;
+        size = 12;
+        let metrics = measureLines(lines, size);
+        while (metrics.tw > rightSafe - leftSafe - 4 && size > 10) {
+          size -= 1;
+          metrics = measureLines(lines, size);
         }
+        tw = metrics.tw;
+        sh = metrics.sh;
+        chosen = seek();
       }
-      if (best) chosen = best;
     }
     if (!chosen) {
-      let sx = clamp(baseX, leftSafe + tw / 2, rightSafe - tw / 2);
-      let sy = clamp(baseY - 48, topSafe + sh, botSafe);
-      chosen = { sx, sy, box: { x: sx - tw / 2, y: sy - sh + 4, w: tw, h: sh } };
+      let best = null, bestD = Infinity;
+      for (let y = topSafe + sh; y <= botSafe; y += 2) {
+        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 2) {
+          const box = boxAt(x, y);
+          if (box.x < leftSafe || box.x + box.w > rightSafe || box.y < topSafe || box.y + box.h > botSafe) continue;
+          if (placed.some((b) => overlaps(box, b)) || landmarkHit(box)) continue;
+          const d = (x - baseX) * (x - baseX) + (y - baseY) * (y - baseY);
+          if (d < bestD) { bestD = d; best = { sx: x, sy: y, box }; }
+        }
+      }
+      chosen = best;
+    }
+    if (!chosen) {
+      let best = null, bestScore = Infinity;
+      for (let y = topSafe + sh; y <= botSafe; y += 2) {
+        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 2) {
+          const box = boxAt(x, y);
+          if (box.x < leftSafe || box.x + box.w > rightSafe || box.y < topSafe || box.y + box.h > botSafe) continue;
+          if (placed.some((b) => overlaps(box, b))) continue;
+          if (hitsKind(box, ['mountain', 'forest'])) continue;
+          const mark = hitsKind(box, ['mark']) ? 1 : 0;
+          const score = mark * 1e7 + (x - baseX) * (x - baseX) + (y - baseY) * (y - baseY);
+          if (score < bestScore) { bestScore = score; best = { sx: x, sy: y, box }; }
+        }
+      }
+      chosen = best;
+    }
+    if (!chosen) {
+      let best = null, bestScore = Infinity;
+      for (let y = topSafe + sh; y <= botSafe; y += 2) {
+        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 2) {
+          const box = boxAt(x, y);
+          if (box.x < leftSafe || box.x + box.w > rightSafe || box.y < topSafe || box.y + box.h > botSafe) continue;
+          const land = hitsKind(box, ['mountain', 'forest']) ? 1 : 0;
+          const stack = placed.some((b) => overlaps(box, b)) ? 1 : 0;
+          const score = land * 1e8 + stack * 1e6 + (x - baseX) * (x - baseX) + (y - baseY) * (y - baseY);
+          if (score < bestScore) { bestScore = score; best = { sx: x, sy: y, box }; }
+        }
+      }
+      chosen = best;
+    }
+    if (!chosen) {
+      const sx = clamp(baseX, leftSafe + tw / 2, rightSafe - tw / 2);
+      const sy = clamp(baseY, topSafe + sh, botSafe);
+      chosen = { sx, sy, box: boxAt(sx, sy) };
     }
     placed.push(chosen.box);
     const moved = Math.hypot(chosen.sx - baseX, chosen.sy - baseY) > 18;
@@ -1136,7 +1210,11 @@ Render.drawQueuedPlaceLabels = function () {
     c.fillStyle = 'rgba(8,10,16,0.78)';
     c.fillRect(chosen.box.x, chosen.box.y, chosen.box.w, chosen.box.h);
     c.fillStyle = item.t.feature === 'estate' ? '#ffd98a' : item.t.feature === 'coach' ? '#ffe9a8' : '#f2ead8';
-    c.fillText(item.label, chosen.sx, chosen.sy);
+    if (lines.length === 1) c.fillText(lines[0], chosen.sx, chosen.sy);
+    else {
+      c.fillText(lines[0], chosen.sx, chosen.sy - 12);
+      c.fillText(lines[1], chosen.sx, chosen.sy + 2);
+    }
   }
   c.restore();
 };

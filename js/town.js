@@ -48,12 +48,88 @@ TownView.sync = function () {
 };
 
 // ---------------------------------------------------------------- people in the street
+TownView.lane = function () {
+  const kind = (this.idx || 0) % 3;
+  if (kind === 1) {
+    return {
+      kind,
+      named: { L: [['market', 1.9, 5.1], ['hall', 7.8, 11.6]], R: [['tavern', 2.5, 5.3], ['inn', 7.8, 11.0]] },
+      spots: [[0.86, 2.15], [-0.55, 3.35], [0.7, 4.85], [-0.92, 6.45], [0.48, 5.7], [-0.35, 7.9], [0.95, 8.55], [-0.7, 9.35], [0.2, 10.2]],
+      well: { x: 1.15, z: 10.1 },
+      lamps: [-1.55, 2.05],
+      lampZ: 7.6,
+      crates: { x: -1.35, z: 2.55 },
+      cart: { x: 1.35, z: 3.15 },
+      trade: [
+        { kind: 'stall', x: -1.35, z: 2.55, cloth: '#3d5a40' },
+        { kind: 'stall', x: 1.25, z: 4.15, cloth: '#8c2f2a' },
+        { kind: 'goods', x: -1.05, z: 3.75 },
+        { kind: 'sign', x: 1.2, z: 2.35 },
+        { kind: 'smoke', x: -1.1, z: 5.45 },
+        { kind: 'stall', x: 1.15, z: 6.85, cloth: '#6a3a28' },
+        { kind: 'goods', x: -1.2, z: 7.55 },
+        { kind: 'sign', x: 1.05, z: 5.85 },
+        { kind: 'stall', x: -1.15, z: 9.05, cloth: '#4a3a58' },
+        { kind: 'goods', x: 1.1, z: 9.55 },
+        { kind: 'sign', x: -1.2, z: 8.35 },
+      ],
+    };
+  }
+  if (kind === 2) {
+    return {
+      kind,
+      named: { L: [['inn', 2.0, 5.0], ['tavern', 7.6, 10.8]], R: [['hall', 2.4, 6.2], ['market', 6.6, 9.8]] },
+      spots: [[-0.35, 1.85], [0.55, 2.65], [-0.95, 4.15], [0.85, 3.55], [-0.45, 5.85], [0.75, 6.75], [-0.8, 8.15], [0.4, 8.95], [-0.15, 9.85]],
+      well: { x: -0.85, z: 8.6 },
+      lamps: [-2.35, 1.7],
+      lampZ: 6.9,
+      crates: { x: 0.15, z: 2.05 },
+      cart: { x: -1.25, z: 2.85 },
+      trade: [
+        { kind: 'stall', x: 1.25, z: 2.75, cloth: '#6a3a28' },
+        { kind: 'stall', x: -1.2, z: 4.55, cloth: '#8c2f2a' },
+        { kind: 'goods', x: 0.95, z: 3.85 },
+        { kind: 'sign', x: -1.15, z: 2.45 },
+        { kind: 'smoke', x: 1.05, z: 5.65 },
+        { kind: 'stall', x: -1.05, z: 6.95, cloth: '#3d5a40' },
+        { kind: 'goods', x: 1.15, z: 7.45 },
+        { kind: 'sign', x: 1.2, z: 6.25 },
+        { kind: 'stall', x: 1.05, z: 9.15, cloth: '#4a3a58' },
+        { kind: 'goods', x: -1.1, z: 9.45 },
+        { kind: 'sign', x: -1.2, z: 8.25 },
+      ],
+    };
+  }
+  return {
+    kind: 0,
+    named: { L: [['tavern', 2.2, 4.8], ['inn', 8.4, 11.6]], R: [['market', 2.4, 5.4], ['hall', 7.2, 11.2]] },
+    spots: [[-0.72, 2.25], [0.78, 3.45], [-0.88, 5.15], [0.7, 7.55], [-0.5, 6.35], [0.92, 4.55], [-0.95, 8.7], [0.55, 9.4], [-0.2, 10.05]],
+    well: { x: 0.15, z: 9.4 },
+    lamps: [-2.2, 2.2],
+    lampZ: 8.2,
+    crates: { x: -1.15, z: 8.5 },
+    cart: { x: 1.15, z: 8.8 },
+    trade: [
+      { kind: 'stall', x: -1.15, z: 3.05, cloth: '#8c2f2a' },
+      { kind: 'stall', x: 1.2, z: 3.65, cloth: '#3d5a40' },
+      { kind: 'goods', x: -0.95, z: 4.35 },
+      { kind: 'sign', x: 1.15, z: 2.65 },
+      { kind: 'smoke', x: 1.05, z: 5.15 },
+      { kind: 'stall', x: -1.05, z: 6.35, cloth: '#6a3a28' },
+      { kind: 'goods', x: 1.05, z: 7.15 },
+      { kind: 'sign', x: -1.15, z: 5.35 },
+      { kind: 'stall', x: 1.1, z: 8.85, cloth: '#4a3a58' },
+      { kind: 'goods', x: -1.05, z: 9.35 },
+      { kind: 'sign', x: 1.15, z: 8.15 },
+    ],
+  };
+};
 TownView.placePeople = function () {
   if (typeof ensureTownFolk === 'function') ensureTownFolk();
   const folk = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !c.evil && isAdult(c))
     .sort((a, b) => b.level - a.level).slice(0, 7);
   const kids = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !isAdult(c)).slice(0, 2);
-  const spots = [[-0.72, 2.25], [0.78, 3.45], [-0.88, 5.15], [0.7, 7.55], [-0.5, 6.35], [0.92, 4.55], [-0.95, 8.7], [0.55, 9.4], [-0.2, 10.05]];
+  const spots = this.lane().spots;
   this.people = [...folk, ...kids].map((c, i) => ({ c, x: spots[i % spots.length][0], z: spots[i % spots.length][1], face: R.chance(0.5) ? 1 : -1 }));
 };
 
@@ -66,7 +142,7 @@ TownView.proj = function (x, y, z) {
 TownView.buildings = function () {
   // left and right rows of houses; the named ones are near the start of the street
   const size = this.town.size;
-  const named = { L: [['tavern', 2.2, 4.8], ['inn', 8.4, 11.6]], R: [['market', 2.4, 5.4], ['hall', 7.2, 11.2]] };
+  const named = this.lane().named;
   const out = [];
   const rng = (k) => ((this.seed * (k + 7) * 9301 + 49297) % 233280) / 233280;
   for (const side of ['L', 'R']) {
@@ -130,26 +206,27 @@ TownView.draw = function () {
   }
   // the end of the street: a well and goods in the square
   if (G.world.era.type === 'peace' || G.world.era.type === 'golden') {
-    const well = this.proj(0.15, 0, 9.4);
+    const lane = this.lane();
+    const well = this.proj(lane.well.x, 0, lane.well.z);
     const ws = this.focal() / 7.6 / 40;
     c.fillStyle = '#4a4038'; c.beginPath(); c.ellipse(well.x, well.y, 22 * ws, 8 * ws, 0, 0, Math.PI * 2); c.fill();
     c.fillStyle = '#2a2420'; c.beginPath(); c.ellipse(well.x, well.y - 2 * ws, 14 * ws, 5 * ws, 0, 0, Math.PI * 2); c.fill();
     c.strokeStyle = '#6a5a48'; c.lineWidth = Math.max(1.4, 2.4 * ws);
     c.beginPath(); c.moveTo(well.x - 12 * ws, well.y - 2 * ws); c.lineTo(well.x - 12 * ws, well.y - 26 * ws); c.lineTo(well.x + 12 * ws, well.y - 26 * ws); c.lineTo(well.x + 12 * ws, well.y - 2 * ws); c.stroke();
     c.fillStyle = '#3a2a1c'; c.fillRect(well.x - 3 * ws, well.y - 34 * ws, 6 * ws, 10 * ws);
-    for (const lx of [-2.2, 2.2]) {
-      const lamp = this.proj(lx, 0, 8.2);
+    for (const lx of lane.lamps) {
+      const lamp = this.proj(lx, 0, lane.lampZ);
       const ls = this.focal() / 6.4 / 40;
       c.strokeStyle = '#2a2018'; c.lineWidth = 2;
       c.beginPath(); c.moveTo(lamp.x, lamp.y); c.lineTo(lamp.x, lamp.y - 34 * ls); c.stroke();
       c.fillStyle = 'rgba(255,206,120,0.9)'; c.beginPath(); c.arc(lamp.x, lamp.y - 38 * ls, 5 * ls, 0, Math.PI * 2); c.fill();
     }
-    const crate = this.proj(-1.15, 0, 8.5);
+    const crate = this.proj(lane.crates.x, 0, lane.crates.z);
     const cs = this.focal() / 7.2 / 40;
     c.fillStyle = '#6b4a2a'; c.fillRect(crate.x - 12 * cs, crate.y - 14 * cs, 24 * cs, 14 * cs);
     c.fillStyle = '#8a6238'; c.fillRect(crate.x - 12 * cs, crate.y - 16 * cs, 24 * cs, 3 * cs);
     c.fillStyle = '#a33b1f'; c.beginPath(); c.arc(crate.x - 4 * cs, crate.y - 18 * cs, 3.4 * cs, 0, Math.PI * 2); c.fill();
-    const cart = this.proj(1.15, 0, 8.8);
+    const cart = this.proj(lane.cart.x, 0, lane.cart.z);
     c.fillStyle = '#5a3a24'; c.fillRect(cart.x - 16 * cs, cart.y - 12 * cs, 32 * cs, 10 * cs);
     c.fillStyle = '#2a2018'; c.beginPath(); c.arc(cart.x - 9 * cs, cart.y, 4 * cs, 0, Math.PI * 2); c.arc(cart.x + 9 * cs, cart.y, 4 * cs, 0, Math.PI * 2); c.fill();
   }
@@ -158,8 +235,8 @@ TownView.draw = function () {
     if (!hs.label) continue;
     c.font = `600 ${Math.max(12, Math.min(16, W / 50))}px Georgia, serif`;
     const tw = c.measureText(hs.label).width + 14;
-    hs.lx = clamp(hs.lx, tw / 2 + 4, W - tw / 2 - 4);
-    hs.ly = clamp(hs.ly, 22, this.hz + 40);
+    hs.lx = clamp(hs.lx, tw / 2 + 8, W - tw / 2 - 8);
+    hs.ly = clamp(hs.ly, 28, this.hz + 48);
     const on = this.hover && this.hover.kind === hs.kind;
     c.fillStyle = on ? 'rgba(90,66,16,0.95)' : 'rgba(20,16,12,0.8)';
     c.fillRect(hs.lx - tw / 2, hs.ly - 16, tw, 22);
@@ -297,19 +374,7 @@ TownView.tradeProps = function () {
   const E = G.world.era.type;
   if (E === 'war') return [{ kind: 'banner', x: -2.1, z: 3.4 }, { kind: 'smoke', x: 2.2, z: 4.2 }];
   if (E === 'famine') return [{ kind: 'thin-stall', x: -2.0, z: 3.6 }];
-  return [
-    { kind: 'stall', x: -1.15, z: 3.05, cloth: '#8c2f2a' },
-    { kind: 'stall', x: 1.2, z: 3.65, cloth: '#3d5a40' },
-    { kind: 'goods', x: -0.95, z: 4.35 },
-    { kind: 'sign', x: 1.15, z: 2.65 },
-    { kind: 'smoke', x: 1.05, z: 5.15 },
-    { kind: 'stall', x: -1.05, z: 6.35, cloth: '#6a3a28' },
-    { kind: 'goods', x: 1.05, z: 7.15 },
-    { kind: 'sign', x: -1.15, z: 5.35 },
-    { kind: 'stall', x: 1.1, z: 8.85, cloth: '#4a3a58' },
-    { kind: 'goods', x: -1.05, z: 9.35 },
-    { kind: 'sign', x: 1.15, z: 8.15 },
-  ];
+  return this.lane().trade;
 };
 TownView.drawTrade = function (c, tr) {
   const p = this.proj(tr.x, 0, tr.z);

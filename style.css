@@ -525,6 +525,14 @@ p.small { font-size: 12px; }
 
 /* town: first-person street */
 .townview { position: fixed; inset: 0; z-index: 9; background: #15131c; display: flex; flex-direction: column; }
+.estateview { background: #0c0a10; }
+.estate-ui { max-height: min(46vh, 400px); overflow: auto; }
+.estate-sheet { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 100%; }
+.estate-tabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 0 0 4px; }
+.estate-tab { min-height: 40px; padding: 6px 12px; border-radius: 10px; border: 1px solid #66594c; background: #242129; color: #e5d7c7; font: inherit; }
+.estate-tab.on { border-color: #e0b84c; color: #f3d98a; }
+.estate-ui .es-seat, .estate-ui .es-guard, .estate-ui .es-grid { max-width: 720px; margin: 0 auto; width: 100%; }
+.estate-ui .es-next .fd-btn { min-height: 44px; width: 100%; }
 .town-canvas { flex: 1; width: 100%; min-height: 0; display: block; touch-action: manipulation; }
 .town-ui { background: linear-gradient(transparent, rgba(12, 10, 8, 0.9) 28%); }
 .town-ui .camp-say small { font-weight: normal; }
