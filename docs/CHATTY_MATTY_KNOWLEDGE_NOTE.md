@@ -18,6 +18,12 @@ The player wants Generations to grow along three pillars:
 2. **Economy and shop systems** like *Mount & Blade II: Bannerlord* and the *Baldur's Gate* series: towns that feel like markets, buy and sell, prices that react to the world, stock that is worth checking.
 3. **Equippable items with rarities**: gear you can wear, compare, and chase, with readable rarity tiers rather than a silent next-tier upgrade.
 
+The player also named the taste those pillars have to serve:
+
+4. **Fun and visual appeal.** A system that is only correct is not enough. Markets, gear, and succession have to look good and feel good on a phone.
+5. **A strong, fun turn-based combat system.** Gear and shops exist so fights stay interesting. Rarity and affixes should change a battle, not only a character sheet.
+6. **UI built around the FAB / Signature tray system.** Market, inventory, House, heir, and combat already live in that dock. New screens join it. They do not invent a second navigation language.
+
 Generations is already a family-line game. The player is asking for those pillars to become *play*, not a wiki clone of CK3, Bannerlord, or Diablo.
 
 ### Taste inferred from this request and the live game
@@ -28,7 +34,9 @@ The player likes:
 - Time as a cost. Aging, eras, and the next generation matter more than a single hero power fantasy.
 - Towns as places: markets, taverns, churches, notice boards, first-person streets.
 - Gear that changes how a character looks and fights. Class kits already exist.
-- A readable, phone-friendly UI. Signature trays, try-on inventory, gold pills.
+- Fun, readable, visually distinct screens. Rarity colors, try-on portraits, town streets, and the gothic FAB dock are part of the fantasy.
+- A strong turn-based combat loop: focus, class skills, targeting, retinue, and a battle tray that overlays the arena.
+- UI built around the Signature FAB: left/right wings, central seal, trays that rise in place.
 - Systems that carry across generations: estate, prestige, heirlooms, stash, culture.
 
 The player is less likely to want:
@@ -37,8 +45,10 @@ The player is less likely to want:
 - A Bannerlord-scale simulated goods economy with workshops and caravan arbitrage as the main game.
 - Diablo loot explosions that drown the family story in inventory sorting.
 - CK3 partition that splits the estate and ends the playable House.
+- Spreadsheet shops, grey rarity text, or combat that ignores the new gear.
+- A new menu stack that bypasses the FAB and Signature trays.
 
-Design rule for this update: **borrow the feeling of those games, keep the loop of Generations.**
+Design rule for this update: **borrow the feeling of those games, keep the loop of Generations, and make the result fun to look at and fun to fight with.**
 
 ---
 
@@ -328,7 +338,9 @@ Ship a playable slice, not a second game:
 3. Town markets with persistent stock, buy and sell, era/reputation price modifiers.
 4. Succession: designated heir plus inheritance of worn gear.
 5. Tests for rarity generation, pricing, selling, succession transfer, and save/load.
-6. Phone and desktop market/inventory UI that stays readable.
+6. Phone and desktop market/inventory UI that stays readable and stays inside the Signature FAB trays.
+7. Combat still feels strong and fun: worn rarity and affixes change battle numbers or targeting, and the battle tray still overlays the arena.
+8. Visual appeal: rarity colors, named pieces, and try-on portraits make a find feel like a find.
 
 Leave for later: cadet houses, workshop simulation, haggling sliders, set bonuses of six pieces, rival-house politics.
 
@@ -354,4 +366,5 @@ The loop continues until Boss Matty grades above 95.
 - Diablo II item quality colors and affix counts.
 - Genealogy inheritance of items.
 - Battle Brothers markets, relations, and famed items.
-- The live files: `js/equipment.js`, `js/screens.js`, `js/ui.js`, `js/main.js`, `js/model.js`, `js/data.js`, `docs/DESIGN.md`.
+- The live files: `js/equipment.js`, `js/screens.js`, `js/ui.js`, `js/ui-fab.js`, `js/combat.js`, `js/main.js`, `js/model.js`, `js/data.js`, `docs/DESIGN.md`, `docs/signature-trays.md`.
+- Combat and FAB references already in the repo: battle tray overlay, Signature dock, class skills, focus.

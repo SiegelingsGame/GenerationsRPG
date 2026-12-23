@@ -18,6 +18,12 @@ The player asked Generations to grow along three pillars, without wrecking the f
 2. **Economy and shops** like *Mount & Blade II: Bannerlord* and the *Baldur's Gate* series: towns that feel like markets, buy and sell, prices that react to the world, stock worth checking.
 3. **Equippable items with rarities**: gear you can wear, compare, and chase, with readable rarity tiers rather than a silent next-tier upgrade.
 
+The player also requires:
+
+4. **Fun and visual appeal.** Correct systems that look dull or feel like chores cannot score above 95.
+5. **A strong, fun turn-based combat system.** New gear has to matter in battle. The battle tray and arena must stay enjoyable.
+6. **UI built around the FAB / Signature tray system.** Market, inventory, House, heir, and combat stay on that dock.
+
 Design rule from the starting packet: **borrow the feeling of those games, keep the loop of Generations.**
 
 Out of scope for a passing build (do not reward cloning these):
@@ -98,6 +104,8 @@ Any one of these caps the final score at **95**, even if the category math would
 5. **Save break.** New fields are dropped on reload, or an existing save cannot continue.
 6. **Wrecked Generations.** Founding, the family loop, class kits, estate, or the phone House screen are replaced rather than extended.
 7. **Paper only.** Design notes, TODOs, or unused data tables without the playable slice.
+8. **Broken FAB or combat.** Market, inventory, House, or battle that leaves the Signature tray system, or new gear that never changes a fight, caps the score at 95.
+9. **Dull or unreadable presentation.** Rarity with no visual identity, or a market/combat screen that is ugly, cramped, or joyless on a phone, caps the score at 95.
 
 A score of 96 or higher requires **all** of the following to be true in play, not just in comments:
 
@@ -106,6 +114,9 @@ A score of 96 or higher requires **all** of the following to be true in play, no
 - Equip or try on a piece and see combat/look consequences still work.
 - Name or inspect the heir, trigger or simulate succession, and see the House continue.
 - Save and reload without losing gold, stash, worn gear, rarity, heir, or market-relevant state.
+- Market, inventory, House, heir, and combat still run through the Signature FAB trays.
+- A Rare or better piece changes a battle in a way the player can feel.
+- Rarity and shop screens look distinct and readable on a 390×844 phone.
 
 ---
 
