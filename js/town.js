@@ -134,7 +134,12 @@ TownView.placePeople = function () {
 };
 
 // ---------------------------------------------------------------- the street in perspective
-TownView.focal = function () { return Math.min(this.H * 0.95, this.W * 0.75); };
+TownView.focal = function () {
+  const kind = (this.idx || 0) % 3;
+  if (kind === 1) return Math.min(this.H * 1.04, this.W * 0.9);
+  if (kind === 2) return Math.min(this.H * 0.82, this.W * 0.62);
+  return Math.min(this.H * 0.95, this.W * 0.75);
+};
 TownView.proj = function (x, y, z) {
   const f = this.focal();
   return { x: this.W / 2 + (x * f) / z, y: this.hz + ((1.6 - y) * f) / z };
@@ -168,16 +173,34 @@ TownView.draw = function () {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  this.hz = H * 0.36;
+  const laneKind = (this.idx || 0) % 3;
+  this.hz = H * (laneKind === 1 ? 0.29 : laneKind === 2 ? 0.43 : 0.36);
   const E = G.world.era.type;
   const t = this.t / 1000;
-  // sky with the era's light
+  // sky with the era's light, and a night that belongs to this street
   const sky = c.createLinearGradient(0, 0, 0, this.hz);
-  sky.addColorStop(0, eraTint(E === 'war' ? '#2a181c' : E === 'famine' ? '#2a2826' : '#141824'));
-  sky.addColorStop(1, eraTint(E === 'war' ? '#4a2c28' : E === 'famine' ? '#4a463c' : '#3a342c'));
+  if (E === 'war') { sky.addColorStop(0, eraTint('#2a181c')); sky.addColorStop(1, eraTint('#4a2c28')); }
+  else if (E === 'famine') { sky.addColorStop(0, eraTint('#2a2826')); sky.addColorStop(1, eraTint('#4a463c')); }
+  else if (laneKind === 1) { sky.addColorStop(0, eraTint('#070b18')); sky.addColorStop(1, eraTint('#1c2840')); }
+  else if (laneKind === 2) { sky.addColorStop(0, eraTint('#1a1014')); sky.addColorStop(1, eraTint('#4a2c22')); }
+  else { sky.addColorStop(0, eraTint('#141824')); sky.addColorStop(1, eraTint('#3a342c')); }
   c.fillStyle = sky; c.fillRect(0, 0, W, this.hz + 2);
-  c.fillStyle = 'rgba(180,170,150,0.1)';
-  for (let i = 0; i < 4; i++) { const cx = ((i * 0.31 + t * 0.008) % 1.2 - 0.1) * W; c.beginPath(); c.ellipse(cx, this.hz * (0.2 + i * 0.12), 60, 14, 0, 0, Math.PI * 2); c.fill(); }
+  if (E !== 'war' && E !== 'famine' && laneKind === 1) {
+    c.fillStyle = 'rgba(226,232,240,0.92)';
+    c.beginPath(); c.arc(W * 0.78, this.hz * 0.28, Math.max(10, W * 0.035), 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(7,11,24,0.55)';
+    c.beginPath(); c.arc(W * 0.80, this.hz * 0.25, Math.max(8, W * 0.028), 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(180,200,230,0.55)';
+    for (let i = 0; i < 18; i++) c.fillRect(((i * 47) % 97) / 97 * W, ((i * 19) % 53) / 53 * this.hz * 0.7, 1.4, 1.4);
+  } else if (E !== 'war' && E !== 'famine' && laneKind === 2) {
+    c.fillStyle = 'rgba(255,168,92,0.16)';
+    c.beginPath(); c.ellipse(W * 0.22, this.hz * 0.72, W * 0.28, this.hz * 0.22, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(210,160,120,0.12)';
+    for (let i = 0; i < 3; i++) { const cx = ((i * 0.37 + t * 0.004) % 1.2 - 0.1) * W; c.beginPath(); c.ellipse(cx, this.hz * (0.18 + i * 0.1), 80, 16, 0, 0, Math.PI * 2); c.fill(); }
+  } else {
+    c.fillStyle = 'rgba(180,170,150,0.1)';
+    for (let i = 0; i < 4; i++) { const cx = ((i * 0.31 + t * 0.008) % 1.2 - 0.1) * W; c.beginPath(); c.ellipse(cx, this.hz * (0.2 + i * 0.12), 60, 14, 0, 0, Math.PI * 2); c.fill(); }
+  }
   // distant keep for cities
   if (this.town.size >= 4) {
     const p = this.proj(0, 0, 40);
@@ -187,7 +210,9 @@ TownView.draw = function () {
   }
   // street
   const g = c.createLinearGradient(0, this.hz, 0, H);
-  g.addColorStop(0, eraTint('#3a342e')); g.addColorStop(1, eraTint('#221e1a'));
+  if (laneKind === 1) { g.addColorStop(0, eraTint('#2c3440')); g.addColorStop(1, eraTint('#161a22')); }
+  else if (laneKind === 2) { g.addColorStop(0, eraTint('#3e3228')); g.addColorStop(1, eraTint('#241c16')); }
+  else { g.addColorStop(0, eraTint('#3a342e')); g.addColorStop(1, eraTint('#221e1a')); }
   c.fillStyle = g; c.fillRect(0, this.hz, W, H - this.hz);
   const plaza = c.createLinearGradient(0, this.hz, 0, this.hz + (H - this.hz) * 0.38);
   plaza.addColorStop(0, 'rgba(92,78,62,0.28)'); plaza.addColorStop(1, 'rgba(92,78,62,0)');
@@ -407,8 +432,9 @@ TownView.drawPerson = function (c, p) {
   const look = figLook(p.c);
   const woman = look.gender === 'woman';
   const child = look.stage === 'child';
-  const hScale = (child ? 0.74 : 1) * (look.hScale || 1);
-  const wd = (look.wScale || 1) * (woman ? 0.92 : 1);
+  const craft = (this.idx || 0) % 3;
+  const hScale = (child ? 0.74 : 1) * (look.hScale || 1) * (craft === 1 ? 1.08 : craft === 2 ? 0.94 : 1);
+  const wd = (look.wScale || 1) * (woman ? 0.92 : 1) * (craft === 1 ? 0.88 : craft === 2 ? 1.14 : 1);
   const seed = (p.c.id || 1) * 17 + Math.round(p.z * 10);
   const face = p.face < 0 ? -1 : 1;
   const skin = look.skin || '#e2b48c';
@@ -444,7 +470,11 @@ TownView.drawPerson = function (c, p) {
     c.fillStyle = look.bodyStyle === 'robe' ? '#6a5a9a' : look.bodyStyle === 'leather' ? '#7a5538' : '#8d949c';
     c.beginPath(); c.moveTo(-6.0, -18.2); c.lineTo(6.2, -18.2); c.lineTo(5.4, -32.6); c.lineTo(-5.2, -32.6); c.closePath(); c.fill();
   }
-  const cloak = ['#3c2c2a', '#2a3340', '#3a3228', '#2c2830'][Math.abs(seed) % 4];
+  const cloak = (craft === 1
+    ? ['#243044', '#1c2838', '#2a3a48', '#1a2430']
+    : craft === 2
+      ? ['#4a3024', '#3a281c', '#523828', '#2e241c']
+      : ['#3c2c2a', '#2a3340', '#3a3228', '#2c2830'])[Math.abs(seed) % 4];
   c.fillStyle = cloak;
   c.beginPath();
   c.moveTo(-6.4, -33.8); c.quadraticCurveTo(-12.6, -26, -11.2, -16.2); c.lineTo(-7.6, -15.8); c.quadraticCurveTo(-8.8, -25, -5.2, -32.6);
@@ -509,11 +539,19 @@ TownView.drawPerson = function (c, p) {
     c.fillStyle = hair;
     c.beginPath(); c.moveTo(-3.1, -38.0); c.quadraticCurveTo(0.1, -34.2, 3.2, -38.0); c.lineTo(2.1, -36.5); c.quadraticCurveTo(0.1, -34.8, -2.0, -36.5); c.closePath(); c.fill();
   }
-  if (seed % 4 === 2) {
-    c.fillStyle = '#3a2a22';
-    c.beginPath(); c.ellipse(0.1, -47.2, 6.4, 1.8, 0, Math.PI, 0); c.fill();
-    c.fillRect(-3.8, -50.4, 7.8, 3.3);
+  if (craft === 2 || seed % 4 === 2) {
+    c.fillStyle = craft === 2 ? '#2a221c' : '#3a2a22';
+    c.beginPath(); c.ellipse(0.1, -47.2, craft === 2 ? 7.2 : 6.4, craft === 2 ? 2.4 : 1.8, 0, Math.PI, 0); c.fill();
+    c.fillRect(-3.8, craft === 2 ? -52.2 : -50.4, 7.8, craft === 2 ? 4.6 : 3.3);
     c.fillStyle = '#2a1e18'; c.fillRect(-3.8, -47.6, 7.8, 0.7);
+    if (craft === 2) {
+      c.fillStyle = '#241c18';
+      c.beginPath(); c.moveTo(-6.4, -44.2); c.quadraticCurveTo(-7.2, -50.5, 0.1, -52.4); c.quadraticCurveTo(7.4, -50.5, 6.6, -44.2); c.lineTo(4.8, -43.2); c.quadraticCurveTo(0.1, -46.4, -4.6, -43.2); c.closePath(); c.fill();
+    }
+  } else if (craft === 1) {
+    c.fillStyle = hair;
+    c.beginPath(); c.moveTo(-5.2, -43.6); c.quadraticCurveTo(-6.8, -36.4, -5.0, -30.6); c.lineTo(-3.2, -31.4); c.quadraticCurveTo(-4.6, -37.2, -3.8, -43.4); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(5.1, -43.6); c.quadraticCurveTo(6.7, -36.4, 4.9, -30.8); c.lineTo(3.1, -31.4); c.quadraticCurveTo(4.5, -37.2, 3.7, -43.4); c.closePath(); c.fill();
   } else if (look.race === 'elf') {
     c.fillStyle = skin;
     c.beginPath(); c.moveTo(-4.2, -41.8); c.lineTo(-8.2, -45.6); c.lineTo(-3.6, -42.6); c.fill();

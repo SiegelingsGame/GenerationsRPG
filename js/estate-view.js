@@ -6,6 +6,7 @@ const EstateView = { open: false };
 EstateView.start = function () {
   Living.pauseForEncounter();
   if (this.open) return;
+  document.querySelectorAll('.toast').forEach((el) => el.remove());
   this.open = true;
   this.seed = (typeof WorldArt !== 'undefined' && WorldArt.seedHere) ? WorldArt.seedHere() : 812;
   this.cv = h('canvas', { class: 'town-canvas estate-canvas' });

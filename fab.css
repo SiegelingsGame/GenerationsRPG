@@ -245,6 +245,13 @@ body.fab-ui.drawer-open #drawer { transform:none; }
  display:flex; flex-direction:column; justify-content:flex-end; align-items:center;
  padding:var(--ui-top-inset) 12px var(--signature-panel-bottom);
 }
+.fab-ui.has-game .modal-wrap:has(.timeline) {
+ padding-bottom:calc(var(--dock-bottom, 18px) + 118px);
+ z-index:60;
+}
+.fab-ui.has-game .modal-wrap:has(.timeline) .modal {
+ max-height:calc(100dvh - var(--ui-top-inset) - var(--dock-bottom, 18px) - 130px);
+}
 .fab-ui.has-game .modal-wrap:not(.founding) .modal {
  width:min(780px,100%); max-width:780px; max-height:var(--signature-panel-height);
  min-height:0; flex-shrink:1; margin:0; border-radius:14px 14px 5px 5px;

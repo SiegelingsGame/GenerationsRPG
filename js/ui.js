@@ -1885,6 +1885,17 @@ UI.timeline = function (d, onDone) {
       h('p', {}, `The House waits for its heir to come of age. The years turn…`))),
     yearEl, track, roster, feed, h('div', { class: 'tl-actions' }, skipBtn));
   this.modal(body, { title: 'The Years Turn', wide: true, locked: true });
+  const keepSkipReachable = () => {
+    if (!skipBtn.isConnected) return;
+    const tray = document.querySelector('.world-signature, .signature-tray');
+    const wing = document.querySelector('button.signature-wing.signature-right');
+    const sr = skipBtn.getBoundingClientRect();
+    const trayTop = tray ? tray.getBoundingClientRect().top : window.innerHeight;
+    const wr = wing ? wing.getBoundingClientRect() : null;
+    const covered = wr && !(sr.right < wr.left || sr.left > wr.right || sr.bottom < wr.top || sr.top > wr.bottom);
+    if (covered || sr.bottom > trayTop - 18 || sr.top < 8) skipBtn.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  requestAnimationFrame(keepSkipReachable);
   let t0 = performance.now();
   let shown = 0;
   let lastYr = null;
@@ -1898,7 +1909,7 @@ UI.timeline = function (d, onDone) {
     const topYear = document.querySelector('#topbar .tb b');
     if (topYear) topYear.textContent = `${seasonName()} ${yr}`;
     fill.style.width = `${k * 100}%`;
-    if (yr !== lastYr) { drawRoster(yr); lastYr = yr; }
+    if (yr !== lastYr) { drawRoster(yr); lastYr = yr; keepSkipReachable(); }
     while (shown < events.length && events[shown].year <= yr) {
       const row = this.ledgerRow(events[shown]);
       row.classList.add('pop');
