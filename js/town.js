@@ -53,7 +53,7 @@ TownView.placePeople = function () {
   const folk = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !c.evil && isAdult(c))
     .sort((a, b) => b.level - a.level).slice(0, 7);
   const kids = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !isAdult(c)).slice(0, 2);
-  const spots = [[-1.55, 2.7], [1.45, 3.15], [-0.35, 4.55], [1.05, 5.45], [-1.7, 6.35], [1.55, 7.15], [-0.25, 7.85], [0.55, 3.85], [-1.05, 6.9]];
+  const spots = [[-0.72, 2.25], [0.78, 3.45], [-0.88, 5.15], [0.7, 7.55], [-0.5, 6.35], [0.92, 4.55], [-0.95, 8.7], [0.55, 9.4], [-0.2, 10.05]];
   this.people = [...folk, ...kids].map((c, i) => ({ c, x: spots[i % spots.length][0], z: spots[i % spots.length][1], face: R.chance(0.5) ? 1 : -1 }));
 };
 
@@ -92,15 +92,15 @@ TownView.draw = function () {
   if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   const c = cv.getContext('2d');
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  this.hz = H * 0.42;
+  this.hz = H * 0.36;
   const E = G.world.era.type;
   const t = this.t / 1000;
   // sky with the era's light
   const sky = c.createLinearGradient(0, 0, 0, this.hz);
-  sky.addColorStop(0, eraTint(E === 'war' ? '#3a2428' : E === 'famine' ? '#3e3a34' : '#2a3344'));
-  sky.addColorStop(1, eraTint(E === 'war' ? '#6a4038' : E === 'famine' ? '#6a6254' : '#8a7358'));
+  sky.addColorStop(0, eraTint(E === 'war' ? '#2a181c' : E === 'famine' ? '#2a2826' : '#141824'));
+  sky.addColorStop(1, eraTint(E === 'war' ? '#4a2c28' : E === 'famine' ? '#4a463c' : '#3a342c'));
   c.fillStyle = sky; c.fillRect(0, 0, W, this.hz + 2);
-  c.fillStyle = 'rgba(210,200,180,0.18)';
+  c.fillStyle = 'rgba(180,170,150,0.1)';
   for (let i = 0; i < 4; i++) { const cx = ((i * 0.31 + t * 0.008) % 1.2 - 0.1) * W; c.beginPath(); c.ellipse(cx, this.hz * (0.2 + i * 0.12), 60, 14, 0, 0, Math.PI * 2); c.fill(); }
   // distant keep for cities
   if (this.town.size >= 4) {
@@ -111,8 +111,11 @@ TownView.draw = function () {
   }
   // street
   const g = c.createLinearGradient(0, this.hz, 0, H);
-  g.addColorStop(0, eraTint('#4a433c')); g.addColorStop(1, eraTint('#2c2824'));
+  g.addColorStop(0, eraTint('#3a342e')); g.addColorStop(1, eraTint('#221e1a'));
   c.fillStyle = g; c.fillRect(0, this.hz, W, H - this.hz);
+  const plaza = c.createLinearGradient(0, this.hz, 0, this.hz + (H - this.hz) * 0.38);
+  plaza.addColorStop(0, 'rgba(92,78,62,0.28)'); plaza.addColorStop(1, 'rgba(92,78,62,0)');
+  c.fillStyle = plaza; c.fillRect(0, this.hz, W, (H - this.hz) * 0.38);
   c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 1;
   for (let z = 1.2; z < 40; z *= 1.18) { const a = this.proj(-6, 0, z), b = this.proj(6, 0, z); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
   for (let x = -3; x <= 3; x += 0.75) { const a = this.proj(x, 0, 1.1), b = this.proj(x, 0, 40); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
@@ -125,7 +128,31 @@ TownView.draw = function () {
     else if (it.tr) this.drawTrade(c, it.tr);
     else this.drawPerson(c, it.p);
   }
-  // the end of the street: a well in the square
+  // the end of the street: a well and goods in the square
+  if (G.world.era.type === 'peace' || G.world.era.type === 'golden') {
+    const well = this.proj(0.15, 0, 9.4);
+    const ws = this.focal() / 7.6 / 40;
+    c.fillStyle = '#4a4038'; c.beginPath(); c.ellipse(well.x, well.y, 22 * ws, 8 * ws, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#2a2420'; c.beginPath(); c.ellipse(well.x, well.y - 2 * ws, 14 * ws, 5 * ws, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#6a5a48'; c.lineWidth = Math.max(1.4, 2.4 * ws);
+    c.beginPath(); c.moveTo(well.x - 12 * ws, well.y - 2 * ws); c.lineTo(well.x - 12 * ws, well.y - 26 * ws); c.lineTo(well.x + 12 * ws, well.y - 26 * ws); c.lineTo(well.x + 12 * ws, well.y - 2 * ws); c.stroke();
+    c.fillStyle = '#3a2a1c'; c.fillRect(well.x - 3 * ws, well.y - 34 * ws, 6 * ws, 10 * ws);
+    for (const lx of [-2.2, 2.2]) {
+      const lamp = this.proj(lx, 0, 8.2);
+      const ls = this.focal() / 6.4 / 40;
+      c.strokeStyle = '#2a2018'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(lamp.x, lamp.y); c.lineTo(lamp.x, lamp.y - 34 * ls); c.stroke();
+      c.fillStyle = 'rgba(255,206,120,0.9)'; c.beginPath(); c.arc(lamp.x, lamp.y - 38 * ls, 5 * ls, 0, Math.PI * 2); c.fill();
+    }
+    const crate = this.proj(-1.15, 0, 8.5);
+    const cs = this.focal() / 7.2 / 40;
+    c.fillStyle = '#6b4a2a'; c.fillRect(crate.x - 12 * cs, crate.y - 14 * cs, 24 * cs, 14 * cs);
+    c.fillStyle = '#8a6238'; c.fillRect(crate.x - 12 * cs, crate.y - 16 * cs, 24 * cs, 3 * cs);
+    c.fillStyle = '#a33b1f'; c.beginPath(); c.arc(crate.x - 4 * cs, crate.y - 18 * cs, 3.4 * cs, 0, Math.PI * 2); c.fill();
+    const cart = this.proj(1.15, 0, 8.8);
+    c.fillStyle = '#5a3a24'; c.fillRect(cart.x - 16 * cs, cart.y - 12 * cs, 32 * cs, 10 * cs);
+    c.fillStyle = '#2a2018'; c.beginPath(); c.arc(cart.x - 9 * cs, cart.y, 4 * cs, 0, Math.PI * 2); c.arc(cart.x + 9 * cs, cart.y, 4 * cs, 0, Math.PI * 2); c.fill();
+  }
   // labels for the named places on top
   for (const hs of this.hot) {
     if (!hs.label) continue;
@@ -157,15 +184,31 @@ TownView.drawBuilding = function (c, b) {
   q([a0, a1, t1, t0], eraTint(b.col));
   // roof slope
   q([t0, t1, P(sx + out * 1.5, b.hgt + 1.4, b.z1), P(sx + out * 1.5, b.hgt + 1.4, b.z0)], eraTint(b.roof));
-  // timber beam and windows
-  c.strokeStyle = 'rgba(60,40,20,0.5)'; c.lineWidth = Math.max(1, (this.H * 0.004) / ((b.z0 + b.z1) / 2) * 3);
-  const m0 = P(sx, b.hgt * 0.55, b.z0), m1 = P(sx, b.hgt * 0.55, b.z1);
-  c.beginPath(); c.moveTo(m0.x, m0.y); c.lineTo(m1.x, m1.y); c.stroke();
+  // stone footing, timber frame, and lit windows
+  q([P(sx, 0, b.z0), P(sx, 0, b.z1), P(sx, 0.42, b.z1), P(sx, 0.42, b.z0)], shade(eraTint('#5a5048'), -0.08));
+  c.strokeStyle = 'rgba(48,32,18,0.72)'; c.lineWidth = Math.max(1.2, (this.H * 0.005) / ((b.z0 + b.z1) / 2) * 3);
+  const beamY = [0.48, b.hgt * 0.52, b.hgt * 0.92];
+  for (const y of beamY) {
+    const m0 = P(sx, y, b.z0), m1 = P(sx, y, b.z1);
+    c.beginPath(); c.moveTo(m0.x, m0.y); c.lineTo(m1.x, m1.y); c.stroke();
+  }
+  const posts = Math.max(2, Math.round((b.z1 - b.z0) / 0.85));
+  for (let i = 0; i <= posts; i++) {
+    const z = b.z0 + (b.z1 - b.z0) * (i / posts);
+    const a = P(sx, 0.42, z), d = P(sx, b.hgt, z);
+    c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(d.x, d.y); c.stroke();
+  }
+  const chimney = P(sx + out * 0.15, b.hgt + 0.7, b.z0 + (b.z1 - b.z0) * 0.32);
+  c.fillStyle = shade(eraTint('#4a4038'), -0.05);
+  c.fillRect(chimney.x - 3, chimney.y - 10, 6, 12);
   const n = Math.max(1, Math.round((b.z1 - b.z0) / 0.9));
   for (let i = 0; i < n; i++) {
-    const za = b.z0 + (i + 0.3) * (b.z1 - b.z0) / n, zb = za + 0.35 * (b.z1 - b.z0) / n;
-    q([P(sx, b.hgt * 0.68, za), P(sx, b.hgt * 0.68, zb), P(sx, b.hgt * 0.86, zb), P(sx, b.hgt * 0.86, za)], 'rgba(40,30,25,0.75)');
-    if (b.hgt > 3.6) q([P(sx, b.hgt * 0.3, za), P(sx, b.hgt * 0.3, zb), P(sx, b.hgt * 0.45, zb), P(sx, b.hgt * 0.45, za)], 'rgba(255,220,140,0.5)');
+    const za = b.z0 + (i + 0.28) * (b.z1 - b.z0) / n, zb = za + 0.32 * (b.z1 - b.z0) / n;
+    q([P(sx, b.hgt * 0.62, za), P(sx, b.hgt * 0.62, zb), P(sx, b.hgt * 0.84, zb), P(sx, b.hgt * 0.84, za)], 'rgba(255,214,130,0.88)');
+    q([P(sx, b.hgt * 0.28, za), P(sx, b.hgt * 0.28, zb), P(sx, b.hgt * 0.48, zb), P(sx, b.hgt * 0.48, za)], 'rgba(255,204,120,0.7)');
+    c.strokeStyle = 'rgba(70,48,24,0.7)'; c.lineWidth = 1;
+    const w0 = P(sx, b.hgt * 0.62, za), w1 = P(sx, b.hgt * 0.84, zb);
+    c.strokeRect(Math.min(w0.x, w1.x), Math.min(w0.y, w1.y), Math.abs(w1.x - w0.x), Math.abs(w1.y - w0.y));
   }
   // door
   const dz = (b.z0 + b.z1) / 2;
@@ -203,19 +246,22 @@ TownView.tradeProps = function () {
   if (E === 'war') return [{ kind: 'banner', x: -2.1, z: 3.4 }, { kind: 'smoke', x: 2.2, z: 4.2 }];
   if (E === 'famine') return [{ kind: 'thin-stall', x: -2.0, z: 3.6 }];
   return [
-    { kind: 'stall', x: -1.35, z: 3.1, cloth: '#8c2f2a' },
-    { kind: 'stall', x: 1.45, z: 3.7, cloth: '#3d5a40' },
-    { kind: 'goods', x: -1.15, z: 4.4 },
-    { kind: 'sign', x: 1.55, z: 2.7 },
-    { kind: 'smoke', x: 1.2, z: 5.2 },
-    { kind: 'stall', x: -1.25, z: 5.85, cloth: '#6a3a28' },
-    { kind: 'goods', x: 1.2, z: 6.35 },
-    { kind: 'sign', x: -1.55, z: 4.95 },
+    { kind: 'stall', x: -1.15, z: 3.05, cloth: '#8c2f2a' },
+    { kind: 'stall', x: 1.2, z: 3.65, cloth: '#3d5a40' },
+    { kind: 'goods', x: -0.95, z: 4.35 },
+    { kind: 'sign', x: 1.15, z: 2.65 },
+    { kind: 'smoke', x: 1.05, z: 5.15 },
+    { kind: 'stall', x: -1.05, z: 6.35, cloth: '#6a3a28' },
+    { kind: 'goods', x: 1.05, z: 7.15 },
+    { kind: 'sign', x: -1.15, z: 5.35 },
+    { kind: 'stall', x: 1.1, z: 8.85, cloth: '#4a3a58' },
+    { kind: 'goods', x: -1.05, z: 9.35 },
+    { kind: 'sign', x: 1.15, z: 8.15 },
   ];
 };
 TownView.drawTrade = function (c, tr) {
   const p = this.proj(tr.x, 0, tr.z);
-  const s = this.focal() / tr.z / 52;
+  const s = this.focal() / Math.min(Math.max(tr.z, 2.2), 6.2) / 38;
   if (tr.kind === 'stall' || tr.kind === 'thin-stall') {
     const w = 52 * s, hgt = (tr.kind === 'thin-stall' ? 22 : 30) * s;
     c.fillStyle = '#3a2a1c'; c.fillRect(p.x - w / 2, p.y - hgt, w, hgt);
@@ -240,7 +286,7 @@ TownView.drawTrade = function (c, tr) {
 };
 TownView.drawPerson = function (c, p) {
   const s = this.proj(p.x, 0, p.z);
-  const sc = this.focal() / p.z / 52;
+  const sc = this.focal() / Math.min(p.z, 5.9) / 48;
   const saved = Render.ctx; Render.ctx = c;
   try {
     c.save();

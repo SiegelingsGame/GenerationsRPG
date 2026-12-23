@@ -62,11 +62,13 @@
    const kind=meta.kind||'menu',persistent=kind==='cave'||kind==='event'||!!top.locked;
    const nested=!!top.onback||this.modalStack.length>1||TownView.open||ChurchView.open||Campfire.open;
    const inventory=top.scrKey==='inventory';
+   const worldInventory=inventory&&!nested;
    const title=meta.title||top.el.querySelector('.scr-title b,h2,.cs-id b')?.textContent||'Menu';
    const left=meta.back?'Back':persistent?(top.collapsed?'Show Menu':'Hide Menu'):nested?'Back':inventory?'Close':'Close Menu';
+   const right=meta.action?meta.action.label:action?this.trayActionLabel(action):persistent?'Choose Action':worldInventory?(title||'Gear'):'Close';
    return {kind,title,icon:meta.icon||(kind==='cave'?'◈':kind==='event'?'⚑':'☷'),entry:top,collapsed:!!top.collapsed,
     left,closeLabel:meta.back?'Back to start options':persistent?(top.collapsed?'Show '+(kind==='cave'?'cave':'event')+' menu':'Hide '+(kind==='cave'?'cave':'event')+' menu'):nested?'Back':inventory?'Close':'Close menu',locked:!!top.locked&&!persistent&&!meta.back,
-    close:()=>meta.back?meta.back():persistent?this.toggleTray(top):this.backModal(),right:meta.action?meta.action.label:action?this.trayActionLabel(action):persistent?'Choose Action':'Close',rightLabel:meta.action?meta.action.label:action?this.trayActionLabel(action):persistent?'Choose an action':'Close menu',sub:title.toUpperCase(),disabled:meta.action?!!meta.action.disabled:action? action.disabled:!!top.locked,
+    close:()=>meta.back?meta.back():persistent?this.toggleTray(top):this.backModal(),right,rightLabel:meta.action?meta.action.label:action?this.trayActionLabel(action):persistent?'Choose an action':worldInventory?(title||'Gear'):'Close menu',sub:title.toUpperCase(),disabled:meta.action?!!meta.action.disabled:action? action.disabled:worldInventory?true:!!top.locked,
     primary:()=>{if(meta.action){if(!meta.action.disabled)meta.action.run();}else if(action){if(!action.disabled)action.click();}else if(!top.locked)this.closeModal();}};
   }
   if(Battle.active)return null;

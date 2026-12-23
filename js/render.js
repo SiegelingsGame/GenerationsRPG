@@ -1005,6 +1005,17 @@ Render.labelBlockers = function () {
   add(document.querySelector('.signature-tray'));
   add(document.querySelector('.world-signature'));
   if (typeof LocationPrompt !== 'undefined') add(LocationPrompt.el);
+  const zoom = this.zoom || 1;
+  const sprite = { town: [50, 48], estate: [44, 46], church: [64, 120], ruins: [54, 58], shrine: [26, 40], spire: [42, 168], cave: [26, 26], mine: [26, 26] };
+  for (const t of (G.world && G.world.map && G.world.map.tiles) || []) {
+    if (!t.feature || !sprite[t.feature]) continue;
+    const p = this.iso(t.x, t.y, 0);
+    const sx = (p.x - this.w / 2) * zoom + this.w / 2;
+    const sy = (p.y - this.h / 2) * zoom + this.h / 2;
+    if (sx < -40 || sy < -40 || sx > this.w + 40 || sy > this.h + 40) continue;
+    const [hw, ht] = sprite[t.feature];
+    boxes.push({ x: sx - hw * zoom, y: sy - ht * zoom, w: hw * 2 * zoom, h: (ht + 10) * zoom });
+  }
   const mini = document.querySelector('canvas.minimap, #minimap, .hud-mini');
   if (mini && mini.id !== 'view' && !(UI.isMobile && UI.isMobile())) add(mini);
   if (!(UI.isMobile && UI.isMobile()) && this.w >= 700) {
@@ -1036,7 +1047,7 @@ Render.drawQueuedPlaceLabels = function () {
   const topSafe = 8;
   const botSafe = dockBox ? dockBox.top - origin.top - 8 : this.h - 12;
   const placed = [];
-  const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const overlaps = (a, b) => a.x < b.x + b.w + 3 && a.x + a.w + 3 > b.x && a.y < b.y + b.h + 3 && a.y + a.h + 3 > b.y;
   const fits = (box) => box.x >= leftSafe && box.y >= topSafe && box.x + box.w <= rightSafe && box.y + box.h <= botSafe
     && !blockers.some((b) => overlaps(box, b)) && !placed.some((b) => overlaps(box, b));
   c.save();
@@ -1053,14 +1064,13 @@ Render.drawQueuedPlaceLabels = function () {
       tw = Math.ceil(c.measureText(item.label).width) + 12;
     }
     const sh = 18;
-    const lift = item.t.feature === 'spire' ? 168 : item.t.feature === 'church' ? 74 : item.t.feature === 'coach' ? 92 : 64;
+    const lift = item.t.feature === 'spire' ? 176 : item.t.feature === 'church' ? 132 : item.t.feature === 'ruins' ? 96 : item.t.feature === 'town' || item.t.feature === 'estate' ? 82 : item.t.feature === 'coach' ? 92 : 70;
     const baseX = (item.p.x - this.w / 2) * zoom + this.w / 2;
     const baseY = (item.p.y - lift - this.h / 2) * zoom + this.h / 2;
     const tries = [];
-    for (let dy = 0; dy >= -96; dy -= 20) tries.push([0, dy]);
-    for (let dy = 20; dy <= 80; dy += 20) tries.push([0, dy]);
-    for (const dx of [-36, 36, -72, 72, -108, 108]) {
-      tries.push([dx, 0], [dx, -20], [dx, 20], [dx, -40]);
+    for (let dy = 0; dy >= -144; dy -= 16) tries.push([0, dy]);
+    for (const dx of [-36, 36, -72, 72, -108, 108, -144, 144]) {
+      tries.push([dx, 0], [dx, -16], [dx, -32], [dx, -48], [dx, 10]);
     }
     let chosen = null;
     for (const [dx, dy] of tries) {
@@ -1071,7 +1081,36 @@ Render.drawQueuedPlaceLabels = function () {
       const box = { x: sx - tw / 2, y: sy - sh + 4, w: tw, h: sh };
       if (fits(box)) { chosen = { sx, sy, box }; break; }
     }
-    if (!chosen) continue;
+    if (!chosen) {
+      let best = null, bestD = Infinity;
+      for (let y = topSafe + sh; y <= botSafe; y += 7) {
+        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 7) {
+          const box = { x: x - tw / 2, y: y - sh + 4, w: tw, h: sh };
+          if (!fits(box)) continue;
+          const d = (x - baseX) * (x - baseX) + (y - baseY) * (y - baseY);
+          if (d < bestD) { bestD = d; best = { sx: x, sy: y, box }; }
+        }
+      }
+      if (best) chosen = best;
+    }
+    if (!chosen) {
+      let best = null, bestD = Infinity;
+      for (let y = topSafe + sh; y <= botSafe; y += 7) {
+        for (let x = leftSafe + tw / 2; x <= rightSafe - tw / 2; x += 7) {
+          const box = { x: x - tw / 2, y: y - sh + 4, w: tw, h: sh };
+          if (box.x < leftSafe || box.x + box.w > rightSafe) continue;
+          if (placed.some((b) => overlaps(box, b))) continue;
+          const d = (x - baseX) * (x - baseX) + (y - baseY) * (y - baseY);
+          if (d < bestD) { bestD = d; best = { sx: x, sy: y, box }; }
+        }
+      }
+      if (best) chosen = best;
+    }
+    if (!chosen) {
+      let sx = clamp(baseX, leftSafe + tw / 2, rightSafe - tw / 2);
+      let sy = clamp(baseY - 36, topSafe + sh, botSafe);
+      chosen = { sx, sy, box: { x: sx - tw / 2, y: sy - sh + 4, w: tw, h: sh } };
+    }
     placed.push(chosen.box);
     c.font = `600 ${size}px Georgia, serif`;
     c.fillStyle = 'rgba(8,10,16,0.72)';

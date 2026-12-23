@@ -330,6 +330,7 @@ body.fab-ui {
 .fab-ui .world-signature .signature-left { height:72px; min-height:72px; }
 .fab-ui .world-signature .signature-left strong { white-space:pre-line; -webkit-line-clamp:3; font-size:11px; line-height:1.12; }
 .fab-ui .signature-tray button.signature-wing small { font:500 8px/1.2 var(--ui-font); letter-spacing:1px; color:#baa98e; text-transform:uppercase; }
+.fab-ui .battle-signature .signature-wing small { white-space:normal; overflow:visible; text-overflow:clip; letter-spacing:.15px; font-size:7.5px; line-height:1.15; max-width:100%; }
 .fab-ui .signature-tray button.signature-wing:disabled { opacity:.45; }
 .fab-ui .signature-tray:has(.signature-left:active:not(:disabled)) .frame-left,.fab-ui .signature-tray:has(.signature-right:active:not(:disabled)) .frame-right { filter:brightness(1.4); }
 .fab-ui .signature-wing:active:not(:disabled) { transform:translateY(1px); }

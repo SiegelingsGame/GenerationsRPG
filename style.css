@@ -1562,6 +1562,14 @@ button.act.quest-go small { color: #4a3812; }
 .es-seat, .es-guard, .mk-potions, .mk-smith { display: flex; flex-direction: column; gap: 8px; }
 .es-art { border-radius: 14px; overflow: hidden; line-height: 0; max-height: 140px; flex: none; }
 .es-art > * { width: 100%; max-height: 140px; object-fit: cover; }
+.es-art.estate-art { max-height: 168px; }
+.es-art.estate-art > * { max-height: 168px; object-fit: cover; }
+.es-seat { overflow: auto; }
+@media (min-width: 901px) {
+  .es-art.estate-art { max-height: 152px; }
+  .es-art.estate-art > * { max-height: 152px; }
+  .es-seat .es-next { gap: 4px; padding: 8px 10px; }
+}
 .es-next { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(180deg, #2d2740, #1b1824); border: 1px solid var(--line); }
 .es-next > small:first-child { color: var(--dim); text-transform: uppercase; letter-spacing: 1px; font-size: 11px; }
 .es-next b { font-size: 17px; }

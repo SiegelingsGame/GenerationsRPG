@@ -501,28 +501,28 @@ Render.drawChurch = function (p, t) {
     c.beginPath(); c.moveTo(x + w / 2, y + 1); c.lineTo(x + w / 2, y + hgt - 1); c.moveTo(x + 2, y + hgt * 0.55); c.lineTo(x + w - 2, y + hgt * 0.55); c.stroke();
   };
   if (kind === 0) {
-    this.drawBox(p.x - 4, p.y + 2, big ? 1.15 : 0.95, 0.48, big ? 30 : 24, wall, roof, big ? 18 : 15);
-    this.drawBox(p.x + 18, p.y - 2, 0.32, 0.3, big ? 60 : 48, tower, eraTint('#4a3a4a'), 16);
-    if (mass === 1) this.drawBox(p.x - 24, p.y + 8, 0.34, 0.3, big ? 18 : 14, wall, roof, 9);
+    this.drawBox(p.x - 4, p.y + 2, big ? 1.45 : 1.28, 0.62, big ? 38 : 32, wall, roof, big ? 22 : 19);
+    this.drawBox(p.x + 24, p.y - 2, 0.4, 0.36, big ? 74 : 62, tower, eraTint('#4a3a4a'), 18);
+    if (mass === 1) this.drawBox(p.x - 30, p.y + 8, 0.42, 0.36, big ? 22 : 18, wall, roof, 11);
     c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(p.x + 18, p.y - (big ? 82 : 68)); c.lineTo(p.x + 18, p.y - (big ? 94 : 78)); c.moveTo(p.x + 14, p.y - (big ? 88 : 73)); c.lineTo(p.x + 22, p.y - (big ? 88 : 73)); c.stroke();
-    glass(p.x - 12, p.y - (big ? 32 : 26), big ? 14 : 12, big ? 20 : 17);
+    c.beginPath(); c.moveTo(p.x + 24, p.y - (big ? 98 : 84)); c.lineTo(p.x + 24, p.y - (big ? 112 : 96)); c.moveTo(p.x + 19, p.y - (big ? 104 : 90)); c.lineTo(p.x + 29, p.y - (big ? 104 : 90)); c.stroke();
+    glass(p.x - 14, p.y - (big ? 40 : 34), big ? 16 : 15, big ? 24 : 21);
   } else if (kind === 1) {
-    this.drawBox(p.x + 4, p.y + 4, big ? 1.35 : 1.15, 0.58, big ? 26 : 20, wall, roof, big ? 14 : 11);
-    this.drawBox(p.x - 24, p.y, 0.36, 0.34, big ? 46 : 36, tower, eraTint('#4a3a4a'), 4);
-    this.drawBox(p.x + 22, p.y + 10, 0.4, 0.32, big ? 16 : 13, wall, roof, 7);
-    if (mass === 2) this.drawBox(p.x - 6, p.y + 12, 0.48, 0.26, big ? 14 : 11, wall, roof, 6);
+    this.drawBox(p.x + 6, p.y + 4, big ? 1.7 : 1.5, 0.72, big ? 34 : 28, wall, roof, big ? 18 : 15);
+    this.drawBox(p.x - 30, p.y, 0.44, 0.4, big ? 58 : 48, tower, eraTint('#4a3a4a'), 6);
+    this.drawBox(p.x + 28, p.y + 10, 0.5, 0.38, big ? 20 : 17, wall, roof, 9);
+    if (mass === 2) this.drawBox(p.x - 8, p.y + 14, 0.56, 0.32, big ? 18 : 14, wall, roof, 8);
     c.fillStyle = eraTint('#d8cdbb');
-    c.fillRect(p.x - 30, p.y - (big ? 48 : 38), 14, 5);
-    glass(p.x + 2, p.y - (big ? 28 : 22), big ? 16 : 14, big ? 18 : 16);
+    c.fillRect(p.x - 38, p.y - (big ? 60 : 50), 16, 6);
+    glass(p.x + 4, p.y - (big ? 36 : 30), big ? 18 : 16, big ? 22 : 19);
   } else {
-    this.drawBox(p.x, p.y + 8, big ? 0.85 : 0.7, 0.5, big ? 22 : 17, wall, roof, 10);
-    this.drawBox(p.x - 20, p.y, 0.34, 0.32, big ? 54 : 44, tower, eraTint('#4a3a4a'), 14);
-    this.drawBox(p.x + 20, p.y + 2, 0.32, 0.3, big ? 40 : 32, tower, eraTint('#4a3a4a'), 12);
-    if (mass === 0) this.drawBox(p.x, p.y + 14, 0.42, 0.26, big ? 14 : 11, wall, roof, 6);
+    this.drawBox(p.x, p.y + 8, big ? 1.1 : 0.95, 0.62, big ? 28 : 23, wall, roof, 12);
+    this.drawBox(p.x - 26, p.y, 0.42, 0.38, big ? 68 : 56, tower, eraTint('#4a3a4a'), 16);
+    this.drawBox(p.x + 26, p.y + 2, 0.38, 0.36, big ? 52 : 42, tower, eraTint('#4a3a4a'), 14);
+    if (mass === 0) this.drawBox(p.x, p.y + 16, 0.5, 0.32, big ? 18 : 14, wall, roof, 8);
     c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(p.x - 20, p.y - (big ? 74 : 62)); c.lineTo(p.x - 20, p.y - (big ? 84 : 70)); c.stroke();
-    glass(p.x - 6, p.y - (big ? 26 : 20), big ? 14 : 12, big ? 18 : 15);
+    c.beginPath(); c.moveTo(p.x - 26, p.y - (big ? 90 : 76)); c.lineTo(p.x - 26, p.y - (big ? 102 : 86)); c.stroke();
+    glass(p.x - 8, p.y - (big ? 34 : 28), big ? 16 : 15, big ? 22 : 19);
   }
 };
 

@@ -310,7 +310,7 @@ UI.showEstate = function (tab) {
   const income = Math.round(cur.income * era().income + hs.up.livestock * 40);
   const again = (t) => this.showEstate(t);
   const seat = h('div', { class: 'es-seat' },
-    h('div', { class: 'es-art' }, WorldArt.room('estate', WorldArt.seedHere())),
+    h('div', { class: 'es-art estate-art' }, WorldArt.room('estate', WorldArt.seedHere())),
     h('div', { class: 'av-chips' },
       this.chip(`🏠 ${cur.name}`, 'gold'), this.chip(`💰 +${income}/yr`, 'good'),
       this.chip(`👪 ${householdCount()}/${cur.household}`), this.chip(`⚔ Retinue ${hs.retinue}/${cur.retinue}`)),
