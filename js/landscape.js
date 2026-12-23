@@ -390,6 +390,7 @@ LS.paint = function () {
         const grain = (lsHash(pxx * 3, py * 7) - 0.5) * 10;
         r += grain; g += grain; b += grain;
       }
+      r = r * 0.62 + 10; g = g * 0.6 + 8; b = b * 0.66 + 16;
       const o = (py * TWp + pxx) * 4;
       px[o] = clamp(r, 0, 255); px[o + 1] = clamp(g, 0, 255); px[o + 2] = clamp(b, 0, 255); px[o + 3] = 255;
     }
@@ -423,8 +424,8 @@ LS.paint = function () {
   };
   for (const r of G.world.landscape.rivers) {
     const wid = (k) => S * (0.16 + Math.min(0.22, k / r.cells.length * 0.22));
-    stroke(r.cells, wid(r.cells.length) + 2, eraTint('#2b5f88'));
-    stroke(r.cells, wid(r.cells.length), eraTint('#4a8cc0'));
+    stroke(r.cells, wid(r.cells.length) + 2, eraTint('#1d4568'));
+    stroke(r.cells, wid(r.cells.length), eraTint('#2f6a96'));
 
   }
   // the bridge itself is a raised model (see LS.drawBridge); the land only carries its shadow
@@ -441,16 +442,16 @@ LS.paint = function () {
       const [xa, ya] = toPx(r.cells[Math.max(0, k - 1)]), [xb, yb] = toPx(r.cells[Math.min(r.cells.length - 1, k + 1)]);
       const flow = Math.atan2(yb - ya, xb - xa), across = flow + Math.PI / 2;
       // a track leading off both banks
-      c.strokeStyle = eraTint('#b8996a'); c.lineWidth = S * 0.1; c.lineCap = 'round';
+      c.strokeStyle = eraTint('#7a6244'); c.lineWidth = S * 0.1; c.lineCap = 'round';
       c.beginPath(); c.moveTo(x - Math.cos(across) * S * 1.4, y - Math.sin(across) * S * 1.4); c.lineTo(x + Math.cos(across) * S * 1.4, y + Math.sin(across) * S * 1.4); c.stroke();
       bridgeAt(x, y, across);
     }
   }
   // roads, then bridges where they cross a river — slightly brighter so routes read as the world's veins
   for (const rd of G.world.landscape.roads) {
-    stroke(rd, S * 0.26, 'rgba(70,48,24,0.62)');
-    stroke(rd, S * 0.15, eraTint('#c9a878'));
-    stroke(rd, S * 0.06, 'rgba(235,210,160,0.35)');
+    stroke(rd, S * 0.26, 'rgba(36,24,14,0.7)');
+    stroke(rd, S * 0.15, eraTint('#8a7050'));
+    stroke(rd, S * 0.06, 'rgba(186,164,122,0.28)');
   }
   for (const rd of G.world.landscape.roads) {
     for (let k = 1; k < rd.length - 1; k++) {

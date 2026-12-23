@@ -346,6 +346,73 @@ Crawl.resume = function () {
   const next=this.pendingNext;this.pendingNext=null;next();return true;
 };
 Crawl.lvl = function (bonus = 0) { return Math.max(1, Math.round(partyLevel() + (this.tile.dungeon ? 1.5 : 0.5) + bonus + (year() - START_YEAR) / 150)); };
+Crawl.roomArt = function (type, tile) {
+  const W = 384, H = 240, d = 2;
+  const cv = document.createElement('canvas');
+  cv.width = W * d; cv.height = H * d; cv.className = 'cave-room';
+  const c = cv.getContext('2d');
+  c.scale(d, d);
+  const stone = tile && tile.dungeon ? '#3a3644' : '#3a342e';
+  const wall = c.createLinearGradient(0, 0, 0, H);
+  wall.addColorStop(0, '#141218'); wall.addColorStop(1, stone);
+  c.fillStyle = wall; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#221e24';
+  c.beginPath(); c.moveTo(0, 168); c.lineTo(48, 150); c.lineTo(336, 150); c.lineTo(384, 168); c.lineTo(384, 240); c.lineTo(0, 240); c.closePath(); c.fill();
+  c.fillStyle = '#2c2830';
+  for (let i = 0; i < 8; i++) { c.fillRect(18 + i * 46, 28 + (i % 3) * 8, 28, 10); }
+  c.fillStyle = '#1a161c';
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(70, 0); c.lineTo(40, 150); c.lineTo(0, 168); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(384, 0); c.lineTo(314, 0); c.lineTo(344, 150); c.lineTo(384, 168); c.closePath(); c.fill();
+  const lamp = c.createRadialGradient(192, 118, 12, 192, 130, 150);
+  lamp.addColorStop(0, 'rgba(255,196,110,0.16)'); lamp.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = lamp; c.fillRect(0, 0, W, H);
+  if (type === 'spring') {
+    c.fillStyle = '#1a3040'; c.beginPath(); c.ellipse(192, 168, 54, 18, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#4aa0c8'; c.beginPath(); c.ellipse(192, 164, 42, 12, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(210,240,255,0.7)'; c.beginPath(); c.ellipse(180, 160, 10, 4, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#6a645c'; c.fillRect(148, 150, 10, 16); c.fillRect(226, 148, 12, 18);
+  } else if (type === 'treasure') {
+    c.fillStyle = '#5a3a1c'; c.fillRect(156, 142, 72, 40);
+    c.fillStyle = '#8a6230'; c.fillRect(156, 136, 72, 12);
+    c.fillStyle = '#c9a15a'; c.fillRect(186, 154, 12, 10);
+    c.fillStyle = '#3a2414'; c.fillRect(160, 178, 64, 6);
+  } else if (type === 'trap' && this.trapLook === 'runes') {
+    c.fillStyle = '#2a2622'; c.fillRect(78, 154, 228, 28);
+    c.fillStyle = '#6a4a8a';
+    for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(110 + i * 40, 168, 6, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = '#c8b0e0'; c.lineWidth = 1.5;
+    for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(110 + i * 40, 168, 9, 0, Math.PI * 2); c.stroke(); }
+  } else if (type === 'trap') {
+    c.fillStyle = '#1a2430'; c.fillRect(48, 168, 288, 28);
+    c.fillStyle = '#6a6458'; c.fillRect(70, 148, 244, 16);
+    c.fillStyle = '#3a342c'; c.fillRect(118, 148, 18, 16); c.fillRect(230, 148, 22, 16);
+    c.strokeStyle = '#8a8070'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(70, 148); c.lineTo(314, 148); c.stroke();
+  } else if (type === 'relic') {
+    c.fillStyle = '#5a5460'; c.fillRect(150, 128, 84, 52);
+    c.fillStyle = '#7a7480'; c.fillRect(142, 120, 100, 14);
+    c.fillStyle = 'rgba(255,210,120,0.55)'; c.beginPath(); c.ellipse(192, 126, 16, 6, 0, 0, Math.PI * 2); c.fill();
+  } else if (type === 'boss') {
+    c.fillStyle = '#2a2030'; c.fillRect(148, 108, 88, 70);
+    c.fillStyle = '#1a1218'; c.fillRect(168, 128, 48, 50);
+    c.fillStyle = '#8a2030'; c.beginPath(); c.arc(192, 112, 10, 0, Math.PI * 2); c.fill();
+  } else {
+    c.fillStyle = '#0c0a10'; c.beginPath(); c.ellipse(192, 128, 36, 48, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#3a2030'; c.beginPath(); c.arc(176, 124, 4, 0, Math.PI * 2); c.arc(208, 124, 4, 0, Math.PI * 2); c.fill();
+  }
+  const saved = Render.ctx; Render.ctx = c;
+  try {
+    G.party.map(ch).filter(Boolean).forEach((p, i) => Render.drawFigure(58 + i * 28, 198, figLook(p), 0.95, {}));
+  } finally { Render.ctx = saved; }
+  return cv;
+};
+Crawl.frame = function (title, text, options, extra = {}) {
+  Living.pauseForEncounter();
+  UI.modal(h('div', { class: 'event' },
+    this.roomArt(this.rooms[this.i], this.tile),
+    h('p', {}, text),
+    h('div', { class: 'ev-opts' }, options.filter(Boolean))), { title, wide: true, locked: true, tray: { kind: 'cave', title: this.tile.dungeon ? 'Dungeon' : 'Cave', primary: options.find(Boolean) }, ...extra });
+};
 Crawl.room = function () {
   if (G.pendingSuccession || !G.party.length) {this.active=false;return Game.after();}
   const t = this.tile;
@@ -359,7 +426,7 @@ Crawl.room = function () {
     return Array.from({ length: count }, () => ({ type: R.pick(pool), lvl: this.lvl(bonus) }));
   };
   const fight = (count, bonus, title) => { UI.closeAll(); Game.battle(enemies(count, bonus), { kind: 'dungeon', title, after: (res) => { if(res.outcome==='victory')this.pendingNext=next;else {this.active=false;this.pendingNext=null;} } }); };
-  const frame = (title, text, opts) => Events.frame('cave', t, title, head + text, [...opts, leave], {tray:{kind:'cave',title:t.dungeon?'Dungeon':'Cave',primary:opts[0]}});
+  const frame = (title, text, opts) => this.frame(title, head + text, [...opts, leave], {tray:{kind:'cave',title:t.dungeon?'Dungeon':'Cave',primary:opts[0]}});
   if (type === 'fight') {
     frame('In the Dark', 'Shapes move in the dark ahead. They have not seen you yet.', [
       act('Attack', () => fight(R.int(2, 3), 0, 'In the Dark')),
@@ -398,6 +465,7 @@ Crawl.room = function () {
     ]);
   } else if (type === 'trap') {
     const k = R.pick(['agi', 'int']);
+    this.trapLook = k === 'agi' ? 'bridge' : 'runes';
     frame(k === 'agi' ? 'A Crumbling Bridge' : 'Runes on the Floor', k === 'agi' ? 'A narrow stone bridge spans a chasm. It does not look sturdy.' : 'Glowing runes cover the floor of the next chamber. Some kind of ward.', [
       act(k === 'agi' ? 'Cross carefully' : 'Study the runes', () => {
         const r = check(k, 8 + this.i);

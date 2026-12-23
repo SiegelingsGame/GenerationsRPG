@@ -507,6 +507,7 @@ p.small { font-size: 12px; }
 
 /* road events */
 .event .vignette { width: 100%; max-width: 560px; height: auto; aspect-ratio: 560 / 150; border-radius: 6px; display: block; margin: 0 auto 10px; }
+.event .cave-room { width: 100%; max-width: 560px; height: auto; aspect-ratio: 384 / 240; border-radius: 6px; display: block; margin: 0 auto 10px; image-rendering: pixelated; border: 1px solid #8d7346; }
 .ev-opts { display: grid; gap: 6px; }
 
 /* campfire: first person */

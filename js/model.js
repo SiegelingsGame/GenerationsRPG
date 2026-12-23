@@ -576,7 +576,22 @@ function seedPopulation() {
     }
   }
   for (let i = 0; i < 5; i++) spawnWanderer();
+  ensureTownFolk();
   G.log = [];
+}
+function townAdults(idx) {
+  return Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === idx && !c.evil && isAdult(c));
+}
+function ensureTownFolk() {
+  if (!G || !G.world || !G.world.towns) return;
+  G.world.towns.forEach((town, idx) => {
+    if (!town || town.fallen) return;
+    let n = townAdults(idx).length;
+    while (n < 4) {
+      makeChar({ town: idx, birth: R.pick(['lowborn', 'lowborn', 'highborn']) });
+      n++;
+    }
+  });
 }
 function spawnWanderer(town) {
   const orphan = R.chance(0.45);

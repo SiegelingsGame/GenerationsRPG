@@ -21,6 +21,7 @@ UI.screen = function ({ key, title, icon, sub, accent, tabs, tab, extra, onclose
     tabs.length > 1 ? ts.nav : null);
   const wrap = this.modal(body, { cls: 'scr-wrap', wide: true, noGold: true, onclose, onback: keepBack, tray: typeof tray === 'function' ? tray() : tray });
   this.modalStack[this.modalStack.length - 1].scrKey = key;
+  this.updateChip();
   return { wrap, set: ts.set };
 };
 // how many rows of a given height fit on this screen (for pages that never scroll)

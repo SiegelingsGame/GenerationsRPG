@@ -488,25 +488,42 @@ Render.drawChurch = function (p, t) {
   const big = town && town.size >= 4;
   if (t.churchKind == null) t.churchKind = (t.x * 5 + t.y * 3) % 3;
   const kind = t.churchKind;
+  const mass = ((t.x || 0) * 3 + (t.y || 0)) % 3;
   const wall = eraTint('#cfc4b2'), shadeWall = eraTint('#5a4a5a'), tower = eraTint('#d8cdbb');
+  const roof = eraTint(kind === 1 ? '#6a3a32' : kind === 2 ? '#4a3a5a' : '#5a2a28');
+  const glass = (x, y, w, hgt) => {
+    const k = 0.7 + Math.sin(this.t / 600 + t.x) * 0.22;
+    c.fillStyle = '#2a2430';
+    c.beginPath(); c.moveTo(x, y + hgt); c.lineTo(x, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); c.lineTo(x + w, y + hgt); c.closePath(); c.fill();
+    c.fillStyle = hexA(g.glass[0], k);
+    c.beginPath(); c.moveTo(x + 1.2, y + hgt - 1); c.lineTo(x + 1.2, y + w / 2); c.arc(x + w / 2, y + w / 2, w / 2 - 1.2, Math.PI, 0); c.lineTo(x + w - 1.2, y + hgt - 1); c.closePath(); c.fill();
+    c.strokeStyle = '#e6c06a'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x + w / 2, y + 1); c.lineTo(x + w / 2, y + hgt - 1); c.moveTo(x + 2, y + hgt * 0.55); c.lineTo(x + w - 2, y + hgt * 0.55); c.stroke();
+  };
   if (kind === 0) {
-    this.drawBox(p.x - 2, p.y, big ? 0.7 : 0.55, 0.3, big ? 24 : 18, wall, shadeWall, 10);
-    this.drawBox(p.x + 10, p.y - 2, 0.2, 0.2, big ? 46 : 34, tower, eraTint('#4a3a4a'), 12);
+    this.drawBox(p.x - 4, p.y + 2, big ? 1.15 : 0.95, 0.48, big ? 30 : 24, wall, roof, big ? 18 : 15);
+    this.drawBox(p.x + 18, p.y - 2, 0.32, 0.3, big ? 60 : 48, tower, eraTint('#4a3a4a'), 16);
+    if (mass === 1) this.drawBox(p.x - 24, p.y + 8, 0.34, 0.3, big ? 18 : 14, wall, roof, 9);
     c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(p.x + 10, p.y - (big ? 64 : 52)); c.lineTo(p.x + 10, p.y - (big ? 74 : 60)); c.moveTo(p.x + 7, p.y - (big ? 69 : 57)); c.lineTo(p.x + 13, p.y - (big ? 69 : 57)); c.stroke();
+    c.beginPath(); c.moveTo(p.x + 18, p.y - (big ? 82 : 68)); c.lineTo(p.x + 18, p.y - (big ? 94 : 78)); c.moveTo(p.x + 14, p.y - (big ? 88 : 73)); c.lineTo(p.x + 22, p.y - (big ? 88 : 73)); c.stroke();
+    glass(p.x - 12, p.y - (big ? 32 : 26), big ? 14 : 12, big ? 20 : 17);
   } else if (kind === 1) {
-    this.drawBox(p.x, p.y + 2, big ? 0.85 : 0.7, 0.38, big ? 22 : 16, wall, shadeWall, 8);
-    this.drawBox(p.x - 14, p.y, 0.22, 0.22, big ? 40 : 30, tower, eraTint('#4a3a4a'), 10);
-    c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(p.x - 14, p.y - (big ? 56 : 46)); c.lineTo(p.x - 14, p.y - (big ? 66 : 54)); c.stroke();
+    this.drawBox(p.x + 4, p.y + 4, big ? 1.35 : 1.15, 0.58, big ? 26 : 20, wall, roof, big ? 14 : 11);
+    this.drawBox(p.x - 24, p.y, 0.36, 0.34, big ? 46 : 36, tower, eraTint('#4a3a4a'), 4);
+    this.drawBox(p.x + 22, p.y + 10, 0.4, 0.32, big ? 16 : 13, wall, roof, 7);
+    if (mass === 2) this.drawBox(p.x - 6, p.y + 12, 0.48, 0.26, big ? 14 : 11, wall, roof, 6);
+    c.fillStyle = eraTint('#d8cdbb');
+    c.fillRect(p.x - 30, p.y - (big ? 48 : 38), 14, 5);
+    glass(p.x + 2, p.y - (big ? 28 : 22), big ? 16 : 14, big ? 18 : 16);
   } else {
-    this.drawBox(p.x - 8, p.y, big ? 0.42 : 0.32, 0.28, big ? 28 : 20, wall, shadeWall, 9);
-    this.drawBox(p.x + 10, p.y + 2, big ? 0.42 : 0.32, 0.28, big ? 36 : 26, tower, eraTint('#4a3a4a'), 9);
+    this.drawBox(p.x, p.y + 8, big ? 0.85 : 0.7, 0.5, big ? 22 : 17, wall, roof, 10);
+    this.drawBox(p.x - 20, p.y, 0.34, 0.32, big ? 54 : 44, tower, eraTint('#4a3a4a'), 14);
+    this.drawBox(p.x + 20, p.y + 2, 0.32, 0.3, big ? 40 : 32, tower, eraTint('#4a3a4a'), 12);
+    if (mass === 0) this.drawBox(p.x, p.y + 14, 0.42, 0.26, big ? 14 : 11, wall, roof, 6);
     c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(p.x + 10, p.y - (big ? 52 : 42)); c.lineTo(p.x + 10, p.y - (big ? 62 : 50)); c.stroke();
+    c.beginPath(); c.moveTo(p.x - 20, p.y - (big ? 74 : 62)); c.lineTo(p.x - 20, p.y - (big ? 84 : 70)); c.stroke();
+    glass(p.x - 6, p.y - (big ? 26 : 20), big ? 14 : 12, big ? 18 : 15);
   }
-  const k = 0.65 + Math.sin(this.t / 600 + t.x) * 0.25;
-  c.fillStyle = hexA(g.glass[0], k); c.beginPath(); c.arc(p.x - 6, p.y - 16, big ? 4 : 3, 0, Math.PI * 2); c.fill();
 };
 
 // ---------------------------------------------------------------- the Here panel for a church

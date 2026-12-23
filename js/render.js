@@ -1261,30 +1261,39 @@ Render.drawEstate = function (p, tier) {
 Render.drawRuins = function (p, cleared, t) {
   const c = this.ctx;
   const stone = eraTint(cleared ? '#9d9a8c' : '#6f6a78');
+  const dark = eraTint(cleared ? '#7a766c' : '#4a4654');
   const kind = t && t.ruinKind != null ? t.ruinKind : (((t && t.x) || 0) * 3 + ((t && t.y) || 0) * 5) % 3;
   if (kind === 1) {
-    this.drawBox(p.x - 16, p.y + 2, 0.22, 0.22, 12, stone, stone);
-    this.drawBox(p.x + 4, p.y, 0.5, 0.28, 8, stone, stone);
+    this.drawBox(p.x - 16, p.y + 2, 0.62, 0.5, 28, stone, dark, 8);
+    this.drawBox(p.x + 14, p.y + 6, 0.9, 0.55, 16, stone, dark);
+    this.drawBox(p.x + 2, p.y + 12, 1.15, 0.55, 9, stone, stone);
+    c.fillStyle = dark;
+    c.fillRect(p.x - 26, p.y - 22, 18, 26);
+    c.fillRect(p.x + 16, p.y - 10, 22, 10);
     c.fillStyle = stone;
-    c.fillRect(p.x - 18, p.y - 16, 10, 18);
-    c.fillRect(p.x + 8, p.y - 10, 14, 6);
+    c.fillRect(p.x - 10, p.y - 4, 16, 8);
   } else if (kind === 2) {
-    this.drawBox(p.x, p.y + 4, 0.7, 0.32, 5, stone, stone);
+    this.drawBox(p.x - 2, p.y + 8, 1.2, 0.62, 10, stone, dark);
+    this.drawBox(p.x - 12, p.y, 0.4, 0.38, 46, stone, dark, 10);
     c.fillStyle = stone;
-    c.fillRect(p.x - 4, p.y - 28, 7, 30);
-    c.fillRect(p.x - 10, p.y - 30, 20, 5);
-    this.drawBox(p.x + 14, p.y, 0.2, 0.2, 10, stone, stone);
+    c.fillRect(p.x - 20, p.y - 50, 12, 34);
+    c.fillRect(p.x - 24, p.y - 54, 26, 7);
+    this.drawBox(p.x + 20, p.y + 2, 0.42, 0.36, 22, stone, dark);
+    c.fillStyle = dark;
+    c.fillRect(p.x + 8, p.y - 8, 16, 10);
   } else {
-    this.drawBox(p.x - 12, p.y, 0.25, 0.25, 22, stone, stone);
-    this.drawBox(p.x + 12, p.y, 0.25, 0.25, 16, stone, stone);
-    this.drawBox(p.x, p.y + 8, 0.6, 0.3, 6, stone, stone);
+    this.drawBox(p.x - 18, p.y, 0.52, 0.46, 38, stone, dark, 9);
+    this.drawBox(p.x + 18, p.y + 2, 0.48, 0.42, 28, stone, dark, 7);
+    this.drawBox(p.x, p.y + 12, 1.15, 0.55, 10, stone, stone);
     c.fillStyle = stone;
-    c.fillRect(p.x - 14, p.y - 24, 28, 5);
+    c.fillRect(p.x - 24, p.y - 40, 48, 8);
+    c.fillStyle = dark;
+    c.fillRect(p.x - 8, p.y - 22, 16, 20);
   }
   if (!cleared) {
     const pulse = 0.4 + Math.sin(this.t / 400) * 0.2;
     c.fillStyle = `rgba(160,110,255,${pulse})`;
-    c.beginPath(); c.ellipse(p.x, p.y - 8, 6, 9, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(p.x, p.y - 10, 8, 12, 0, 0, Math.PI * 2); c.fill();
   }
 };
 
@@ -1825,7 +1834,8 @@ Render.drawBattleScenery = function (scene, layer) {
 // Visual size: enemy defs may set scale (>1) / giant; party chars stay at 1.
 Render.unitScale = function (u) { return (u && u.scale) || 1; };
 Render.unitFigScale = function (u) {
-  const base = !u ? 1.25 : u.shape === 'beast' ? 1.1 : u.shape === 'brute' ? 1.7 : 1.25;
+  const phone = typeof UI !== 'undefined' && UI.isMobile && UI.isMobile();
+  const base = !u ? (phone ? 1.78 : 1.45) : u.shape === 'beast' ? (phone ? 1.58 : 1.28) : u.shape === 'brute' ? (phone ? 2.2 : 1.9) : (phone ? 1.78 : 1.45);
   return base * this.unitScale(u);
 };
 // Mid-torso aim / pick height in battle pixels (feet at unitScreen.y).

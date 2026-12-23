@@ -348,6 +348,7 @@ Game.enterWorld = function (fresh) {
   Equip.ensureHouse();
   Guide.init();
   Church.ensure();
+  if (typeof ensureTownFolk === 'function') ensureTownFolk();
   Escort.restore();
   if (typeof Notices !== 'undefined') Notices.ensure();
   if(G.world.doom.quest?.type==='beacon')describeBeaconQuest(G.world.doom.quest);

@@ -185,45 +185,97 @@ const WorldArt = {
     draw();return cv;
   },
   drawTavernRoom(c,seed) {
-    c.fillStyle='#3a2418';c.fillRect(0,0,384,240);
-    c.fillStyle='#5a3824';c.fillRect(12,28,360,200);
-    c.fillStyle='#2a1c14';c.fillRect(0,0,384,28);c.fillRect(0,0,12,240);c.fillRect(372,0,12,240);
-    c.fillStyle='rgba(255,170,70,0.18)';c.beginPath();c.ellipse(192,150,120,70,0,0,Math.PI*2);c.fill();
-    const tables=[[78,150],[192,168],[300,150]];
-    for(const [x,y] of tables){
-      c.fillStyle='#6b4228';c.fillRect(x-36,y-10,72,22);
-      c.fillStyle='#c9a15a';c.fillRect(x-28,y-16,10,8);c.fillRect(x+16,y-16,10,8);
-      c.fillStyle='#8a5a32';c.fillRect(x-30,y+12,8,16);c.fillRect(x+22,y+12,8,16);
-    }
-    c.fillStyle='#4a2818';c.fillRect(150,196,84,28);
-    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('Tavern common room',192,18);
+    const wall=c.createLinearGradient(0,28,0,228);
+    wall.addColorStop(0,'#4a2e1c');wall.addColorStop(1,'#2a1a12');
+    c.fillStyle='#1a100c';c.fillRect(0,0,384,240);
+    c.fillStyle=wall;c.fillRect(18,36,348,176);
+    c.fillStyle='#3a2418';c.beginPath();c.moveTo(18,212);c.lineTo(366,212);c.lineTo(384,240);c.lineTo(0,240);c.closePath();c.fill();
+    c.strokeStyle='rgba(90,58,32,0.55)';c.lineWidth=1;
+    for(let y=46;y<208;y+=14){c.beginPath();c.moveTo(22,y);c.lineTo(362,y);c.stroke();}
+    c.fillStyle='#24160f';c.fillRect(0,0,384,32);c.fillRect(0,0,18,240);c.fillRect(366,0,18,240);
+    c.fillStyle='#5a3820';c.fillRect(28,40,8,168);c.fillRect(348,40,8,168);
+    const lamp=(x,y)=>{
+      const g=c.createRadialGradient(x,y,4,x,y,54);
+      g.addColorStop(0,'rgba(255,196,96,0.55)');g.addColorStop(1,'rgba(255,150,40,0)');
+      c.fillStyle=g;c.beginPath();c.arc(x,y,54,0,Math.PI*2);c.fill();
+      c.fillStyle='#c9a15a';c.fillRect(x-3,y-18,6,12);
+      c.fillStyle='#f0c56a';c.beginPath();c.ellipse(x,y,7,9,0,0,Math.PI*2);c.fill();
+    };
+    lamp(92,62);lamp(192,54);lamp(292,62);
+    const table=(x,y,w)=>{
+      c.fillStyle='rgba(0,0,0,0.28)';c.beginPath();c.ellipse(x,y+18,w*0.48,8,0,0,Math.PI*2);c.fill();
+      c.fillStyle='#7a4a28';c.beginPath();c.ellipse(x,y,w/2,12,0,0,Math.PI*2);c.fill();
+      c.fillStyle='#9a6234';c.beginPath();c.ellipse(x,y-3,w/2-4,9,0,0,Math.PI*2);c.fill();
+      c.fillStyle='#5a341c';c.fillRect(x-w/2+8,y+8,7,16);c.fillRect(x+w/2-15,y+8,7,16);
+      c.fillStyle='#d8b56a';c.fillRect(x-16,y-10,9,7);c.fillRect(x+8,y-9,9,7);
+    };
+    table(86,158,78);table(192,176,92);table(300,156,78);
+    c.fillStyle='#3a2416';c.fillRect(156,196,72,28);
+    c.fillStyle='#6b4224';c.fillRect(160,200,64,8);
+    c.fillStyle='#4a2c18';c.fillRect(42,168,28,36);c.fillRect(314,170,26,34);
+    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('Tavern common room',192,20);
   },
   drawMarketRoom(c,seed) {
-    c.fillStyle='#2c3328';c.fillRect(0,0,384,240);
-    c.fillStyle='#3e4a38';c.fillRect(12,28,360,200);
-    c.fillStyle='#243028';c.fillRect(0,0,384,28);c.fillRect(0,0,12,240);c.fillRect(372,0,12,240);
-    c.fillStyle='#6b4a2a';c.fillRect(36,118,312,54);
-    c.fillStyle='#8a6238';c.fillRect(36,108,312,14);
+    c.fillStyle='#1a2218';c.fillRect(0,0,384,240);
+    const wall=c.createLinearGradient(0,32,0,220);
+    wall.addColorStop(0,'#3a4a34');wall.addColorStop(1,'#243028');
+    c.fillStyle=wall;c.fillRect(16,34,352,178);
+    c.fillStyle='#2c3828';c.beginPath();c.moveTo(16,212);c.lineTo(368,212);c.lineTo(384,240);c.lineTo(0,240);c.closePath();c.fill();
+    c.fillStyle='#1c2418';c.fillRect(0,0,384,30);c.fillRect(0,0,16,240);c.fillRect(368,0,16,240);
+    c.fillStyle='#8c2f2a';c.beginPath();c.moveTo(28,48);c.lineTo(356,48);c.lineTo(340,78);c.lineTo(44,78);c.closePath();c.fill();
+    c.fillStyle='#c45a4a';c.fillRect(36,48,312,8);
+    for(let i=0;i<7;i++){c.fillStyle=i%2?'#a33b32':'#8c2f2a';c.fillRect(44+i*44,56,22,18);}
+    const glow=c.createRadialGradient(192,120,10,192,130,120);
+    glow.addColorStop(0,'rgba(180,220,170,0.18)');glow.addColorStop(1,'rgba(0,0,0,0)');
+    c.fillStyle=glow;c.fillRect(16,34,352,178);
+    c.fillStyle='#6b4a2a';c.fillRect(40,128,304,58);
+    c.fillStyle='#8a6238';c.fillRect(40,118,304,16);
+    c.fillStyle='#5a3c22';c.fillRect(48,186,16,22);c.fillRect(320,186,16,22);
     const bottles=['#7ec8a0','#d8c06a','#c45a4a','#7aa0d8','#e8e0c8','#b07ad0'];
     for(let i=0;i<6;i++){
-      const x=58+i*48;
-      c.fillStyle=bottles[i];c.fillRect(x,78,16,30);
-      c.fillStyle='#f2ead8';c.fillRect(x+4,70,8,10);
+      const x=62+i*46;
+      c.fillStyle='rgba(255,255,255,0.12)';c.fillRect(x-2,72,20,40);
+      c.fillStyle=bottles[i];c.fillRect(x,80,16,30);
+      c.fillStyle='rgba(255,255,255,0.45)';c.fillRect(x+3,84,4,16);
+      c.fillStyle='#efe6d0';c.fillRect(x+4,72,8,10);
+      c.fillStyle='#d8c8a0';c.fillRect(x+2,70,12,4);
     }
-    c.fillStyle='#c4a46a';c.fillRect(70,132,40,22);c.fillRect(170,136,52,18);c.fillRect(270,130,46,24);
-    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('Potion stall',192,18);
+    c.fillStyle='#c4a46a';c.fillRect(64,142,46,24);c.fillRect(168,146,56,20);c.fillRect(262,140,50,26);
+    c.fillStyle='#8a9a62';c.fillRect(70,136,18,8);c.fillRect(278,134,16,8);
+    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('Potion stall',192,20);
   },
   drawEstateRoom(c,seed) {
-    c.fillStyle='#2a2430';c.fillRect(0,0,384,240);
-    c.fillStyle='#3a3344';c.fillRect(12,28,360,200);
-    c.fillStyle='#1c1822';c.fillRect(0,0,384,28);c.fillRect(0,0,12,240);c.fillRect(372,0,12,240);
-    c.fillStyle='#5a4630';c.fillRect(28,70,70,120);
-    c.fillStyle=(G.house&&G.house.color)||'#8b1e2d';c.fillRect(42,82,42,54);
-    c.fillStyle='#6a5040';c.fillRect(250,150,90,28);
-    c.fillStyle='#8a6a48';c.fillRect(262,128,66,24);
-    c.fillStyle='#3a2a22';c.fillRect(168,168,48,40);
-    c.fillStyle='rgba(255,140,60,0.55)';c.fillRect(176,176,32,22);
-    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('House hall',192,18);
+    c.fillStyle='#16141c';c.fillRect(0,0,384,240);
+    const wall=c.createLinearGradient(0,32,0,220);
+    wall.addColorStop(0,'#4a4454');wall.addColorStop(1,'#2c2834');
+    c.fillStyle=wall;c.fillRect(16,34,352,178);
+    for(let y=48;y<200;y+=18){c.fillStyle=y%36?'#4a4452':'#3a3644';c.fillRect(20,y,344,16);c.fillStyle='rgba(20,16,24,0.25)';c.fillRect(20,y+15,344,2);}
+    c.fillStyle='#2a2620';c.beginPath();c.moveTo(16,212);c.lineTo(368,212);c.lineTo(384,240);c.lineTo(0,240);c.closePath();c.fill();
+    c.fillStyle='#1c1822';c.fillRect(0,0,384,30);c.fillRect(0,0,16,240);c.fillRect(368,0,16,240);
+    c.fillStyle='#5a4630';c.fillRect(24,42,10,166);c.fillRect(350,42,10,166);c.fillRect(24,42,336,10);
+    c.fillStyle='#2a2430';c.fillRect(118,58,52,62);c.fillRect(214,58,52,62);
+    const win=c.createLinearGradient(118,58,170,120);
+    win.addColorStop(0,'rgba(255,214,140,0.55)');win.addColorStop(1,'rgba(90,70,110,0.2)');
+    c.fillStyle=win;c.fillRect(122,62,44,54);c.fillRect(218,62,44,54);
+    c.strokeStyle='#c9a15a';c.lineWidth=1.5;c.strokeRect(122,62,44,54);c.strokeRect(218,62,44,54);
+    c.beginPath();c.moveTo(144,62);c.lineTo(144,116);c.moveTo(122,89);c.lineTo(166,89);c.moveTo(240,62);c.lineTo(240,116);c.moveTo(218,89);c.lineTo(262,89);c.stroke();
+    c.fillStyle='#3a342c';c.beginPath();c.moveTo(16,212);c.lineTo(368,212);c.lineTo(384,240);c.lineTo(0,240);c.closePath();c.fill();
+    c.strokeStyle='rgba(90,78,62,0.45)';c.lineWidth=1;
+    for(let i=0;i<6;i++){c.beginPath();c.moveTo(28+i*8,212);c.lineTo(8+i*18,240);c.stroke();}
+    const hearth=c.createRadialGradient(192,186,8,192,186,70);
+    hearth.addColorStop(0,'rgba(255,150,60,0.5)');hearth.addColorStop(1,'rgba(255,120,40,0)');
+    c.fillStyle=hearth;c.fillRect(120,130,144,90);
+    c.fillStyle='#3a2a22';c.fillRect(158,158,68,48);
+    c.fillStyle='#2a1c16';c.fillRect(166,166,52,32);
+    c.fillStyle='#ff9a3d';c.beginPath();c.moveTo(176,196);c.lineTo(192,168);c.lineTo(208,196);c.closePath();c.fill();
+    c.fillStyle='#ffd27a';c.beginPath();c.moveTo(184,196);c.lineTo(192,178);c.lineTo(200,196);c.closePath();c.fill();
+    c.fillStyle='#5a4630';c.fillRect(34,78,62,112);
+    c.fillStyle=(G.house&&G.house.color)||'#8b1e2d';c.fillRect(46,90,38,62);
+    c.fillStyle='#c9a15a';c.fillRect(50,94,30,6);
+    c.fillStyle='#6a5040';c.fillRect(262,158,86,28);
+    c.fillStyle='#8a6a48';c.fillRect(274,136,62,24);
+    c.fillStyle='#4a3828';c.fillRect(270,184,12,18);c.fillRect(328,184,12,18);
+    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('House hall',192,20);
   },
   seedHere() {const t=tileAt(G.pos.x,G.pos.y);return this.hash(G.world.seed||812,t.x*8191+t.y*131);},
 };

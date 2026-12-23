@@ -615,6 +615,11 @@ UI.placeName = function () {
     : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? 'Beacon Shrine' : t.feature === 'church' ? Church.mapName(t)
     : (Events.label && Events.label(t)) || (isWater(t) ? 'At sea' : GD.BIOMES[t.type].name);
 };
+UI.locationWingName = function () {
+  const name = this.placeName();
+  const cut = name.indexOf(' · ');
+  return cut > 0 ? `${name.slice(0, cut)}\n${name.slice(cut + 3)}` : name;
+};
 UI.placeLayout = function () {
   if (!this.mob) return;
   const topbar = $('#topbar'), party = $('#party'), panel = $('#panel'), game = $('#game'), stage = $('#stage');

@@ -21,6 +21,7 @@ TownView.start = function (tile) {
   document.body.append(this.el);
   this.cv.addEventListener('click', (e) => this.click(e));
   this.cv.addEventListener('mousemove', (e) => { this.hover = this.hit(e); this.cv.style.cursor = this.hover ? 'pointer' : 'default'; });
+  if (typeof ensureTownFolk === 'function') ensureTownFolk();
   this.placePeople();
   this.greet();
   this.renderButtons();
@@ -48,10 +49,11 @@ TownView.sync = function () {
 
 // ---------------------------------------------------------------- people in the street
 TownView.placePeople = function () {
+  if (typeof ensureTownFolk === 'function') ensureTownFolk();
   const folk = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !c.evil && isAdult(c))
     .sort((a, b) => b.level - a.level).slice(0, 7);
   const kids = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !isAdult(c)).slice(0, 2);
-  const spots = [[-1.5, 2.6], [1.4, 3.0], [-0.5, 3.8], [0.8, 4.4], [-1.8, 5.2], [1.7, 5.8], [-0.2, 6.6], [0.4, 3.4], [-1.0, 7.2]];
+  const spots = [[-1.55, 2.7], [1.45, 3.15], [-0.35, 4.55], [1.05, 5.45], [-1.7, 6.35], [1.55, 7.15], [-0.25, 7.85], [0.55, 3.85], [-1.05, 6.9]];
   this.people = [...folk, ...kids].map((c, i) => ({ c, x: spots[i % spots.length][0], z: spots[i % spots.length][1], face: R.chance(0.5) ? 1 : -1 }));
 };
 
@@ -206,6 +208,9 @@ TownView.tradeProps = function () {
     { kind: 'goods', x: -1.15, z: 4.4 },
     { kind: 'sign', x: 1.55, z: 2.7 },
     { kind: 'smoke', x: 1.2, z: 5.2 },
+    { kind: 'stall', x: -1.25, z: 5.85, cloth: '#6a3a28' },
+    { kind: 'goods', x: 1.2, z: 6.35 },
+    { kind: 'sign', x: -1.55, z: 4.95 },
   ];
 };
 TownView.drawTrade = function (c, tr) {
@@ -315,7 +320,8 @@ TownView.streetMood = function () {
   if (E === 'golden') return 'Music drifts from every window.';
   const people = (this.people || []).length;
   const trade = this.tradeProps().some((tr) => tr.kind === 'stall' || tr.kind === 'goods' || tr.kind === 'sign');
-  if (people && trade) return 'The street hums with trade and gossip.';
+  if (people >= 3 && trade) return 'The street hums with trade and gossip.';
+  if (trade && people) return 'A few people stand among the stalls, and the lane is still thin.';
   if (trade) return 'Stalls and goods stand along the lane, and the street is quiet.';
   if (people) return 'A few people stand in the street, and the lane shows little trade.';
   return 'The street is thin and quiet.';

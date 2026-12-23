@@ -61,10 +61,11 @@
    const action=first?.isConnected?first:null;
    const kind=meta.kind||'menu',persistent=kind==='cave'||kind==='event'||!!top.locked;
    const nested=!!top.onback||this.modalStack.length>1||TownView.open||ChurchView.open||Campfire.open;
+   const inventory=top.scrKey==='inventory';
    const title=meta.title||top.el.querySelector('.scr-title b,h2,.cs-id b')?.textContent||'Menu';
-   const left=meta.back?'Back':persistent?(top.collapsed?'Show Menu':'Hide Menu'):nested?'Back':'Close Menu';
+   const left=meta.back?'Back':persistent?(top.collapsed?'Show Menu':'Hide Menu'):nested?'Back':inventory?'Close':'Close Menu';
    return {kind,title,icon:meta.icon||(kind==='cave'?'◈':kind==='event'?'⚑':'☷'),entry:top,collapsed:!!top.collapsed,
-    left,closeLabel:meta.back?'Back to start options':persistent?(top.collapsed?'Show '+(kind==='cave'?'cave':'event')+' menu':'Hide '+(kind==='cave'?'cave':'event')+' menu'):nested?'Back':'Close menu',locked:!!top.locked&&!persistent&&!meta.back,
+    left,closeLabel:meta.back?'Back to start options':persistent?(top.collapsed?'Show '+(kind==='cave'?'cave':'event')+' menu':'Hide '+(kind==='cave'?'cave':'event')+' menu'):nested?'Back':inventory?'Close':'Close menu',locked:!!top.locked&&!persistent&&!meta.back,
     close:()=>meta.back?meta.back():persistent?this.toggleTray(top):this.backModal(),right:meta.action?meta.action.label:action?this.trayActionLabel(action):persistent?'Choose Action':'Close',rightLabel:meta.action?meta.action.label:action?this.trayActionLabel(action):persistent?'Choose an action':'Close menu',sub:title.toUpperCase(),disabled:meta.action?!!meta.action.disabled:action? action.disabled:!!top.locked,
     primary:()=>{if(meta.action){if(!meta.action.disabled)meta.action.run();}else if(action){if(!action.disabled)action.click();}else if(!top.locked)this.closeModal();}};
   }
@@ -123,7 +124,7 @@
  };
  UI.updateChip=function(){
   oldChip.call(this);if(!this.mob?.signature||!G?.mcId)return;
-  const mc=ch(G.mcId);const here=$('#hereBtn');here.replaceChildren(...label('LOCATION',this.placeName()));
+  const mc=ch(G.mcId);const here=$('#hereBtn');here.replaceChildren(...label('LOCATION',this.locationWingName()));
   const context=this.signatureContext();
   const key=`${mc.id}:${context?.kind||'world'}:${context?.title||''}`;
   if(this.mob.sigCenter.dataset.key!==key){this.mob.sigCenter.dataset.key=key;const face=this.signatureMedallion(null,()=>this.trayRoot());if(context&&!['house','launch'].includes(context.kind))face.replaceChildren(this.contextGlyph(context),h('span',{class:'medallion-rim','aria-hidden':'true'}));face.setAttribute('aria-label',context?'Open '+context.title+' menu':'View House');this.mob.sigCenter.replaceChildren(face);}
