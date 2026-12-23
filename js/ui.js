@@ -352,7 +352,7 @@ UI.renderDrawer = function () {
   const hs = G.house;
   $('#drawer-crest').replaceChildren(
     Heraldry.canvas(hs.heraldry, 40),
-    h('div', { class: 'hv-name' }, h('b', {}, `House ${hs.name}`), h('small', {}, `${seasonName()} ${year()} · Gen ${hs.generation} · ${GD.ESTATE[hs.tier].name}`)),
+    h('div', { class: 'hv-name' }, h('b', {}, `House ${hs.name}`), h('small', {}, `${seasonName()} ${shownYear()} · Gen ${hs.generation} · ${GD.ESTATE[hs.tier].name}`)),
     h('div', { class: 'hv-stats' },
       h('span', { class: 'hv-gold', title: 'Gold' }, h('span', { class: 'coin', 'aria-hidden': 'true' }), h('b', {}, Math.round(hs.gold))),
       h('span', { title: 'Potions' }, '⚗', h('b', {}, hs.potions)),
@@ -611,8 +611,8 @@ UI.closeModalQuiet = function () {
 UI.placeName = function () {
   if (!G || !G.world || !G.world.map) return '';
   const t = this.hereTile ? this.hereTile() : tileAt(G.pos.x, G.pos.y);
-  return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? 'Your estate' : t.feature === 'ruins' ? 'Ruins'
-    : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? 'Beacon Shrine' : t.feature === 'church' ? Church.nameFor(t)
+  return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? 'Your estate' : t.feature === 'ruins' ? ruinPlaceName(t)
+    : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? 'Beacon Shrine' : t.feature === 'church' ? Church.mapName(t)
     : (Events.label && Events.label(t)) || (isWater(t) ? 'At sea' : GD.BIOMES[t.type].name);
 };
 UI.placeLayout = function () {
@@ -661,7 +661,7 @@ UI.updateChip = function () {
   $('#hudchip').replaceChildren(
     h('span', { class: 'hud-house' }, `House ${G.house.name}`),
     h('b', { class: 'hud-place' }, place),
-    h('span', { class: 'hud-date' }, `${seasonName()} ${year()} · `, h('b', { class: 'hud-gold' }, `${Math.round(G.house.gold)} gold`)),
+    h('span', { class: 'hud-date' }, `${seasonName()} ${shownYear()} · `, h('b', { class: 'hud-gold' }, `${Math.round(G.house.gold)} gold`)),
     // replaceChildren() would print a bare `false` as text when there is no hero
     !mc ? '' : h('span', { class: 'hud-health' },
       h('span', { class: 'hud-hero' }, mc.name),
@@ -813,7 +813,7 @@ UI.renderTop = function () {
   $('#topbar').replaceChildren(
     Heraldry.canvas(hs.heraldry, 54),
     h('div', { class: 'house' }, h('b', {}, `House ${hs.name}`), h('small', {}, `Generation ${hs.generation} · ${GD.ESTATE[hs.tier].name}`)),
-    h('div', { class: 'tb' }, h('small', {}, 'Year'), h('b', {}, `${seasonName()} ${year()}`)),
+    h('div', { class: 'tb' }, h('small', {}, 'Year'), h('b', {}, `${seasonName()} ${shownYear()}`)),
     h('div', { class: 'tb' }, h('small', {}, 'Era'), h('b', { style: `color:${E.color}` }, E.name), h('small', {}, w.era.type === 'golden' ? 'Victory!' : `${yearsLeft} yr left`)),
     h('div', { class: 'tb grow' }, h('small', {}, `Prosperity ${Math.round(w.prosperity)} / 95`), bar(w.prosperity, 100, 'pros')),
     h('div', { class: 'tb doom', title: `${GD.VILLAIN.name} will end the world in ${w.doom.year}` }, h('small', {}, 'Doom'), h('b', { class: doomYearsLeft() < 100 ? 'bad' : '' }, `${Math.max(0, doomYearsLeft())} yrs`), h('small', {}, `Wards ${w.doom.wards}/${GD.WARDS_NEEDED}`)),
@@ -1075,7 +1075,7 @@ UI.ruinsPanel = function (t) {
   const isQuest = q && q.type === 'seal' && q.x === t.x && q.y === t.y;
   const ready = pl >= lvl - 1 && G.party.length >= 2;
   return [
-    h('h3', {}, t.ruinOf ? `Ruins of ${t.ruinOf}` : 'Ancient Ruins'),
+    h('h3', {}, ruinPlaceName(t)),
     h('p', { class: 'dim' }, quiet ? `Cleared in ${t.clearedYear}. Something may return in time.` : 'Dark things gather here. Clearing it makes the land safer and brings great prestige.'),
     h('p', { class: ready ? 'dim' : 'bad' }, `Foes around level ${lvl} (your party: ${pl.toFixed(1)}). ${ready ? 'Your party looks ready.' : `Your party looks outmatched. Train, recruit or clear nearer ruins first. Death here is permanent.`}`),
     isQuest ? h('p', { class: 'good small' }, 'The Seal of Warding lies here. Its guardians are never far beyond your strength.') : null,
@@ -1887,6 +1887,11 @@ UI.timeline = function (d, onDone) {
     const k = clamp((performance.now() - t0) / dur, 0, 1);
     const yr = Math.floor(d.startYear + span * k);
     yearEl.textContent = yr;
+    this.yearsTurnYear = yr;
+    const hudDate = document.querySelector('.hud-date');
+    if (hudDate) hudDate.replaceChildren(`${seasonName()} ${yr} · `, h('b', { class: 'hud-gold' }, `${Math.round(G.house.gold)} gold`));
+    const topYear = document.querySelector('#topbar .tb b');
+    if (topYear) topYear.textContent = `${seasonName()} ${yr}`;
     fill.style.width = `${k * 100}%`;
     if (yr !== lastYr) { drawRoster(yr); lastYr = yr; }
     while (shown < events.length && events[shown].year <= yr) {
@@ -1899,6 +1904,7 @@ UI.timeline = function (d, onDone) {
     else finish();
   };
   const finish = () => {
+    this.yearsTurnYear = d.endYear;
     skipBtn.remove();
     const rows = people.map((c) => {
       const b = d.before[c.id];

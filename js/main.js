@@ -295,14 +295,14 @@ Game.matchmaker = function (who, opts = {}) {
   const body = h('div', {},
     opening ? h('p', { class: 'dim small' }, 'Step 7 of 8 · Choose your partner') : null,
     h('p', { class: 'dim' }, intro),
-    h('div', { class: 'choices partners' }, cands.map((c) => h('div', { class: 'choice' },
-      portrait(c, 110),
+    h('div', { class: 'choices partners' + (!opening && UI.isMobile && UI.isMobile() ? ' partners-compact' : '') }, cands.map((c) => h('div', { class: 'choice' },
+      portrait(c, !opening && UI.isMobile && UI.isMobile() ? 64 : 110),
       h('b', {}, c.name), h('small', {}, UI.charLine(c)),
-      h('small', {}, `${bodyText(c)}${c.condition ? ' · ' + GD.CONDITIONS[c.condition].name : ''}`),
-      h('small', {}, `${GD.BIRTH[birthKey(c)].name}${c.trait ? ' · ' + GD.TRAITS[c.trait].name : ''} · L${c.level} · Power ${power(c)}`),
-      h('small', { class: 'dim' }, STATS.map((k) => `${STAT_NAMES[k]} ${stat(c, k).toFixed(0)}`).join(' · ')),
-      h('small', { class: 'dim' }, `${orientationText(c)}`),
-      h('small', { class: 'dim' }, `Children would come of age at ~${GD.RACES[c.race].maturity} (if ${GD.RACES[c.race].name})`),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', {}, `${bodyText(c)}${c.condition ? ' · ' + GD.CONDITIONS[c.condition].name : ''}`),
+      !opening && UI.isMobile && UI.isMobile() ? h('small', {}, `${GD.BIRTH[birthKey(c)].name} · L${c.level}`) : h('small', {}, `${GD.BIRTH[birthKey(c)].name}${c.trait ? ' · ' + GD.TRAITS[c.trait].name : ''} · L${c.level} · Power ${power(c)}`),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', { class: 'dim' }, STATS.map((k) => `${STAT_NAMES[k]} ${stat(c, k).toFixed(0)}`).join(' · ')),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', { class: 'dim' }, `${orientationText(c)}`),
+      !opening && UI.isMobile && UI.isMobile() ? null : h('small', { class: 'dim' }, `Children would come of age at ~${GD.RACES[c.race].maturity} (if ${GD.RACES[c.race].name})`),
       note(c),
       act(opening ? 'Choose' : kinMode ? 'Marry' : `Marry (${c.dowry}g)`, () => done(c), { cls: 'hl', disabled: !opening && !kinMode && G.house.gold < c.dowry })))),
     kinMode && !cands.length ? h('p', { class: 'dim' }, `${who.name} has no unmarried adult kin.`) : null,
@@ -1080,14 +1080,31 @@ Game.succession = function () {
     ids: [heir.id, dead.id],
   }));
   UI.timeline({ dead, heir, startYear, endYear: year(), events: inheritEvents.concat(events), before, people: people.map((c) => c.id), lineEnded, inherited: this.inheritedGear || [] }, () => {
+    UI.yearsTurnYear = null;
     if (lineEnded) return this.lineEnd(dead);
     Render.camInit = false;
     G.pendingHeirStash = !!(this.inheritedGear && this.inheritedGear.length);
     G.pendingHeirCount = (this.inheritedGear || []).length;
     G.pendingHeirToast = G.pendingHeirStash;
-    if (!spouseOf(heir) && isAdult(heir)) this.choosePartner(false);
-    else this.after();
+    const next = () => {
+      if (!spouseOf(heir) && isAdult(heir)) this.choosePartner(false);
+      else this.after();
+    };
+    this.showHeirHandover(heir, next);
   });
+};
+
+Game.showHeirHandover = function (heir, next) {
+  const locked = (this.inheritedGear || []).filter((it) => Equip.isRarePlus(it) && heir && !Equip.canWear(heir, it));
+  if (!heir || !locked.length) return next();
+  const cls = classOf(heir).name;
+  const lines = locked.map((it) => `${heir.name} cannot wear ${Equip.rarityInfo(it).name} ${it.name}. It stays in the House stash.`);
+  const go = () => { UI.closeModal(); next(); };
+  UI.modal([
+    h('p', {}, `${heir.name} leads as ${cls}.`),
+    ...lines.map((text) => h('p', {}, text)),
+    act('Continue', go, { cls: 'hl' }),
+  ], { title: 'House stash', locked: true, tray: { kind: 'handover', title: 'House stash', action: { label: 'Continue', run: go } } });
 };
 
 Game.lineEnd = function (dead) {

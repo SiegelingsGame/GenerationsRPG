@@ -10,7 +10,7 @@ body.fab-ui.has-game:not(.in-battle):not(.opening-cutscene-active) #mobilebar { 
 .fab-ui .hud-mini { width:52px; height:52px; flex:none; border-radius:50%; border:2px solid var(--pcg-gold); box-shadow:0 0 0 3px #0b1427; }
 .fab-ui #hudchip { display:grid; grid-template-columns:1fr auto; gap:3px 8px; padding:0; border:0; width:100%; min-width:0; color:#f5efdf; background:transparent; text-align:left; font:12px Georgia,serif; }
 .fab-ui .hud-house { grid-column:1; font-size:10px; text-transform:uppercase; letter-spacing:1.4px; color:var(--pcg-gold); }
-.fab-ui .hud-place { grid-row:2; font-size:19px; }
+.fab-ui .hud-place { grid-row:2; font-size:19px; white-space:normal; overflow:visible; text-overflow:unset; line-height:1.15; }
 .fab-ui .hud-date { grid-column:2; grid-row:1; font-size:11px; }
 .fab-ui .hud-health { grid-column:1 / -1; grid-row:3; font-size:11px; }
 .fab-ui .hud-health meter { width:64px; height:6px; }
@@ -70,7 +70,7 @@ body.fab-ui.in-battle .signature-battle-banner { display:flex; align-items:cente
 .fab-ui #sheet .signature-actions { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
 .fab-ui #sheet button.signature-card { display:block; min-height:74px; width:100%; padding:8px 10px; text-align:left; color:#f0e5d8; border:1px solid #ac8d5d; border-left:3px solid #dfb4b3; border-radius:4px 12px 4px 12px; background:linear-gradient(125deg,#362c46,#142038); font:bold 14px/1.25 Georgia,serif; margin:0; }
 .fab-ui #sheet button.signature-card[hidden] { display:none; }
-.fab-ui #sheet button.signature-card small { color:#c7c3cd; font:10px/1.3 Georgia,serif; margin-top:4px; max-height:26px; overflow:hidden; }
+.fab-ui #sheet button.signature-card small { color:#c7c3cd; font:10px/1.3 Georgia,serif; margin-top:4px; max-height:none; overflow:visible; white-space:normal; }
 .signature-card-type { display:flex; align-items:center; justify-content:space-between; gap:4px; color:#e5b6bd; font:8px Georgia,serif; letter-spacing:1px; margin-bottom:5px; }
 .signature-cost { color:#162335; border-radius:8px; background:#b7d4de; padding:3px 5px; font:bold 9px Georgia,serif; white-space:nowrap; }
 .fab-ui #sheet button.sig-protection { background:linear-gradient(125deg,#214248,#132b35); border-left-color:#90d3ca; }

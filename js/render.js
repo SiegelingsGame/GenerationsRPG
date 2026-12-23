@@ -298,17 +298,14 @@ Render.drawTravelCoach = function () {
   c.fillStyle = `rgba(255, 220, 140, ${0.35 + pulse})`;
   c.beginPath(); c.ellipse(tip.x, tip.y, 18, 9, 0, 0, Math.PI * 2); c.fill();
   c.font = '600 11px Georgia, serif'; c.textAlign = 'center';
-  c.fillStyle = 'rgba(12,10,16,0.75)';
-  const label = `Road to ${town.name}`;
-  const tw = c.measureText(label).width + 10;
-  c.fillRect(tip.x - tw / 2, tip.y - 78, tw, 16);
-  c.fillStyle = '#ffe9a8'; c.fillText(label, tip.x, tip.y - 66);
+  this._coachLabel = { label: `Road to ${town.name}`, p: tip };
   c.restore();
 };
 
 // The seamless landscape: a painted terrain texture laid out in the 2.5D view, with trees, peaks,
 // settlements and parties standing upright on it, sorted by depth.
 Render.drawWorld = function () {
+  this._coachLabel = null;
   if (LS.ensure()) return this.drawLandscape();
   this.flat = false;
   return this.drawWorldTiles();
@@ -386,6 +383,7 @@ Render.drawLandscape = function () {
   // labels — soft ground rings help settlements read as places, not stickers
   c.font = '600 12px Georgia, serif';
   c.textAlign = 'center';
+  this._labelQueue = [];
   for (const t of map.tiles) {
     if (!t.feature) continue;
     const p = this.iso(t.x, t.y, 0);
@@ -396,14 +394,7 @@ Render.drawLandscape = function () {
     }
     // nearby place owns this spot as a live nametag chip
     if (typeof LocationPrompt !== 'undefined' && LocationPrompt.hidesLabel(t)) continue;
-    const town = t.feature === 'town' ? G.world.towns[t.townIdx] : null;
-    const label = town ? `${town.name}${town.size >= 4 ? ' ★' : ''}` : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.nameFor(t)
-      : Events.label(t) ? Events.label(t) : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? (t.lit ? 'Beacon (lit)' : 'Beacon Shrine')
-        : `${t.ruinOf ? 'Ruins of ' + t.ruinOf : 'Ruins'}${t.cleared ? ' (cleared)' : ''}`;
-    const w = c.measureText(label).width + 10;
-    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(p.x - w / 2, p.y - 62, w, 17);
-    c.fillStyle = t.feature === 'estate' ? '#ffd98a' : '#f2ead8';
-    c.fillText(label, p.x, p.y - 49);
+    this.queuePlaceLabel(t, p);
   }
   Living.drawLabels(this);
   const q = G.world.doom && G.world.doom.quest;
@@ -415,6 +406,7 @@ Render.drawLandscape = function () {
   }
   if (spiritCam && OpeningCutscene.spirit.stage !== 'mother') this.drawSpiritFlight(OpeningCutscene.spirit);
   c.restore();
+  this.drawQueuedPlaceLabels();
   this.drawCompass();
   this.drawMinimap();
   const v = c.createRadialGradient(this.w / 2, this.h / 2, this.h * 0.35, this.w / 2, this.h / 2, this.h * 0.9);
@@ -831,21 +823,14 @@ Render.drawWorldTiles = function () {
   // labels
   c.font = '600 12px Georgia, serif';
   c.textAlign = 'center';
+  this._labelQueue = [];
   for (const t of map.tiles) {
     if (!t.feature) continue;
     if (typeof LocationPrompt !== 'undefined' && LocationPrompt.hidesLabel(t)) continue;
     const p = this.iso(t.x, t.y, t.h);
     const zx = (p.x - this.w / 2) * this.zoom + this.w / 2, zy = (p.y - this.h / 2) * this.zoom + this.h / 2;
     if (zx < -60 || zx > this.w + 60 || zy < -60 || zy > this.h + 100) continue;
-    const town = t.feature === 'town' ? G.world.towns[t.townIdx] : null;
-    const label = town ? `${town.name}${town.size >= 4 ? ' ★' : ''}` : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.nameFor(t)
-      : Events.label(t) ? Events.label(t) : t.feature === 'spire' ? 'The Black Spire' : t.feature === 'shrine' ? (t.lit ? 'Beacon (lit)' : 'Beacon Shrine')
-        : `${t.ruinOf ? 'Ruins of ' + t.ruinOf : 'Ruins'}${t.cleared ? ' (cleared)' : ''}`;
-    c.fillStyle = 'rgba(0,0,0,0.55)';
-    const w = c.measureText(label).width + 10;
-    c.fillRect(p.x - w / 2, p.y - 70, w, 17);
-    c.fillStyle = t.feature === 'estate' ? '#ffd98a' : '#f2ead8';
-    c.fillText(label, p.x, p.y - 57);
+    this.queuePlaceLabel(t, p);
   }
   Living.drawLabels(this);
   if (typeof Notices !== 'undefined') {
@@ -869,6 +854,7 @@ Render.drawWorldTiles = function () {
   }
   if (spiritCam && OpeningCutscene.spirit.stage !== 'mother') this.drawSpiritFlight(OpeningCutscene.spirit);
   c.restore();
+  this.drawQueuedPlaceLabels();
   // compass: which way is north on the rotated map
   this.drawCompass();
   this.drawMinimap();
@@ -984,6 +970,117 @@ Render.drawTile = function (t, onPath) {
   }
 };
 
+Render.mapLabel = function (t) {
+  if (t.feature === 'town') {
+    const town = G.world.towns[t.townIdx];
+    return town ? `${town.name}${town.size >= 4 ? ' ★' : ''}` : '';
+  }
+  if (t.feature === 'estate') return `House ${G.house.name}`;
+  if (t.feature === 'church') return Church.mapName(t);
+  if (typeof Events !== 'undefined' && Events.label(t)) return Events.label(t);
+  if (t.feature === 'spire') return 'The Black Spire';
+  if (t.feature === 'shrine') return t.lit ? 'Beacon (lit)' : 'Beacon Shrine';
+  if (t.feature === 'ruins') return `${ruinPlaceName(t)}${t.cleared ? ' (cleared)' : ''}`;
+  return '';
+};
+Render.queuePlaceLabel = function (t, p) {
+  const label = this.mapLabel(t);
+  if (!label) return;
+  this._labelQueue = this._labelQueue || [];
+  this._labelQueue.push({ t, p, label });
+};
+Render.labelBlockers = function () {
+  const canvas = this.canvas;
+  const origin = canvas ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+  const boxes = [];
+  const add = (el) => {
+    if (!el || el.hidden) return;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) return;
+    boxes.push({ x: r.left - origin.left - 4, y: r.top - origin.top - 4, w: r.width + 8, h: r.height + 8 });
+  };
+  add(document.querySelector('.hud-header'));
+  add(document.getElementById('guide-goal'));
+  add(document.querySelector('.fab-rail'));
+  add(document.querySelector('.signature-tray'));
+  add(document.querySelector('.world-signature'));
+  if (typeof LocationPrompt !== 'undefined') add(LocationPrompt.el);
+  const mini = document.querySelector('canvas.minimap, #minimap, .hud-mini');
+  if (mini && mini.id !== 'view' && !(UI.isMobile && UI.isMobile())) add(mini);
+  if (!(UI.isMobile && UI.isMobile()) && this.w >= 700) {
+    const size = Math.min(150, this.w * 0.22);
+    boxes.push({ x: 4, y: 4, w: size + 16, h: size + 16 });
+  }
+  return boxes;
+};
+Render.drawQueuedPlaceLabels = function () {
+  const c = this.ctx;
+  const queue = (this._labelQueue || []).slice();
+  this._labelQueue = [];
+  if (this._coachLabel) {
+    queue.push({ t: { feature: 'coach' }, p: this._coachLabel.p, label: this._coachLabel.label });
+    this._coachLabel = null;
+  }
+  const zoom = this.zoom || 1;
+  const rank = { estate: 0, town: 1, spire: 2, church: 3, ruins: 4, shrine: 5, coach: 6 };
+  queue.sort((a, b) => (rank[a.t.feature] ?? 7) - (rank[b.t.feature] ?? 7));
+  const canvas = this.canvas;
+  const origin = canvas ? canvas.getBoundingClientRect() : { left: 0, top: 0 };
+  const blockers = this.labelBlockers();
+  const rail = document.querySelector('.fab-rail');
+  const dock = document.querySelector('.signature-tray, .world-signature');
+  const railBox = rail ? rail.getBoundingClientRect() : null;
+  const dockBox = dock ? dock.getBoundingClientRect() : null;
+  const leftSafe = 8;
+  const rightSafe = railBox ? railBox.left - origin.left - 8 : this.w - 12;
+  const topSafe = 8;
+  const botSafe = dockBox ? dockBox.top - origin.top - 8 : this.h - 12;
+  const placed = [];
+  const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  const fits = (box) => box.x >= leftSafe && box.y >= topSafe && box.x + box.w <= rightSafe && box.y + box.h <= botSafe
+    && !blockers.some((b) => overlaps(box, b)) && !placed.some((b) => overlaps(box, b));
+  c.save();
+  c.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  for (const item of queue) {
+    let size = 12;
+    c.font = `600 ${size}px Georgia, serif`;
+    let tw = Math.ceil(c.measureText(item.label).width) + 12;
+    while (tw > rightSafe - leftSafe - 4 && size > 10) {
+      size -= 1;
+      c.font = `600 ${size}px Georgia, serif`;
+      tw = Math.ceil(c.measureText(item.label).width) + 12;
+    }
+    const sh = 18;
+    const lift = item.t.feature === 'spire' ? 168 : item.t.feature === 'church' ? 74 : item.t.feature === 'coach' ? 92 : 64;
+    const baseX = (item.p.x - this.w / 2) * zoom + this.w / 2;
+    const baseY = (item.p.y - lift - this.h / 2) * zoom + this.h / 2;
+    const tries = [];
+    for (let dy = 0; dy >= -96; dy -= 20) tries.push([0, dy]);
+    for (let dy = 20; dy <= 80; dy += 20) tries.push([0, dy]);
+    for (const dx of [-36, 36, -72, 72, -108, 108]) {
+      tries.push([dx, 0], [dx, -20], [dx, 20], [dx, -40]);
+    }
+    let chosen = null;
+    for (const [dx, dy] of tries) {
+      let sx = baseX + dx;
+      let sy = baseY + dy;
+      sx = clamp(sx, leftSafe + tw / 2, rightSafe - tw / 2);
+      sy = clamp(sy, topSafe + sh, botSafe);
+      const box = { x: sx - tw / 2, y: sy - sh + 4, w: tw, h: sh };
+      if (fits(box)) { chosen = { sx, sy, box }; break; }
+    }
+    if (!chosen) continue;
+    placed.push(chosen.box);
+    c.font = `600 ${size}px Georgia, serif`;
+    c.fillStyle = 'rgba(8,10,16,0.72)';
+    c.fillRect(chosen.box.x, chosen.box.y, chosen.box.w, chosen.box.h);
+    c.fillStyle = item.t.feature === 'estate' ? '#ffd98a' : item.t.feature === 'coach' ? '#ffe9a8' : '#f2ead8';
+    c.fillText(item.label, chosen.sx, chosen.sy);
+  }
+  c.restore();
+};
 Render.drawFeature = function (t) {
   const c = this.ctx;
   const p = this.iso(t.x, t.y, t.h);
@@ -1028,7 +1125,7 @@ Render.drawFeature = function (t) {
   WorldArt.drawSite(this, t);
   if (t.feature === 'town') this.drawTown(p, G.world.towns[t.townIdx]);
   if (t.feature === 'estate') this.drawEstate(p, G.house.tier);
-  if (t.feature === 'ruins') this.drawRuins(p, t.cleared);
+  if (t.feature === 'ruins') this.drawRuins(p, t.cleared, t);
   if (t.feature === 'spire') this.drawSpire(p);
   if (t.feature === 'shrine') this.drawShrine(p, t.lit);
   if (t.feature === 'church') this.drawChurch(p, t);
@@ -1047,14 +1144,21 @@ Render.drawPalm = function (x, y, s) {
 };
 Render.drawSpire = function (p) {
   const c = this.ctx;
-  c.fillStyle = '#1a1020';
-  c.beginPath(); c.moveTo(p.x - 14, p.y + 6); c.lineTo(p.x - 4, p.y - 70); c.lineTo(p.x, p.y - 92); c.lineTo(p.x + 4, p.y - 70); c.lineTo(p.x + 14, p.y + 6); c.closePath(); c.fill();
-  c.fillStyle = '#2c1838';
-  c.beginPath(); c.moveTo(p.x, p.y - 92); c.lineTo(p.x + 4, p.y - 70); c.lineTo(p.x + 14, p.y + 6); c.lineTo(p.x + 2, p.y + 8); c.closePath(); c.fill();
-  const glow = 0.5 + Math.sin(this.t / 350) * 0.3;
+  c.fillStyle = 'rgba(20, 8, 28, 0.35)';
+  c.beginPath(); c.ellipse(p.x, p.y + 8, 28, 10, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#3a2450';
+  c.beginPath(); c.moveTo(p.x - 26, p.y + 8); c.lineTo(p.x - 10, p.y - 118); c.lineTo(p.x, p.y - 156); c.lineTo(p.x + 10, p.y - 118); c.lineTo(p.x + 26, p.y + 8); c.closePath(); c.fill();
+  c.fillStyle = '#241433';
+  c.beginPath(); c.moveTo(p.x, p.y - 156); c.lineTo(p.x + 10, p.y - 118); c.lineTo(p.x + 26, p.y + 8); c.lineTo(p.x + 6, p.y + 10); c.closePath(); c.fill();
+  c.fillStyle = '#5a3878';
+  c.beginPath(); c.moveTo(p.x - 16, p.y - 108); c.lineTo(p.x, p.y - 148); c.lineTo(p.x + 16, p.y - 108); c.closePath(); c.fill();
+  const glow = 0.55 + Math.sin(this.t / 350) * 0.3;
+  c.fillStyle = `rgba(210,120,255,${0.35 + glow * 0.25})`;
+  c.beginPath(); c.arc(p.x, p.y - 150, 16 + glow * 4, 0, Math.PI * 2); c.fill();
+  c.fillStyle = `rgba(236,190,255,${glow})`;
+  c.beginPath(); c.arc(p.x, p.y - 150, 6 + glow * 2, 0, Math.PI * 2); c.fill();
   c.fillStyle = `rgba(190,80,255,${glow})`;
-  c.beginPath(); c.arc(p.x, p.y - 60, 3, 0, Math.PI * 2); c.fill();
-  c.beginPath(); c.arc(p.x, p.y - 94, 4 + glow * 3, 0, Math.PI * 2); c.fill();
+  c.fillRect(p.x - 3, p.y - 92, 6, 18);
 };
 Render.drawShrine = function (p, lit) {
   const c = this.ctx;
@@ -1154,14 +1258,29 @@ Render.drawEstate = function (p, tier) {
   Heraldry.paint(c, G.house.heraldry, bx, by - 8, 22, 15);
 };
 
-Render.drawRuins = function (p, cleared) {
+Render.drawRuins = function (p, cleared, t) {
   const c = this.ctx;
   const stone = eraTint(cleared ? '#9d9a8c' : '#6f6a78');
-  this.drawBox(p.x - 12, p.y, 0.25, 0.25, 22, stone, stone);
-  this.drawBox(p.x + 12, p.y, 0.25, 0.25, 16, stone, stone);
-  this.drawBox(p.x, p.y + 8, 0.6, 0.3, 6, stone, stone);
-  c.fillStyle = stone;
-  c.fillRect(p.x - 14, p.y - 24, 28, 5);
+  const kind = t && t.ruinKind != null ? t.ruinKind : (((t && t.x) || 0) * 3 + ((t && t.y) || 0) * 5) % 3;
+  if (kind === 1) {
+    this.drawBox(p.x - 16, p.y + 2, 0.22, 0.22, 12, stone, stone);
+    this.drawBox(p.x + 4, p.y, 0.5, 0.28, 8, stone, stone);
+    c.fillStyle = stone;
+    c.fillRect(p.x - 18, p.y - 16, 10, 18);
+    c.fillRect(p.x + 8, p.y - 10, 14, 6);
+  } else if (kind === 2) {
+    this.drawBox(p.x, p.y + 4, 0.7, 0.32, 5, stone, stone);
+    c.fillStyle = stone;
+    c.fillRect(p.x - 4, p.y - 28, 7, 30);
+    c.fillRect(p.x - 10, p.y - 30, 20, 5);
+    this.drawBox(p.x + 14, p.y, 0.2, 0.2, 10, stone, stone);
+  } else {
+    this.drawBox(p.x - 12, p.y, 0.25, 0.25, 22, stone, stone);
+    this.drawBox(p.x + 12, p.y, 0.25, 0.25, 16, stone, stone);
+    this.drawBox(p.x, p.y + 8, 0.6, 0.3, 6, stone, stone);
+    c.fillStyle = stone;
+    c.fillRect(p.x - 14, p.y - 24, 28, 5);
+  }
   if (!cleared) {
     const pulse = 0.4 + Math.sin(this.t / 400) * 0.2;
     c.fillStyle = `rgba(160,110,255,${pulse})`;

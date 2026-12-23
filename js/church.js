@@ -38,6 +38,10 @@ Church.nameFor = function (t) {
   const big = town && town.size >= 4;
   return `${big ? 'Cathedral' : 'Chapel'} of ${g.name}`;
 };
+Church.mapName = function (t) {
+  const town = G.world.towns[t.churchTown];
+  return town ? `${Church.nameFor(t)} · ${town.name}` : Church.nameFor(t);
+};
 // Beside most towns, a church on open ground a short walk away. Runs once per world (and on old saves).
 Church.ensure = function () {
   const w = G.world;
@@ -64,6 +68,8 @@ Church.ensure = function () {
     if (!spots.length) return;
     const t = R.pick(spots);
     t.feature = 'church'; t.churchTown = i; t.god = this.godFor(t);
+    const nearChurch = features.filter((o) => o.feature === 'church').sort((a, b) => (Math.abs(a.x - t.x) + Math.abs(a.y - t.y)) - (Math.abs(b.x - t.x) + Math.abs(b.y - t.y)))[0];
+    t.churchKind = nearChurch && nearChurch.churchKind != null ? (nearChurch.churchKind + 1) % 3 : (t.x * 5 + t.y * 3) % 3;
     features.push(t);
   });
 };
@@ -478,21 +484,36 @@ function hexA(hex, a) {
 // ---------------------------------------------------------------- the church on the map
 Render.drawChurch = function (p, t) {
   const c = this.ctx, g = GD.GODS[t.god] || GD.GODS.aurel;
-  this.drawBox(p.x - 2, p.y, 0.55, 0.3, 18, eraTint('#cfc4b2'), eraTint('#5a4a5a'), 10);
-  // bell tower
-  this.drawBox(p.x + 10, p.y - 2, 0.2, 0.2, 34, eraTint('#d8cdbb'), eraTint('#4a3a4a'), 12);
-  c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
-  c.beginPath(); c.moveTo(p.x + 10, p.y - 52); c.lineTo(p.x + 10, p.y - 60); c.moveTo(p.x + 7, p.y - 57); c.lineTo(p.x + 13, p.y - 57); c.stroke();
-  // a glint of coloured glass
+  const town = G.world.towns[t.churchTown];
+  const big = town && town.size >= 4;
+  if (t.churchKind == null) t.churchKind = (t.x * 5 + t.y * 3) % 3;
+  const kind = t.churchKind;
+  const wall = eraTint('#cfc4b2'), shadeWall = eraTint('#5a4a5a'), tower = eraTint('#d8cdbb');
+  if (kind === 0) {
+    this.drawBox(p.x - 2, p.y, big ? 0.7 : 0.55, 0.3, big ? 24 : 18, wall, shadeWall, 10);
+    this.drawBox(p.x + 10, p.y - 2, 0.2, 0.2, big ? 46 : 34, tower, eraTint('#4a3a4a'), 12);
+    c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(p.x + 10, p.y - (big ? 64 : 52)); c.lineTo(p.x + 10, p.y - (big ? 74 : 60)); c.moveTo(p.x + 7, p.y - (big ? 69 : 57)); c.lineTo(p.x + 13, p.y - (big ? 69 : 57)); c.stroke();
+  } else if (kind === 1) {
+    this.drawBox(p.x, p.y + 2, big ? 0.85 : 0.7, 0.38, big ? 22 : 16, wall, shadeWall, 8);
+    this.drawBox(p.x - 14, p.y, 0.22, 0.22, big ? 40 : 30, tower, eraTint('#4a3a4a'), 10);
+    c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(p.x - 14, p.y - (big ? 56 : 46)); c.lineTo(p.x - 14, p.y - (big ? 66 : 54)); c.stroke();
+  } else {
+    this.drawBox(p.x - 8, p.y, big ? 0.42 : 0.32, 0.28, big ? 28 : 20, wall, shadeWall, 9);
+    this.drawBox(p.x + 10, p.y + 2, big ? 0.42 : 0.32, 0.28, big ? 36 : 26, tower, eraTint('#4a3a4a'), 9);
+    c.strokeStyle = '#e6c06a'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(p.x + 10, p.y - (big ? 52 : 42)); c.lineTo(p.x + 10, p.y - (big ? 62 : 50)); c.stroke();
+  }
   const k = 0.65 + Math.sin(this.t / 600 + t.x) * 0.25;
-  c.fillStyle = hexA(g.glass[0], k); c.beginPath(); c.arc(p.x - 6, p.y - 16, 3, 0, Math.PI * 2); c.fill();
+  c.fillStyle = hexA(g.glass[0], k); c.beginPath(); c.arc(p.x - 6, p.y - 16, big ? 4 : 3, 0, Math.PI * 2); c.fill();
 };
 
 // ---------------------------------------------------------------- the Here panel for a church
 UI.churchPanel = function (t) {
   const g = GD.GODS[t.god], n = Church.unburied().length;
   return [
-    h('h3', {}, Church.nameFor(t)),
+    h('h3', {}, Church.mapName(t)),
     h('p', { class: 'dim' }, `A house of ${g.name}, ${g.title}, god of ${g.domain}. Pray for fortune, take in an orphan, or bury your dead.`),
     act('Enter the church', () => ChurchView.start(t), { cls: 'hl', sub: n ? `${n} of your dead wait to be buried` : 'pray · orphanage · churchyard' }),
   ];

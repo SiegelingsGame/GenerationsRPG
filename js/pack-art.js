@@ -177,15 +177,53 @@ const WorldArt = {
   room(kind,seed) {
     const cv=h('canvas',{width:384,height:240,class:'generated-room',role:'img','aria-label':`Generated ${kind} interior`});
     const draw=()=>{
-      const c=cv.getContext('2d');c.imageSmoothingEnabled=false;c.fillStyle='#5b402a';c.fillRect(0,0,384,240);
-      if(PackArt.ready('floor')) {const pattern=c.createPattern(PackArt.images.floor,'repeat');c.fillStyle=pattern;c.fillRect(12,28,360,200);}
-      c.fillStyle='#382d27';c.fillRect(0,0,384,28);c.fillRect(0,0,12,240);c.fillRect(372,0,12,240);
-      this.prop(c,3,192,207,120);
-      for(const prop of this.roomPlan(kind,seed))this.prop(c,prop.id,prop.x,prop.y+34,64);
-      c.fillStyle='#c8a16a';c.fillRect(168,228,48,12); // clear central entrance and aisle
-      c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText(kind==='market'?'Trading hall':kind==='estate'?'House library & hall':'Tavern common room',192,18);
+      const c=cv.getContext('2d');c.imageSmoothingEnabled=false;
+      if(kind==='market') this.drawMarketRoom(c,seed);
+      else if(kind==='estate') this.drawEstateRoom(c,seed);
+      else this.drawTavernRoom(c,seed);
     };
-    draw();for(const key of ['props','floor'])if(!PackArt.ready(key))PackArt.images[key].addEventListener('load',draw,{once:true});return cv;
+    draw();return cv;
+  },
+  drawTavernRoom(c,seed) {
+    c.fillStyle='#3a2418';c.fillRect(0,0,384,240);
+    c.fillStyle='#5a3824';c.fillRect(12,28,360,200);
+    c.fillStyle='#2a1c14';c.fillRect(0,0,384,28);c.fillRect(0,0,12,240);c.fillRect(372,0,12,240);
+    c.fillStyle='rgba(255,170,70,0.18)';c.beginPath();c.ellipse(192,150,120,70,0,0,Math.PI*2);c.fill();
+    const tables=[[78,150],[192,168],[300,150]];
+    for(const [x,y] of tables){
+      c.fillStyle='#6b4228';c.fillRect(x-36,y-10,72,22);
+      c.fillStyle='#c9a15a';c.fillRect(x-28,y-16,10,8);c.fillRect(x+16,y-16,10,8);
+      c.fillStyle='#8a5a32';c.fillRect(x-30,y+12,8,16);c.fillRect(x+22,y+12,8,16);
+    }
+    c.fillStyle='#4a2818';c.fillRect(150,196,84,28);
+    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('Tavern common room',192,18);
+  },
+  drawMarketRoom(c,seed) {
+    c.fillStyle='#2c3328';c.fillRect(0,0,384,240);
+    c.fillStyle='#3e4a38';c.fillRect(12,28,360,200);
+    c.fillStyle='#243028';c.fillRect(0,0,384,28);c.fillRect(0,0,12,240);c.fillRect(372,0,12,240);
+    c.fillStyle='#6b4a2a';c.fillRect(36,118,312,54);
+    c.fillStyle='#8a6238';c.fillRect(36,108,312,14);
+    const bottles=['#7ec8a0','#d8c06a','#c45a4a','#7aa0d8','#e8e0c8','#b07ad0'];
+    for(let i=0;i<6;i++){
+      const x=58+i*48;
+      c.fillStyle=bottles[i];c.fillRect(x,78,16,30);
+      c.fillStyle='#f2ead8';c.fillRect(x+4,70,8,10);
+    }
+    c.fillStyle='#c4a46a';c.fillRect(70,132,40,22);c.fillRect(170,136,52,18);c.fillRect(270,130,46,24);
+    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('Potion stall',192,18);
+  },
+  drawEstateRoom(c,seed) {
+    c.fillStyle='#2a2430';c.fillRect(0,0,384,240);
+    c.fillStyle='#3a3344';c.fillRect(12,28,360,200);
+    c.fillStyle='#1c1822';c.fillRect(0,0,384,28);c.fillRect(0,0,12,240);c.fillRect(372,0,12,240);
+    c.fillStyle='#5a4630';c.fillRect(28,70,70,120);
+    c.fillStyle=(G.house&&G.house.color)||'#8b1e2d';c.fillRect(42,82,42,54);
+    c.fillStyle='#6a5040';c.fillRect(250,150,90,28);
+    c.fillStyle='#8a6a48';c.fillRect(262,128,66,24);
+    c.fillStyle='#3a2a22';c.fillRect(168,168,48,40);
+    c.fillStyle='rgba(255,140,60,0.55)';c.fillRect(176,176,32,22);
+    c.fillStyle='#f2ead8';c.font='12px Georgia';c.textAlign='center';c.fillText('House hall',192,18);
   },
   seedHere() {const t=tileAt(G.pos.x,G.pos.y);return this.hash(G.world.seed||812,t.x*8191+t.y*131);},
 };

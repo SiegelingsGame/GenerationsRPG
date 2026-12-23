@@ -23,8 +23,8 @@ const LocationPrompt = {
   },
 
   name(t) {
-    return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.nameFor(t) :
-      Events.label(t) || ({ ruins: 'Ruins', spire: 'The Black Spire', shrine: 'Beacon Shrine' }[t.feature]) || t.feature;
+    return t.feature === 'town' ? G.world.towns[t.townIdx].name : t.feature === 'estate' ? `House ${G.house.name}` : t.feature === 'church' ? Church.mapName(t) :
+      t.feature === 'ruins' ? ruinPlaceName(t) : Events.label(t) || ({ spire: 'The Black Spire', shrine: 'Beacon Shrine' }[t.feature]) || t.feature;
   },
 
   // glyph that blooms out of the nametag when you are close enough to act

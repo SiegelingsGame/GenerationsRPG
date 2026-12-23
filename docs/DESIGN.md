@@ -20,7 +20,7 @@
  │
  ├─► Yearly tick: aging, births, marriages, deaths, corruption, eras, income
  │
- └─► Protagonist dies ─► choose heir ─► TIMESKIP until heir comes of age
+ └─► Protagonist dies ─► named heir ─► TIMESKIP until heir comes of age
          (party ages, some die, flat stat growth, world simulates on)
          └─► play as the heir (generation +1) ───────────────────────────┘
 ```
@@ -91,7 +91,7 @@ A child's base stats are the average of (race base) and (both parents' effective
 
 **Battle death:** a character reduced to 0 HP is *Fallen*. After the battle each Fallen character makes a death roll (30% base; higher for elders, lower for youths, lower with a chapel). If the whole party is wiped out, every roll is harder.
 
-**Succession:** when the protagonist dies, you pick an heir from the living bloodline: children first, then grandchildren, then other blood relatives, then the surviving spouse as regent. If there is no one, the House ends (game over).
+**Succession:** when the protagonist dies, the heir is named by custom: the designated heir, or else the eldest of the blood. There is no death picker and no regency pick. If there is no one, the House ends (game over).
 
 **Timeskip:** the game skips forward until the heir comes of age (at least one year). Every simulated year:
 - the world ticks normally (births, deaths, eras, rivals),
@@ -165,7 +165,7 @@ The land goes through **eras**, each 6–15 years long:
 - **Quests:** each generation gets a quest: recover a Seal from a ruin, slay a Herald, rally three towns with deeds, raise a champion, or relight a beacon shrine on a far island.
 - **Wards:** every quest completed raises a Ward, and each Ward takes 3 levels off the Hollow King, which otherwise grows stronger every year. Seven Wards make it beatable.
 - **The final battle:** you can assault the Spire at any time. When the 1,000 years run out, the final battle happens wherever the House stands.
-- **The map:** a 44×44 world of mainland and islands, with grassland, forest, jungle, swamp, desert, tundra, hills and mountains.
+- **The map:** a 64×64 world of mainland and islands, with grassland, forest, jungle, swamp, desert, tundra, hills and mountains.
 - **Technology** arrives at thresholds whose timing differs every run, and some inventions never arrive at all:
   - sailing boats (~70–140 years in), needed to reach the islands
   - paved roads
@@ -253,8 +253,8 @@ The world moves only when your party moves.
 
 - Up to 4 party members against 1–4 enemies, in initiative order by AGI.
 - **Focus:** +1 per turn, max 3. Skills cost 2.
-- Actions: Attack, Signature Skill (set by the highest stat), Defend (halves damage, +1 focus), Potion, Flee (wild battles only).
-- Signature skills: **Cleave** (STR, hits all), **Flurry** (AGI, two hits with high crit), **Firebolt** (INT), **Mend** (WIL, heals), **Bulwark** (VIT, taunt + guard).
+- Actions: Attack or the class strike, such as Strategize or Arcane Bolt, plus Defend (halves damage, +1 focus), class skill cards, Potion, Flee (wild battles only).
+- The old Signature Skill set by the highest stat is not the live main action. Class wings and class skill cards carry the fight.
 - Your House retinue volleys an enemy at the start of each round.
 
 ## 8b. Classes
@@ -319,7 +319,7 @@ Implemented in the playable concept (`index.html`):
 - [x] Battle-only party popup actions; House enemy lore (familiarity damage/resist)
 - [x] Yearly world simulation: births, marriages, bastards, orphans, corruption, rivals
 - [x] Eras, prosperity, Golden Age victory
-- [x] Succession, heir choice and timeskip with flat growth
+- [x] Succession, named heir and timeskip with flat growth
 - [x] Estate tiers, upgrades, heirlooms, arranged matches
 - [x] Taverns: recruiting, courting, lineage research, legitimisation
 - [x] Remarriage after spouse death: Seek a new spouse / court / propose; prospect road event; monogamy enforced while spouse lives

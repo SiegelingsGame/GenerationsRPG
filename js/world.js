@@ -163,6 +163,7 @@ function initWorld() {
   });
   G.world.estate = { x: f.estate.x, y: f.estate.y };
   G.world.spire = { x: f.spire.x, y: f.spire.y };
+  ensureRuinNames();
   G.pos = { x: f.estate.x, y: f.estate.y };
   // technology arrives at different times each run, and sometimes not at all
   let last = 0;
@@ -178,6 +179,63 @@ function initWorld() {
 }
 
 function liveTowns() { return G.world.towns.filter((t) => !t.fallen); }
+function nearestTownTo(x, y) {
+  const towns = (G.world && G.world.towns) || [];
+  let best = null, dist = Infinity;
+  for (const town of towns) {
+    const d = Math.abs(town.x - x) + Math.abs(town.y - y);
+    if (d < dist) { best = town; dist = d; }
+  }
+  return best;
+}
+function ruinPlaceName(t) {
+  if (!t) return 'Ruins';
+  if (t.ruinOf) return `Ruins of ${t.ruinOf}`;
+  const near = t.ruinNear || (nearestTownTo(t.x, t.y) || {}).name;
+  return near ? `Ruins near ${near}` : 'Ancient Ruins';
+}
+function ruinCompass(dx, dy) {
+  if (Math.abs(dx) > Math.abs(dy)) return dx >= 0 ? 'east' : 'west';
+  if (dy > 0) return 'south';
+  if (dy < 0) return 'north';
+  return 'by';
+}
+function ensureRuinNames() {
+  if (!G || !G.world || !G.world.map) return;
+  const ruins = G.world.map.tiles.filter((t) => t.feature === 'ruins');
+  const used = new Set();
+  for (const t of ruins) {
+    if (t.ruinKind == null) t.ruinKind = (t.x * 3 + t.y * 5) % 3;
+    if (t.ruinOf) used.add(`Ruins of ${t.ruinOf}`);
+  }
+  const groups = new Map();
+  for (const t of ruins) {
+    if (t.ruinOf) continue;
+    const near = nearestTownTo(t.x, t.y);
+    const key = near ? near.name : '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({ t, near });
+  }
+  for (const list of groups.values()) {
+    for (const { t, near } of list) {
+      let nearName = near ? near.name : null;
+      let name = nearName ? `Ruins near ${nearName}` : 'Ancient Ruins';
+      if (near && (list.length > 1 || used.has(name))) {
+        nearName = `${near.name} ${ruinCompass(t.x - near.x, t.y - near.y)}`;
+        name = `Ruins near ${nearName}`;
+      }
+      if (used.has(name)) {
+        let n = 2;
+        const stem = near ? near.name : 'the wilds';
+        while (used.has(`Ruins near ${stem} ${n}`)) n++;
+        nearName = `${stem} ${n}`;
+        name = `Ruins near ${nearName}`;
+      }
+      t.ruinNear = nearName;
+      used.add(name);
+    }
+  }
+}
 function randomTownIdx() {
   const live = G.world.towns.map((t, i) => [t, i]).filter(([t]) => !t.fallen);
   const main = live.filter(([t]) => tileAt(t.x, t.y).land === G.world.mainland);

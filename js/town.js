@@ -51,7 +51,7 @@ TownView.placePeople = function () {
   const folk = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !c.evil && isAdult(c))
     .sort((a, b) => b.level - a.level).slice(0, 7);
   const kids = Object.values(G.chars).filter((c) => c.alive && c.status === 'npc' && c.town === this.idx && !isAdult(c)).slice(0, 2);
-  const spots = [[-1.6, 3.2], [1.5, 3.8], [-0.6, 5.2], [0.9, 6.4], [-1.9, 7.4], [1.8, 8.6], [-0.2, 9.8], [0.5, 4.6], [-1.1, 11]];
+  const spots = [[-1.5, 2.6], [1.4, 3.0], [-0.5, 3.8], [0.8, 4.4], [-1.8, 5.2], [1.7, 5.8], [-0.2, 6.6], [0.4, 3.4], [-1.0, 7.2]];
   this.people = [...folk, ...kids].map((c, i) => ({ c, x: spots[i % spots.length][0], z: spots[i % spots.length][1], face: R.chance(0.5) ? 1 : -1 }));
 };
 
@@ -73,7 +73,7 @@ TownView.buildings = function () {
       const nm = named[side].find((n) => Math.abs(n[1] - z) < 0.4);
       const len = nm ? nm[2] - nm[1] : 1.6 + rng(k) * 1.8;
       const hgt = (nm && nm[0] === 'hall' ? 5.2 : 2.6 + rng(k + 1) * (size >= 3 ? 2.6 : 1.4));
-      out.push({ side, z0: nm ? nm[1] : z, z1: (nm ? nm[1] : z) + len, hgt, kind: nm ? nm[0] : null, col: ['#c9b08a', '#d4c3a0', '#bfa57d', '#b89a74', '#d8cbb0', '#a99478'][Math.floor(rng(k + 2) * 6)], roof: ['#8c3b2a', '#5b4a8a', '#7a3022', '#4a5a6a', '#6b4a2a'][Math.floor(rng(k + 3) * 5)] });
+      out.push({ side, z0: nm ? nm[1] : z, z1: (nm ? nm[1] : z) + len, hgt, kind: nm ? nm[0] : null, col: ['#6d5a48', '#7a6552', '#5c4c40', '#74604c', '#685646', '#5a4a3e'][Math.floor(rng(k + 2) * 6)], roof: ['#5a241c', '#3a2a4a', '#4a221c', '#2c3844', '#3e2e1c'][Math.floor(rng(k + 3) * 5)] });
       z = (nm ? nm[2] : z + len) + 0.15;
       if (nm) named[side] = named[side].filter((n) => n !== nm);
       const next = named[side][0];
@@ -95,10 +95,10 @@ TownView.draw = function () {
   const t = this.t / 1000;
   // sky with the era's light
   const sky = c.createLinearGradient(0, 0, 0, this.hz);
-  sky.addColorStop(0, eraTint(E === 'war' ? '#6a4a4a' : E === 'famine' ? '#8a8676' : '#6f9ccc'));
-  sky.addColorStop(1, eraTint(E === 'war' ? '#c08060' : '#e8d6a8'));
+  sky.addColorStop(0, eraTint(E === 'war' ? '#3a2428' : E === 'famine' ? '#3e3a34' : '#2a3344'));
+  sky.addColorStop(1, eraTint(E === 'war' ? '#6a4038' : E === 'famine' ? '#6a6254' : '#8a7358'));
   c.fillStyle = sky; c.fillRect(0, 0, W, this.hz + 2);
-  c.fillStyle = 'rgba(255,255,255,0.55)';
+  c.fillStyle = 'rgba(210,200,180,0.18)';
   for (let i = 0; i < 4; i++) { const cx = ((i * 0.31 + t * 0.008) % 1.2 - 0.1) * W; c.beginPath(); c.ellipse(cx, this.hz * (0.2 + i * 0.12), 60, 14, 0, 0, Math.PI * 2); c.fill(); }
   // distant keep for cities
   if (this.town.size >= 4) {
@@ -109,16 +109,18 @@ TownView.draw = function () {
   }
   // street
   const g = c.createLinearGradient(0, this.hz, 0, H);
-  g.addColorStop(0, eraTint('#8a7f6e')); g.addColorStop(1, eraTint('#5e5446'));
+  g.addColorStop(0, eraTint('#4a433c')); g.addColorStop(1, eraTint('#2c2824'));
   c.fillStyle = g; c.fillRect(0, this.hz, W, H - this.hz);
   c.strokeStyle = 'rgba(0,0,0,0.12)'; c.lineWidth = 1;
   for (let z = 1.2; z < 40; z *= 1.18) { const a = this.proj(-6, 0, z), b = this.proj(6, 0, z); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
   for (let x = -3; x <= 3; x += 0.75) { const a = this.proj(x, 0, 1.1), b = this.proj(x, 0, 40); c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
   // houses and people, far to near
   this.hot = [];
-  const items = [...this.buildings().map((b) => ({ b, z: b.z0 })), ...this.people.map((p) => ({ p, z: p.z }))].sort((a, b) => b.z - a.z);
+  const trade = this.tradeProps();
+  const items = [...this.buildings().map((b) => ({ b, z: b.z0 })), ...trade.map((tr) => ({ tr, z: tr.z })), ...this.people.map((p) => ({ p, z: p.z }))].sort((a, b) => b.z - a.z);
   for (const it of items) {
     if (it.b) this.drawBuilding(c, it.b);
+    else if (it.tr) this.drawTrade(c, it.tr);
     else this.drawPerson(c, it.p);
   }
   // the end of the street: a well in the square
@@ -193,6 +195,43 @@ TownView.drawBuilding = function (c, b) {
   const mid = P(sx, b.hgt * 0.5, (b.z0 + b.z1) / 2);
   const lab = P(sx - out * 0.6, Math.min(b.hgt + 0.6, 4.2), b.z0 + 0.8);
   this.hot.push({ kind: b.kind, label: names[b.kind], lx: lab.x, ly: lab.y, poly: [a0, a1, t1, t0, f1, f0], mid });
+};
+TownView.tradeProps = function () {
+  const E = G.world.era.type;
+  if (E === 'war') return [{ kind: 'banner', x: -2.1, z: 3.4 }, { kind: 'smoke', x: 2.2, z: 4.2 }];
+  if (E === 'famine') return [{ kind: 'thin-stall', x: -2.0, z: 3.6 }];
+  return [
+    { kind: 'stall', x: -1.35, z: 3.1, cloth: '#8c2f2a' },
+    { kind: 'stall', x: 1.45, z: 3.7, cloth: '#3d5a40' },
+    { kind: 'goods', x: -1.15, z: 4.4 },
+    { kind: 'sign', x: 1.55, z: 2.7 },
+    { kind: 'smoke', x: 1.2, z: 5.2 },
+  ];
+};
+TownView.drawTrade = function (c, tr) {
+  const p = this.proj(tr.x, 0, tr.z);
+  const s = this.focal() / tr.z / 52;
+  if (tr.kind === 'stall' || tr.kind === 'thin-stall') {
+    const w = 52 * s, hgt = (tr.kind === 'thin-stall' ? 22 : 30) * s;
+    c.fillStyle = '#3a2a1c'; c.fillRect(p.x - w / 2, p.y - hgt, w, hgt);
+    c.fillStyle = tr.cloth || '#6a4a2a';
+    c.beginPath(); c.moveTo(p.x - w / 2 - 4, p.y - hgt); c.lineTo(p.x + w / 2 + 4, p.y - hgt); c.lineTo(p.x + w / 2, p.y - hgt - 10 * s); c.lineTo(p.x - w / 2, p.y - hgt - 10 * s); c.closePath(); c.fill();
+    c.fillStyle = '#c4a46a'; c.fillRect(p.x - w / 2 + 3, p.y - 8 * s, w - 6, 5 * s);
+  } else if (tr.kind === 'goods') {
+    c.fillStyle = '#6b4a2a'; c.fillRect(p.x - 10 * s, p.y - 10 * s, 20 * s, 10 * s);
+    c.fillStyle = '#a33b1f'; c.beginPath(); c.arc(p.x - 4 * s, p.y - 12 * s, 3.2 * s, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#d8c8a0'; c.beginPath(); c.arc(p.x + 4 * s, p.y - 12 * s, 3 * s, 0, Math.PI * 2); c.fill();
+  } else if (tr.kind === 'sign') {
+    c.strokeStyle = '#2a2018'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(p.x, p.y - 28 * s); c.stroke();
+    c.fillStyle = '#7a4a2a'; c.fillRect(p.x - 12 * s, p.y - 30 * s, 24 * s, 12 * s);
+  } else if (tr.kind === 'smoke') {
+    const k = ((this.t || 0) / 1400) % 1;
+    c.fillStyle = `rgba(200,200,200,${0.28 * (1 - k)})`;
+    c.beginPath(); c.arc(p.x + k * 8, p.y - 36 * s - k * 18, 5 + k * 6, 0, Math.PI * 2); c.fill();
+  } else if (tr.kind === 'banner') {
+    c.fillStyle = '#6a1e24'; c.fillRect(p.x - 4 * s, p.y - 30 * s, 10 * s, 22 * s);
+  }
 };
 TownView.drawPerson = function (c, p) {
   const s = this.proj(p.x, 0, p.z);
@@ -269,10 +308,21 @@ TownView.noticeBoard = function () {
 };
 
 // ---------------------------------------------------------------- talking to people
+TownView.streetMood = function () {
+  const E = G.world.era.type;
+  if (E === 'war') return 'Soldiers crowd the streets and shutters are half-closed.';
+  if (E === 'famine') return 'The market stalls are thin and the faces thinner.';
+  if (E === 'golden') return 'Music drifts from every window.';
+  const people = (this.people || []).length;
+  const trade = this.tradeProps().some((tr) => tr.kind === 'stall' || tr.kind === 'goods' || tr.kind === 'sign');
+  if (people && trade) return 'The street hums with trade and gossip.';
+  if (trade) return 'Stalls and goods stand along the lane, and the street is quiet.';
+  if (people) return 'A few people stand in the street, and the lane shows little trade.';
+  return 'The street is thin and quiet.';
+};
 TownView.greet = function () {
   const rep = reputationInfo();
-  const E = G.world.era.type;
-  const mood = E === 'war' ? 'Soldiers crowd the streets and shutters are half-closed.' : E === 'famine' ? 'The market stalls are thin and the faces thinner.' : E === 'golden' ? 'Music drifts from every window.' : 'The street hums with trade and gossip.';
+  const mood = this.streetMood();
   const known = G.house.culture && G.house.culture.formed ? ` People here hold House ${G.house.name} as ${rep.name.toLowerCase()}.` : '';
   this.setSay(`You walk into ${this.town.name}, a ${GD.TOWN_SIZES[this.town.size].toLowerCase()}. ${mood}${known} Tap a building or a person.`);
 };

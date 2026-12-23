@@ -85,6 +85,9 @@ function ensureInjuryLedger(c) {
 
 // ---------------------------------------------------------------- time
 function year(day = G.day) { return START_YEAR + Math.floor(day / DAYS_PER_YEAR); }
+function shownYear() {
+  return (typeof UI !== 'undefined' && UI.yearsTurnYear != null) ? UI.yearsTurnYear : year();
+}
 function seasonName(day = G.day) {
   return ['Spring', 'Summer', 'Autumn', 'Winter'][Math.floor((day % DAYS_PER_YEAR) / 90)];
 }
@@ -1043,6 +1046,7 @@ function loadGame() {
     for (const c of Object.values(G.chars)) ensureInjuryLedger(c);
     Equip.ensureHouse();
     if (G.world && Array.isArray(G.world.towns)) for (const town of G.world.towns) Equip.ensureTownMarket(town);
+    if (typeof ensureRuinNames === 'function') ensureRuinNames();
     Heraldry.ensureAll();
     return true;
   } catch (e) { return false; }
