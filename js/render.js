@@ -1087,7 +1087,7 @@ Render.labelBlockers = function () {
       for (let i = 0; i < n; i++) {
         const [ox, oy] = spots[i];
         const sc = 0.8 + ((t.x * 3 + i) % 3) * 0.12;
-        forestBox(p.x + ox, p.y + oy, 9 * sc, 26 * sc, 4);
+        forestBox(p.x + ox, p.y + oy, 11 * sc, 28 * sc, 6);
       }
     } else if (t.type === 'jungle' && !t.feature) {
       forestBox(p.x, p.y - 4, 32, 36, 12);
@@ -1114,7 +1114,7 @@ Render.labelInkKind = function (r, g, b) {
   const sat = Math.max(r, g, b) - Math.min(r, g, b);
   const lum = (r + g + b) / 3;
   // Crowns stay brighter and greener than the dusk forest floor. Dark crown edges stay inside the crown boxes.
-  if (g >= 100 && r < 122 && b < 114 && g > r + 16 && g > b + 18 && (g - r) + (g - b) > 46) return 'tree';
+  if (g >= 78 && r < 136 && b < 124 && g > r + 10 && g > b + 10 && (g - r) + (g - b) > 28) return 'tree';
   if ((r > 210 && g > 210 && b > 210) || (sat <= 18 && lum >= 140 && lum <= 190 && Math.abs(r - g) <= 8 && Math.abs(g - b) <= 8)) return 'peak';
   if (r > 110 && r > g + 28 && r > b + 24 && g < 100 && b < 96) return 'build';
   if (b > 150 && b > r + 18 && b > g + 32 && r > 100 && g < 140) return 'build';
@@ -1324,7 +1324,8 @@ Render.drawQueuedPlaceLabels = function () {
       }
     };
     dilateInkLand(baseField.bits.mountain);
-    fieldInfo = { field: fieldCopy, cols: baseField.cols, rows: baseField.rows, cell: baseField.cell, bits: baseField.bits };
+    dilateInkLand(baseField.bits.forest);
+    fieldInfo = { field: fieldCopy, cols: baseField.cols, rows: baseField.rows, cell: baseField.cell, bits: baseField.bits, ink };
     this._labelInkCache = { key: inkKey, field: fieldInfo };
   }
   const kindMask = { mark: 1, mountain: 2, forest: 4, water: 8, chrome: 16, floor: 32 };
@@ -2075,7 +2076,7 @@ Render.drawQueuedPlaceLabels = function () {
         for (let i = 0; i < n; i++) {
           const sc = 0.8 + ((t.x * 3 + i) % 3) * 0.12;
           const cs = screenOf(p.x + spots[i][0], p.y + spots[i][1]);
-          crownBoxes.push({ x: cs.x - 9 * sc * zoom, y: cs.y - 26 * sc * zoom, w: 18 * sc * zoom, h: 22 * sc * zoom });
+          crownBoxes.push({ x: cs.x - 11 * sc * zoom, y: cs.y - 28 * sc * zoom, w: 22 * sc * zoom, h: 26 * sc * zoom });
         }
       }
       if (t.type === 'mountain' && !t.feature) peakBoxes.push({ x: s.x - 22 * zoom, y: s.y - 34 * zoom, w: 44 * zoom, h: 40 * zoom });
@@ -2166,11 +2167,82 @@ Render.drawQueuedPlaceLabels = function () {
       if (!movedAny) break;
     }
   }
+  const inkImage = fieldInfo.ink;
+  const inkCover = (box, kind, minFrac) => {
+    if (!inkImage || !inkImage.data) return false;
+    const dpr = this.dpr || 1;
+    const width = inkImage.width;
+    const height = inkImage.height;
+    const data = inkImage.data;
+    const x0 = Math.max(0, Math.floor(box.x * dpr));
+    const y0 = Math.max(0, Math.floor(box.y * dpr));
+    const x1 = Math.min(width - 1, Math.ceil((box.x + box.w) * dpr));
+    const y1 = Math.min(height - 1, Math.ceil((box.y + box.h) * dpr));
+    let hit = 0, n = 0;
+    const step = Math.max(1, Math.round(dpr));
+    for (let y = y0; y <= y1; y += step) {
+      for (let x = x0; x <= x1; x += step) {
+        const i = (y * width + x) * 4;
+        n++;
+        if (this.labelInkKind(data[i], data[i + 1], data[i + 2]) === kind) hit++;
+      }
+    }
+    return n > 0 && hit / n >= minFrac;
+  };
+  const coversCanopy = (box) => inkCover(box, 'tree', 0.03) || inkCover(box, 'peak', 0.1);
+  const hitsMark = (box) => {
+    const pad = padBox(box);
+    const x0 = Math.max(0, Math.floor(pad.x / fieldInfo.cell));
+    const y0 = Math.max(0, Math.floor(pad.y / fieldInfo.cell));
+    const x1 = Math.min(fieldInfo.cols - 1, Math.ceil((pad.x + pad.w) / fieldInfo.cell));
+    const y1 = Math.min(fieldInfo.rows - 1, Math.ceil((pad.y + pad.h) / fieldInfo.cell));
+    for (let row = y0; row <= y1; row++) {
+      for (let col = x0; col <= x1; col++) {
+        if (fieldInfo.field[row * fieldInfo.cols + col] & fieldInfo.bits.mark) return true;
+      }
+    }
+    return false;
+  };
+  const hitsPlace = (box) => hitsMark(box) || inkCover(box, 'peak', 0.1);
+  if (laid.some((entry) => coversCanopy(padBox(entry.chosen.box)))) {
+    for (const held of laid.slice()) {
+      if (!coversCanopy(padBox(held.chosen.box))) continue;
+      const at = laid.indexOf(held);
+      const snapshot = { box: held.chosen.box, size: held.size, lines: held.lines.slice(), tw: held.tw, sh: held.sh };
+      liftHeld(held);
+      const mover = prepared.find((item) => item.item === held.item);
+      if (!mover) {
+        restoreHeld(held, at);
+        continue;
+      }
+      let moved = null;
+      for (const parts of [2, 3, 1]) {
+        shapePrep(mover, minSize, parts);
+        if (mover.tw > rightSafe - leftSafe - 4) continue;
+        const seats = scanSeats(mover, 2, 3, true, true);
+        let best = null, bestDist = Infinity;
+        for (const seat of seats) {
+          if (coversCanopy(padBox(seat.box)) || hitsPlace(seat.box)) continue;
+          const dist = Math.hypot(seat.sx - mover.baseX, (seat.box.y + seat.box.h / 2) - mover.baseY);
+          if (dist < bestDist) { bestDist = dist; best = seat; }
+        }
+        if (best) { moved = best; break; }
+      }
+      if (moved) commitSeat(mover, moved, held.chosen.pass || 'open');
+      else {
+        mover.size = snapshot.size;
+        mover.lines = snapshot.lines;
+        mover.tw = snapshot.tw;
+        mover.sh = snapshot.sh;
+        restoreHeld(held, at);
+      }
+    }
+  }
   c.restore();
   this._labelPass = laid.map((entry) => ({
     label: entry.item.label,
     pass: entry.chosen.pass,
-    forest: hitsKind(padBox(entry.chosen.box), ['forest']),
+    forest: hitsKind(padBox(entry.chosen.box), ['forest']) || coversCanopy(padBox(entry.chosen.box)),
     mark: hitsKind(padBox(entry.chosen.box), ['mark']),
   }));
   this._labelCache = { key: cacheKey, laid, pass: this._labelPass };
