@@ -100,18 +100,169 @@ Equip.emptyEquip = function () {
   return { head: null, neck: null, body: null, hand: null, offhand: null, feet: null, ring: null };
 };
 
+Equip.rarityInfo = function (itemOrKey) {
+  const key = typeof itemOrKey === 'string' ? itemOrKey : (itemOrKey && itemOrKey.rarity) || 'common';
+  return GD.RARITY[key] || GD.RARITY.common;
+};
+
+Equip.rarityColor = function (item) { return this.rarityInfo(item).color; };
+
+Equip.migrateItem = function (item) {
+  if (!item) return item;
+  if (!item.rarity || !GD.RARITY[item.rarity]) item.rarity = 'common';
+  if (!Array.isArray(item.affixes)) item.affixes = [];
+  if (item.rarity === 'common' || item.rarity === 'uncommon') item.affixes = [];
+  return item;
+};
+
+Equip.rollRarity = function (opts = {}) {
+  if (opts.rarity && GD.RARITY[opts.rarity]) return opts.rarity;
+  const era = (G && G.world && G.world.era && G.world.era.type) || 'peace';
+  const size = opts.townSize || 2;
+  const w = { common: 62, uncommon: 26, rare: 9, epic: 2.4, legendary: 0 };
+  if (era === 'golden') { w.rare += 6; w.epic += 2; w.uncommon += 4; w.common -= 10; }
+  if (era === 'war') { w.rare += 2; }
+  if (era === 'famine') { w.common += 10; w.rare = Math.max(2, w.rare - 4); w.epic = Math.max(0.4, w.epic - 1); }
+  if (size >= 4) { w.rare += 3; w.epic += 1.2; }
+  if (opts.allowLegendary && size >= 4) w.legendary = era === 'golden' ? 1.2 : 0.45;
+  if (opts.maxRarity) {
+    const cap = GD.RARITY_ORDER.indexOf(opts.maxRarity);
+    for (const k of GD.RARITY_ORDER) if (GD.RARITY_ORDER.indexOf(k) > cap) w[k] = 0;
+  }
+  return R.weighted(w);
+};
+
+Equip.primaryStat = function (item) {
+  if ((item.atk || 0) >= (item.def || 0) && (item.atk || 0) >= (item.mag || 0) && item.atk) return 'atk';
+  if ((item.mag || 0) > (item.def || 0) && item.mag) return 'mag';
+  if (item.def) return 'def';
+  if (item.mag) return 'mag';
+  return 'atk';
+};
+
+Equip.affixPool = function () {
+  return [
+    { key: 'atk', n: 1, fight: true },
+    { key: 'def', n: 1, fight: true },
+    { key: 'mag', n: 1, fight: true },
+    { key: 'str', n: 1, fight: true },
+    { key: 'agi', n: 1, fight: true },
+    { key: 'int', n: 1, fight: true },
+    { key: 'wil', n: 1, fight: true },
+    { key: 'vit', n: 1, fight: true },
+    { key: 'undead', n: 8, fight: true },
+    { key: 'venom', n: 1, fight: true },
+    { key: 'crit', n: 6, fight: true },
+    { key: 'focus', n: 1, fight: true },
+    { key: 'prestige', n: 1, fight: false },
+  ];
+};
+
+Equip.affixText = function (aff) {
+  if (!aff) return '';
+  if (aff.key === 'undead') return `+${aff.n}% vs undead`;
+  if (aff.key === 'venom') return 'Venom on hit';
+  if (aff.key === 'crit') return `+${aff.n}% crit`;
+  if (aff.key === 'focus') return '+1 focus';
+  if (aff.key === 'prestige') return '+prestige on deeds';
+  if (STATS.includes(aff.key)) return `+${aff.n} ${STAT_NAMES[aff.key]}`;
+  return `+${aff.n} ${aff.key}`;
+};
+
+Equip.rollAffixes = function (item, rarity) {
+  const pool = this.affixPool().slice();
+  const take = () => {
+    if (!pool.length) return null;
+    const i = R.int(0, pool.length - 1);
+    return pool.splice(i, 1)[0];
+  };
+  const fight = () => {
+    const opts = pool.filter((a) => a.fight);
+    if (!opts.length) return take();
+    const pick = R.pick(opts);
+    pool.splice(pool.indexOf(pick), 1);
+    return { key: pick.key, n: pick.n };
+  };
+  const out = [];
+  if (rarity === 'rare') out.push(fight());
+  else if (rarity === 'epic') {
+    if (R.chance(0.35)) {
+      const strong = fight();
+      if (strong.key === 'atk' || strong.key === 'def' || strong.key === 'mag' || STATS.includes(strong.key)) strong.n = 2;
+      if (strong.key === 'undead') strong.n = 12;
+      if (strong.key === 'crit') strong.n = 10;
+      out.push(strong);
+      if (R.chance(0.5)) out.push({ key: 'prestige', n: 1 });
+    } else {
+      out.push(fight());
+      out.push(fight());
+    }
+  } else if (rarity === 'legendary') {
+    const a = fight();
+    if (a.key === 'atk' || a.key === 'def' || a.key === 'mag') a.n = 2;
+    out.push(a);
+    out.push(fight());
+  }
+  return out.filter(Boolean);
+};
+
+Equip.legendaryName = function (kind, tier) {
+  const names = {
+    blade: ['Oathkeeper', 'Widowmaker', 'King\'s Fang'],
+    axe: ['Skullsplitter', 'Oakbane'],
+    lance: ['Dawn Rider', 'Marchpike'],
+    bow: ['Windcutter', 'Ash Vigil'],
+    dagger: ['Nightkiss', 'Quiet Mercy'],
+    staff: ['Hearthstar', 'Root of Years'],
+    orb: ['Second Moon', 'Pale Choir'],
+    lute: ['Last Light', 'House Chord'],
+    banner: ['Unbroken Standard', 'Marrow Flag'],
+    armor: ['Hearthguard Plate', 'Lion Mail'],
+    robe: ['Starweave Mantle', 'Vigil Robe'],
+    leather: ['Drakewind Coat', 'Stalker Hide'],
+    helm: ['Crown of the Ford', 'Watchhelm'],
+    crown: ['Circlet of Names', 'Quiet Crown'],
+    hood: ['Shade Hood', 'Road Hood'],
+    shield: ['Door of the House', 'Bulwark of Ash'],
+    boots: ['Long Road', 'Marchers'],
+    shoes: ['Soft Vigil', 'Chapel Steps'],
+    amulet: ['Founder\'s Knot', 'Bloodstone'],
+    ring: ['Oath Ring', 'Heir Signet'],
+  };
+  const list = names[kind] || ['Named Relic'];
+  return `${R.pick(list)}`;
+};
+
+Equip.applyAffixStats = function (item) {
+  for (const aff of item.affixes || []) {
+    if (aff.key === 'atk' || aff.key === 'def' || aff.key === 'mag') item[aff.key] = (item[aff.key] || 0) + (aff.n || 0);
+  }
+};
+
 Equip.makeItem = function (kind, tier, o = {}) {
   const k = GD.ITEM_KINDS[kind];
   if (!k) return null;
   const t = clamp(tier | 0, 1, 5);
   const id = o.id || (`it${Date.now().toString(36)}_${Equip._seq++}`);
-  return {
+  const rarity = o.rarity && GD.RARITY[o.rarity] ? o.rarity : (o.rollRarity ? this.rollRarity(o) : 'common');
+  const item = {
     id, kind, tier: t, slot: k.slot,
-    name: o.name || k.names[t - 1],
+    name: o.name || (rarity === 'legendary' ? this.legendaryName(kind, t) : k.names[t - 1]),
     atk: k.atk[t - 1], def: k.def[t - 1], mag: k.mag[t - 1],
     weapon: k.weapon || null,
     icon: k.icon,
+    rarity,
+    affixes: Array.isArray(o.affixes) ? o.affixes.map((a) => ({ key: a.key, n: a.n })) : [],
   };
+  if (rarity === 'uncommon' && !o.affixes) {
+    const key = this.primaryStat(item);
+    item[key] = (item[key] || 0) + 1;
+  }
+  if ((rarity === 'rare' || rarity === 'epic' || rarity === 'legendary') && !item.affixes.length) {
+    item.affixes = this.rollAffixes(item, rarity);
+  }
+  this.applyAffixStats(item);
+  return item;
 };
 
 // Creation-preview portraits are lightweight stubs without parents/base/gear.
@@ -149,13 +300,18 @@ Equip.ensureChar = function (c) {
       c.equip.offhand = this.makeItem('shield', Math.max(1, c.gear.armor - 1));
     }
   }
+  for (const slot of Object.keys(GD.EQ_SLOTS)) this.migrateItem(c.equip[slot]);
   this.syncLegacy(c);
 };
 
 Equip.ensureHouse = function () {
   if (!G || !G.house) return;
   if (!Array.isArray(G.house.stash)) G.house.stash = [];
+  G.house.stash = G.house.stash.filter(Boolean).map((it) => this.migrateItem(it));
   for (const c of Object.values(G.chars || {})) this.ensureChar(c);
+  if (G.world && Array.isArray(G.world.towns)) {
+    for (const town of G.world.towns) this.ensureTownMarket(town);
+  }
 };
 
 Equip.syncLegacy = function (c) {
@@ -176,6 +332,19 @@ Equip.bonus = function (c, key) {
   let n = 0;
   for (const it of this.worn(c)) n += it[key] || 0;
   return n;
+};
+
+Equip.affixBonus = function (c, key) {
+  this.ensureChar(c);
+  let n = 0;
+  for (const it of this.worn(c)) {
+    for (const aff of it.affixes || []) if (aff.key === key) n += aff.n || 0;
+  }
+  return n;
+};
+
+Equip.statBonus = function (c, key) {
+  return this.affixBonus(c, key);
 };
 
 Equip.weaponLook = function (c) {
@@ -202,10 +371,15 @@ Equip.headStyle = function (c) {
 
 Equip.itemDesc = function (item) {
   if (!item) return '';
-  const bits = [];
+  this.migrateItem(item);
+  const bits = [this.rarityInfo(item).name];
   if (item.atk) bits.push(`+${item.atk} atk`);
   if (item.def) bits.push(`+${item.def} def`);
   if (item.mag) bits.push(`+${item.mag} mag`);
+  for (const aff of item.affixes || []) {
+    if (aff.key === 'atk' || aff.key === 'def' || aff.key === 'mag') continue;
+    bits.push(this.affixText(aff));
+  }
   bits.push(`tier ${item.tier}`);
   return bits.join(' · ');
 };
@@ -284,10 +458,8 @@ Equip.marketOffers = function (c, maxTier) {
     const worn = c.equip[slot];
     const next = (worn ? worn.tier : 0) + 1;
     if (next > maxTier) continue;
-    const item = this.makeItem(kind, next);
-    const base = GD.GEAR[next - 1] ? GD.GEAR[next - 1].cost : 40 * next * next;
-    const mult = slot === 'body' ? 1.1 : slot === 'hand' ? 1 : slot === 'offhand' ? 0.7 : slot === 'head' || slot === 'feet' ? 0.55 : 0.4;
-    offers.push({ slot, kind, item, cost: Math.round(base * mult) });
+    const item = this.makeItem(kind, next, { rollRarity: true, maxRarity: 'rare' });
+    offers.push({ slot, kind, item, cost: this.buyPrice(item) });
   }
   return offers;
 };
@@ -327,4 +499,195 @@ Equip.drawIcon = function (ctx, item, x, y, size = 28) {
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(img, idx * 32, 0, 32, 32, x, y, size, size);
   ctx.restore();
+};
+
+Equip.maxShopTier = function () {
+  if (!G || !G.house) return 2;
+  return Math.min(GD.GEAR.length, 2 + G.house.up.armory + Math.floor(G.house.tier / 2));
+};
+
+Equip.slotCostMult = function (slot) {
+  return slot === 'body' ? 1.1 : slot === 'hand' ? 1 : slot === 'offhand' ? 0.7 : slot === 'head' || slot === 'feet' ? 0.55 : 0.4;
+};
+
+Equip.baseValue = function (item) {
+  if (!item) return 10;
+  const base = GD.GEAR[item.tier - 1] ? GD.GEAR[item.tier - 1].cost : 40 * item.tier * item.tier;
+  const rarityMult = { common: 1, uncommon: 1.25, rare: 1.7, epic: 2.3, legendary: 3.2 }[item.rarity] || 1;
+  return Math.max(8, Math.round(base * this.slotCostMult(item.slot) * rarityMult));
+};
+
+Equip.priceMods = function (town) {
+  const era = (G.world.era && G.world.era.type) || 'peace';
+  let buy = 1;
+  if (era === 'famine') buy *= 1.18;
+  if (era === 'war') buy *= 1.1;
+  if (era === 'golden') buy *= 0.9;
+  if (era === 'abundance') buy *= 0.95;
+  const prosp = G.world.prosperity || 30;
+  buy *= clamp(1.08 - prosp / 500, 0.92, 1.08);
+  const rep = typeof reputation === 'function' ? reputation() : 0;
+  buy *= clamp(1 - rep * 0.08, 0.9, 1.12);
+  if (town && town.size >= 4) buy *= 1.04;
+  return { buy: clamp(buy, 0.78, 1.38), sell: 0.42 };
+};
+
+Equip.buyPrice = function (item, town) {
+  const mods = this.priceMods(town || this.hereTown());
+  return Math.max(6, Math.round(this.baseValue(item) * mods.buy));
+};
+
+Equip.sellPrice = function (item, town) {
+  const mods = this.priceMods(town || this.hereTown());
+  const buy = this.buyPrice(item, town);
+  return Math.max(2, Math.min(buy - 1, Math.round(this.baseValue(item) * mods.sell * (2 - mods.buy))));
+};
+
+Equip.potionPrice = function () {
+  const era = (G.world.era && G.world.era.type) || 'peace';
+  if (era === 'famine') return 35;
+  if (era === 'war') return 28;
+  if (era === 'golden') return 22;
+  return 25;
+};
+
+Equip.priceReason = function (town) {
+  const bits = [];
+  const era = (G.world.era && G.world.era.type) || 'peace';
+  if (era === 'famine') bits.push('Famine prices');
+  else if (era === 'war') bits.push('War prices');
+  else if (era === 'golden') bits.push('Golden Age plenty');
+  else if (era === 'abundance') bits.push('Abundance prices');
+  else bits.push('Peace prices');
+  const info = typeof reputationInfo === 'function' ? reputationInfo() : { name: 'Unknown' };
+  if (info && info.name && info.name !== 'Unknown') bits.push(`${info.name} House`);
+  if (town) bits.push(`${GD.TOWN_SIZES[town.size] || 'Town'} smith, tier ${this.maxShopTier()}`);
+  return bits.join(' · ');
+};
+
+Equip.hereTown = function () {
+  if (!G || !G.world) return null;
+  if (typeof TownView !== 'undefined' && TownView.open && TownView.town) return TownView.town;
+  const t = tileAt(G.pos.x, G.pos.y);
+  if (t && t.feature === 'town' && t.townIdx != null) return G.world.towns[t.townIdx];
+  const live = (G.world.towns || []).filter((x) => x && !x.fallen);
+  if (!live.length) return null;
+  return live.slice().sort((a, b) => (Math.abs(a.x - G.pos.x) + Math.abs(a.y - G.pos.y)) - (Math.abs(b.x - G.pos.x) + Math.abs(b.y - G.pos.y)))[0];
+};
+
+Equip.guardKinds = function () {
+  const kinds = new Set(['amulet', 'ring']);
+  const party = (G.party || []).map(ch).filter(Boolean);
+  for (const c of party) {
+    const kit = this.kitFor(c);
+    for (const slot of Object.keys(GD.EQ_SLOTS)) if (kit[slot]) kinds.add(kit[slot]);
+  }
+  if (kinds.size <= 2) {
+    kinds.add('blade'); kinds.add('armor'); kinds.add('helm'); kinds.add('boots');
+  }
+  return [...kinds];
+};
+
+Equip.stockCount = function (town) {
+  const size = (town && town.size) || 2;
+  const era = (G.world.era && G.world.era.type) || 'peace';
+  let n = 3 + Math.max(0, size - 1);
+  if (era === 'famine') n = Math.max(3, n - 1);
+  if (era === 'golden') n += 1;
+  return clamp(n, 3, 8);
+};
+
+Equip.rollTownItem = function (town, opts = {}) {
+  const kinds = this.guardKinds();
+  const era = (G.world.era && G.world.era.type) || 'peace';
+  let kind = R.pick(kinds);
+  if (era === 'war' && R.chance(0.55)) {
+    const weapons = kinds.filter((k) => (GD.ITEM_KINDS[k] || {}).slot === 'hand');
+    if (weapons.length) kind = R.pick(weapons);
+  }
+  const maxTier = this.maxShopTier();
+  const minTier = town && town.size >= 4 ? 2 : 1;
+  const tier = clamp(R.int(minTier, maxTier), 1, maxTier);
+  return this.makeItem(kind, tier, {
+    rollRarity: true,
+    townSize: town ? town.size : 2,
+    allowLegendary: !!opts.allowLegendary,
+    maxRarity: opts.maxRarity,
+  });
+};
+
+Equip.refreshTownMarket = function (town, force) {
+  if (!town || town.fallen) return;
+  const y = typeof year === 'function' ? year() : 0;
+  if (!force && town.market && town.market.year === y && Array.isArray(town.market.stock)) return;
+  const keepLegendary = town.market && Array.isArray(town.market.stock)
+    ? town.market.stock.filter((it) => it && it.rarity === 'legendary')
+    : [];
+  const stock = keepLegendary.map((it) => this.migrateItem(it));
+  const n = this.stockCount(town);
+  let rarePlus = stock.some((it) => GD.RARITY[it.rarity] && GD.RARITY[it.rarity].order >= 2);
+  while (stock.length < n) {
+    const allowLegendary = town.size >= 4 && !stock.some((it) => it.rarity === 'legendary');
+    const item = this.rollTownItem(town, { allowLegendary, maxRarity: town.size >= 3 ? 'legendary' : 'rare' });
+    stock.push(item);
+    if (GD.RARITY[item.rarity].order >= 2) rarePlus = true;
+  }
+  if (!rarePlus && town.size >= 3) {
+    const featured = this.rollTownItem(town, { maxRarity: town.size >= 4 ? 'epic' : 'rare' });
+    featured.rarity = town.size >= 4 && R.chance(0.35) ? 'epic' : 'rare';
+    featured.affixes = [];
+    const rebuilt = this.makeItem(featured.kind, featured.tier, { rarity: featured.rarity, name: featured.rarity === 'legendary' ? featured.name : undefined });
+    stock[stock.length - 1] = rebuilt;
+  }
+  // one odd piece that the current Guard may not wear, so towns are worth checking
+  if (R.chance(0.7)) {
+    const oddKinds = Object.keys(GD.ITEM_KINDS).filter((k) => !this.guardKinds().includes(k));
+    if (oddKinds.length) {
+      const kind = R.pick(oddKinds);
+      stock.push(this.makeItem(kind, clamp(R.int(1, this.maxShopTier()), 1, 5), { rollRarity: true, townSize: town.size, maxRarity: 'rare' }));
+    }
+  }
+  town.market = { year: y, stock };
+};
+
+Equip.ensureTownMarket = function (town) {
+  if (!town || town.fallen) return town && town.market;
+  if (!town.market || !Array.isArray(town.market.stock) || town.market.year !== (typeof year === 'function' ? year() : 0)) {
+    this.refreshTownMarket(town, true);
+  } else {
+    town.market.stock = town.market.stock.filter(Boolean).map((it) => this.migrateItem(it));
+  }
+  return town.market;
+};
+
+Equip.refreshAllMarkets = function () {
+  if (!G || !G.world || !Array.isArray(G.world.towns)) return;
+  for (const town of G.world.towns) this.refreshTownMarket(town, true);
+};
+
+Equip.takeTownItem = function (town, id) {
+  this.ensureTownMarket(town);
+  const i = town.market.stock.findIndex((it) => it && it.id === id);
+  if (i < 0) return null;
+  return town.market.stock.splice(i, 1)[0];
+};
+
+Equip.inheritHeadGear = function (dead, heir) {
+  if (!dead) return [];
+  this.ensureChar(dead);
+  this.ensureHouse();
+  const moved = [];
+  for (const slot of Object.keys(GD.EQ_SLOTS)) {
+    const it = dead.equip && dead.equip[slot];
+    if (!it) continue;
+    dead.equip[slot] = null;
+    this.migrateItem(it);
+    this.addToStash(it);
+    moved.push(it);
+    const who = heir && heir.name ? heir.name : `House ${G.house.name}`;
+    const from = dead.name;
+    chron(`${who} inherited ${from}'s ${this.rarityInfo(it).name} ${it.name}.`, 'gear', heir ? [heir.id, dead.id] : [dead.id], 'gear');
+  }
+  this.syncLegacy(dead);
+  return moved;
 };

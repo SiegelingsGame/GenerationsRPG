@@ -5,9 +5,10 @@
 // ---------------------------------------------------------------- the kit
 // tabs: [{ k, icon, label, badge, body }]. `key` remembers the open tab between visits; a screen
 // re-opened with the same key replaces the one on top instead of stacking.
-UI.screen = function ({ key, title, icon, sub, accent, tabs, tab, extra, onclose }) {
+UI.screen = function ({ key, title, icon, sub, accent, tabs, tab, extra, onclose, onback }) {
   tabs = tabs.filter(Boolean);
   const top = this.modalStack[this.modalStack.length - 1];
+  const keepBack = onback || (top && key && top.scrKey === key ? top.onback : null);
   if (top && key && top.scrKey === key) { top.el.remove(); this.modalStack.pop(); }
   const memo = key ? (this.scrTabs || (this.scrTabs = {})) : {};
   const ts = this.tabSet(tabs, tab || memo[key], { cls: 'scr-tabs', onChange: (k) => { if (key) memo[key] = k; } });
@@ -18,7 +19,7 @@ UI.screen = function ({ key, title, icon, sub, accent, tabs, tab, extra, onclose
       extra || null),
     ts.panes,
     tabs.length > 1 ? ts.nav : null);
-  const wrap = this.modal(body, { cls: 'scr-wrap', wide: true, noGold: true, onclose });
+  const wrap = this.modal(body, { cls: 'scr-wrap', wide: true, noGold: true, onclose, onback: keepBack });
   this.modalStack[this.modalStack.length - 1].scrKey = key;
   return { wrap, set: ts.set };
 };
@@ -255,7 +256,7 @@ UI.showChronicle = function (filter = 'all', who = '') {
 
 // ---------------------------------------------------------------- inventory and equipment (one screen)
 UI.showEquipment = function (c) { return this.showInventory(c, null, 'worn'); };
-UI.showInventory = function (c, tryId, tab) {
+UI.showInventory = function (c, tryId, tab, opts = {}) {
   Equip.loadUi(); Equip.ensureHouse(); Equip.ensureChar(c);
   const tItem = tryId ? Equip.findInStash(tryId) : null;
   const ok = tItem && Equip.canWear(c, tItem);
@@ -273,7 +274,7 @@ UI.showInventory = function (c, tryId, tab) {
     h('div', { class: 'inv2-side' },
       h('div', { class: 'inv2-bonus' },
         this.chip(`⚔ +${sum('atk')}${delta('atk')}`, 'atk'), this.chip(`🛡 +${sum('def')}${delta('def')}`, 'def'), this.chip(`✦ +${sum('mag')}${delta('mag')}`, 'mag')),
-      ok ? h('div', { class: 'inv2-try' }, h('small', {}, 'Trying on'), h('b', {}, tItem.name),
+      ok ? h('div', { class: 'inv2-try' }, h('small', {}, 'Trying on'), h('b', { class: 'rar-' + (tItem.rarity || 'common') }, tItem.name),
         h('div', { class: 'row' },
           h('button', { class: 'fd-btn go small', onclick: () => { Equip.equipItem(c, tItem, true); saveGame(); UI.refresh(); this.toast(`${c.name} equips ${tItem.name}.`); reopen(null, 'worn'); } }, '✔ Wear'),
           h('button', { class: 'fd-btn ghost small', onclick: () => reopen(null, 'worn') }, '✕')))
@@ -283,14 +284,14 @@ UI.showInventory = function (c, tryId, tab) {
   const stash = G.house.stash.slice().sort((a, b) => Equip.canWear(c, b) - Equip.canWear(c, a));
   const cell = (it) => {
     const fits = Equip.canWear(c, it);
-    return h('button', { class: 'inv2-cell' + (fits ? '' : ' locked') + (tryId === it.id ? ' on' : ''), onclick: () => fits ? reopen(it.id, 'worn') : this.toast(`${classOf(c).name}s can't use that.`) },
-      icon(it), h('b', {}, it.name), h('small', {}, fits ? Equip.itemDesc(it) : '🔒 other class'));
+    return h('button', { class: 'inv2-cell rar-' + (it.rarity || 'common') + (fits ? '' : ' locked') + (tryId === it.id ? ' on' : ''), onclick: () => fits ? reopen(it.id, 'worn') : this.toast(`${classOf(c).name}s can't use that.`) },
+      icon(it), h('b', { class: 'rar-' + (it.rarity || 'common') }, it.name), h('small', {}, fits ? Equip.itemDesc(it) : '🔒 other class'));
   };
   const stashPane = h('div', { class: 'inv2-stash' },
     h('div', { class: 'av-chips' }, this.chip(`🎒 ${stash.length} in the House stash`), this.chip(`${stash.filter((it) => Equip.canWear(c, it)).length} fit ${c.name}`, 'good')),
     this.pager(stash, this.fitRows(62, 330, 2) * 2, cell, { cls: 'two', empty: h('p', { class: 'dim scr-empty' }, 'The stash is empty. Buy gear at a town market.') }));
   const switcher = h('div', { class: 'inv2-party' }, party.map((p) => h('button', { class: 'inv2-who' + (p.id === c.id ? ' on' : ''), title: p.name, onclick: () => this.showInventory(p, null, tab) }, portrait(p, 30))));
-  this.screen({ key: 'inventory', title: c.name, icon: classOf(c).icon, sub: `${classNames(c)} · Gear`, accent: this.classColor(c), tab, extra: switcher,
+  this.screen({ key: 'inventory', title: c.name, icon: classOf(c).icon, sub: `${classNames(c)} · Gear`, accent: this.classColor(c), tab, extra: switcher, onback: opts.onback,
     tabs: [
       { k: 'worn', icon: '🧥', label: 'Wearing', body: wornPane },
       { k: 'stash', icon: '🎒', label: 'Stash', badge: stash.length || null, body: stashPane },
@@ -343,25 +344,50 @@ UI.showEstate = function (tab) {
 // ---------------------------------------------------------------- market
 UI.showMarket = function (tab) {
   Equip.loadUi(); Equip.ensureHouse();
-  const maxTier = Math.min(GD.GEAR.length, 2 + G.house.up.armory + Math.floor(G.house.tier / 2));
+  const town = Equip.hereTown();
+  if (town) Equip.ensureTownMarket(town);
+  const potionCost = Equip.potionPrice();
   const party = G.party.map(ch).filter(Boolean);
   const icon = (it) => { const cv = document.createElement('canvas'); cv.width = 36; cv.height = 36; Equip.drawIcon(cv.getContext('2d'), it, 2, 2, 32); return cv; };
+  const whoFits = (it) => party.filter((c) => Equip.canWear(c, it)).map((c) => c.name).slice(0, 2).join(', ');
+  const reason = h('p', { class: 'mk-reason' }, Equip.priceReason(town));
   const potions = h('div', { class: 'mk-potions' },
     h('div', { class: 'es-art' }, WorldArt.room('market', WorldArt.seedHere())),
+    reason,
     h('div', { class: 'es-next' }, h('b', {}, '🧪 Healing potion'), h('small', { class: 'dim' }, 'Restores about half a fighter\'s health in battle.'),
       this.chip(`You have ${G.house.potions}`, 'blue'),
-      h('button', { class: 'fd-btn go', disabled: G.house.gold < 25, onclick: () => { Game.buyPotion(); this.showMarket('potions'); } }, 'Buy · 25g')),
-    h('small', { class: 'dim' }, `Smiths sell gear up to tier ${maxTier}. An armory and a bigger estate bring better smiths.`));
-  const smith = (c) => h('div', { class: 'mk-smith' },
-    this.pager(Equip.marketOffers(c, maxTier), 4, (offer) => h('div', { class: 'mk-offer' },
-      icon(offer.item),
-      h('div', {}, h('b', {}, offer.item.name), h('small', {}, `${Equip.slotLabel(c, offer.slot)} · ${Equip.itemDesc(offer.item)}`)),
-      h('button', { class: 'es-buy', disabled: G.house.gold < offer.cost, onclick: () => { Game.buyEquipOffer(c, offer); this.showMarket('c' + c.id); } }, `${offer.cost}g`)), { cls: 'one' }),
-    h('button', { class: 'fd-btn ghost wide', onclick: () => this.showInventory(c, null, 'stash') }, '🧥 Try on & equip'));
-  this.screen({ key: 'market', title: 'Market', icon: '⚖', sub: 'Potions and gear for your Guard', accent: '#62b86c', tab, extra: this.goldPill(),
+      h('button', { class: 'fd-btn go', disabled: G.house.gold < potionCost, onclick: () => { Game.buyPotion(); this.showMarket('potions'); } }, `Buy · ${potionCost}g`)),
+    h('small', { class: 'dim' }, `Smiths sell gear up to tier ${Equip.maxShopTier()}. An armory and a bigger estate bring better smiths.`));
+  const stock = town && town.market ? town.market.stock : [];
+  const buyPane = h('div', { class: 'mk-smith' },
+    h('p', { class: 'mk-reason' }, Equip.priceReason(town)),
+    this.pager(stock, 4, (item) => {
+      const cost = Equip.buyPrice(item, town);
+      const fit = whoFits(item);
+      return h('div', { class: 'mk-offer rar-' + (item.rarity || 'common') },
+        icon(item),
+        h('div', {}, h('b', { class: 'rar-' + (item.rarity || 'common') }, item.name), h('small', {}, `${fit ? 'Fits ' + fit : 'No Guard fit'} · ${Equip.itemDesc(item)}`)),
+        h('button', { class: 'es-buy', disabled: G.house.gold < cost, onclick: () => { Game.buyTownItem(item.id); this.showMarket('buy'); } }, `${cost}g`));
+    }, { cls: 'one', empty: h('p', { class: 'dim scr-empty' }, 'The stalls are empty until the next season.') }),
+    h('button', { class: 'fd-btn ghost wide', onclick: () => {
+      this.closeModal();
+      this.showInventory(ch(G.mcId), null, 'stash', { onback: () => this.showMarket('buy') });
+    } }, '🧥 Try on & equip'));
+  const sellables = (G.house.stash || []).filter(Boolean);
+  const sellPane = h('div', { class: 'mk-smith' },
+    h('p', { class: 'mk-reason' }, 'Merchants buy stash pieces only. Worn gear and the House heirloom stay with you.'),
+    this.pager(sellables, 4, (item) => {
+      const price = Equip.sellPrice(item, town);
+      return h('div', { class: 'mk-offer rar-' + (item.rarity || 'common') },
+        icon(item),
+        h('div', {}, h('b', { class: 'rar-' + (item.rarity || 'common') }, item.name), h('small', {}, Equip.itemDesc(item))),
+        h('button', { class: 'es-buy', onclick: () => { Game.sellStashItem(item.id); this.showMarket('sell'); } }, `Sell · ${price}g`));
+    }, { cls: 'one', empty: h('p', { class: 'dim scr-empty' }, 'The House stash is empty.') }));
+  this.screen({ key: 'market', title: town ? `${town.name} Market` : 'Market', icon: '⚖', sub: 'Buy, sell, and potions', accent: '#62b86c', tab: tab || 'potions', extra: this.goldPill(),
     tabs: [
       { k: 'potions', icon: '🧪', label: 'Potions', body: potions },
-      ...party.map((c) => ({ k: 'c' + c.id, icon: classOf(c).icon, label: c.name, body: smith(c) })),
+      { k: 'buy', icon: '⚖', label: 'Buy', badge: stock.length || null, body: buyPane },
+      { k: 'sell', icon: '💰', label: 'Sell', badge: sellables.length || null, body: sellPane },
     ] });
 };
 

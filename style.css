@@ -325,6 +325,11 @@ table.stats td:first-child { color: var(--gold); }
   .hud-item-row { display: grid; gap: 2px; padding: 7px 0; border-bottom: 1px solid #2e2a38; font-size: 13px; }
   .hud-item-slot { color: var(--gold); font-size: 11px; }
   .hud-item-name { color: var(--text); }
+  .hud-item-name.rar-common { color: #c8c0b0; }
+  .hud-item-name.rar-uncommon { color: #62b86c; }
+  .hud-item-name.rar-rare { color: #5aa0e6; }
+  .hud-item-name.rar-epic { color: #c084e8; }
+  .hud-item-name.rar-legendary { color: #e0b84c; }
   #mobilebar :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
   body.in-battle #mobilebar { display: none; }
   body:not(.has-game) #hereBtn { display: none; }
@@ -1538,6 +1543,20 @@ button.act.quest-go small { color: #4a3812; }
 .mk-offer b { font-size: 14px; }
 .mk-offer small { display: block; font-size: 11.5px; color: var(--dim); }
 .mk-offer .es-buy { min-width: 64px; }
+.mk-reason { margin: 0; font-size: 12px; color: #e0b84c; letter-spacing: .02em; }
+.rar-common, .inv2-cell b.rar-common, .mk-offer b.rar-common, .eq-slot-name.rar-common, .hud-item-name.rar-common { color: #c8c0b0; }
+.rar-uncommon, .inv2-cell b.rar-uncommon, .mk-offer b.rar-uncommon, .eq-slot-name.rar-uncommon, .hud-item-name.rar-uncommon { color: #62b86c; }
+.rar-rare, .inv2-cell b.rar-rare, .mk-offer b.rar-rare, .eq-slot-name.rar-rare, .hud-item-name.rar-rare { color: #5aa0e6; }
+.rar-epic, .inv2-cell b.rar-epic, .mk-offer b.rar-epic, .eq-slot-name.rar-epic, .hud-item-name.rar-epic { color: #c084e8; }
+.rar-legendary, .inv2-cell b.rar-legendary, .mk-offer b.rar-legendary, .eq-slot-name.rar-legendary, .hud-item-name.rar-legendary { color: #e0b84c; }
+.inv2-cell.rar-uncommon, .mk-offer.rar-uncommon, .eq-slot.rar-uncommon { border-color: #3f8a4c; }
+.inv2-cell.rar-rare, .mk-offer.rar-rare, .eq-slot.rar-rare { border-color: #3d78b5; box-shadow: inset 0 0 0 1px rgba(90,160,230,.25); }
+.inv2-cell.rar-epic, .mk-offer.rar-epic, .eq-slot.rar-epic { border-color: #8a54b0; box-shadow: inset 0 0 0 1px rgba(192,132,232,.28); }
+.inv2-cell.rar-legendary, .mk-offer.rar-legendary, .eq-slot.rar-legendary { border-color: #b8913a; box-shadow: inset 0 0 10px rgba(224,184,76,.18); }
+.inv2-cell b.rar-uncommon, .inv2-cell b.rar-rare, .inv2-cell b.rar-epic, .inv2-cell b.rar-legendary,
+.mk-offer b.rar-uncommon, .mk-offer b.rar-rare, .mk-offer b.rar-epic, .mk-offer b.rar-legendary,
+.hud-item-name.rar-uncommon, .hud-item-name.rar-rare, .hud-item-name.rar-epic, .hud-item-name.rar-legendary,
+.eq-slot-name.rar-uncommon, .eq-slot-name.rar-rare, .eq-slot-name.rar-epic, .eq-slot-name.rar-legendary { font-weight: 700; }
 .dm-tile.danger { border-color: #7a3a32; } .dm-tile.danger b { color: #ff8a78; }
 
 .modal-back { position: sticky; top: 0; z-index: 3; padding: 8px 12px; min-height: 40px; color: var(--gold); background: var(--panel); border: 1px solid var(--accent); border-radius: 6px; margin-bottom: 8px; }

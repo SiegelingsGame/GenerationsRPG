@@ -158,6 +158,16 @@ GD.GEAR = [
   { name: 'Mythril',    atk: 16, def: 12, cost: 1800 },
 ];
 
+// Rarity is a separate axis from craft tier. Colors must stay readable on a phone.
+GD.RARITY = {
+  common:    { name: 'Common',    color: '#c8c0b0', order: 0 },
+  uncommon:  { name: 'Uncommon',  color: '#62b86c', order: 1 },
+  rare:      { name: 'Rare',      color: '#5aa0e6', order: 2 },
+  epic:      { name: 'Epic',      color: '#c084e8', order: 3 },
+  legendary: { name: 'Legendary', color: '#e0b84c', order: 4 },
+};
+GD.RARITY_ORDER = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
+
 // Lasting injuries and marks. mods are flat stat changes; look drives the 2.5D figure.
 GD.INJURIES = {
   lostArm:  { name: 'Lost an arm',     verb: 'lost an arm',          mods: { str: -3, agi: -1 }, w: 1,   look: 'arm' },

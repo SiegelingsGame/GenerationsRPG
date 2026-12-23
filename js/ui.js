@@ -895,11 +895,11 @@ UI.renderExpandableLog = function () {
     const worn = mc && mc.equip ? Object.entries(mc.equip).filter(([, it]) => it).map(([slot, it]) =>
       h('div', { class: 'hud-item-row' },
         h('span', { class: 'hud-item-slot' }, Equip.slotLabel(mc, slot)),
-        h('span', { class: 'hud-item-name' }, it.name),
+        h('span', { class: 'hud-item-name rar-' + (it.rarity || 'common') }, it.name),
         h('small', { class: 'dim' }, Equip.itemDesc(it)))) : [];
     const stash = (G.house.stash || []).slice(0, 12).map((it) =>
       h('div', { class: 'hud-item-row' },
-        h('span', { class: 'hud-item-name' }, it.name),
+        h('span', { class: 'hud-item-name rar-' + (it.rarity || 'common') }, it.name),
         h('small', { class: 'dim' }, Equip.itemDesc(it))));
     setKids(
       h('div', { class: 'hud-item-summary' },
@@ -1478,28 +1478,32 @@ UI.miniCard = function (c, onclick, extra = []) {
       ...extra));
 };
 
-UI.showMarket = function () {
+UI.showMarket = function (tab) {
+  // Live path is the Signature tray screen in js/screens.js, which replaces this after load.
   Equip.loadUi();
   Equip.ensureHouse();
-  const maxTier = Math.min(GD.GEAR.length, 2 + G.house.up.armory + Math.floor(G.house.tier / 2));
-  const party = G.party.map(ch);
+  const town = Equip.hereTown();
+  if (town) Equip.ensureTownMarket(town);
+  const potionCost = Equip.potionPrice();
   const rows = [];
   rows.push(WorldArt.room('market', WorldArt.seedHere()));
-  rows.push(h('div', { class: 'row' }, act('Buy Potion', () => { Game.buyPotion(); this.closeModal(); this.showMarket(); }, { sub: `25g · you have ${G.house.potions}`, disabled: G.house.gold < 25 })));
-  rows.push(h('p', { class: 'dim' }, 'Smiths stock armour or robes, helms or crowns, blades or staves — whatever your class can wear.'));
-  for (const c of party) {
-    const kit = Equip.kitFor(c);
-    rows.push(h('div', { class: 'market-char' },
-      h('div', { class: 'row' }, portrait(c, 44), h('div', {}, h('b', {}, c.name), h('small', { class: 'dim' }, ` · ${classOf(c).icon} ${classOf(c).name}`))),
-      h('div', { class: 'eq-offers' }, Equip.marketOffers(c, maxTier).map((offer) =>
-        act(offer.item.name, () => { Game.buyEquipOffer(c, offer); this.closeModal(); this.showMarket(); }, {
-          sub: `${offer.cost}g · ${Equip.itemDesc(offer.item)} · ${Equip.slotLabel(c, offer.slot)}`,
-          disabled: G.house.gold < offer.cost,
-        }))),
-      act('Try on / equip', () => { this.closeModal(); this.showInventory(c); }, { sub: 'open inventory with this character' }),
-    ));
+  rows.push(h('p', { class: 'mk-reason' }, Equip.priceReason(town)));
+  rows.push(h('div', { class: 'row' }, act('Buy Potion', () => { Game.buyPotion(); this.closeModal(); this.showMarket(); }, { sub: `${potionCost}g · you have ${G.house.potions}`, disabled: G.house.gold < potionCost })));
+  const stock = town && town.market ? town.market.stock : [];
+  rows.push(h('h4', {}, 'Buy'));
+  for (const item of stock) {
+    const cost = Equip.buyPrice(item, town);
+    rows.push(act(item.name, () => { Game.buyTownItem(item.id); this.closeModal(); this.showMarket('buy'); }, {
+      sub: `${cost}g · ${Equip.itemDesc(item)}`,
+      disabled: G.house.gold < cost,
+    }));
   }
-  rows.push(h('p', { class: 'dim' }, `Gear up to tier ${maxTier}. An armory and a bigger estate unlock better smiths. House stash: ${G.house.stash.length} item${G.house.stash.length === 1 ? '' : 's'}.`));
+  rows.push(h('h4', {}, 'Sell stash'));
+  for (const item of G.house.stash || []) {
+    const price = Equip.sellPrice(item, town);
+    rows.push(act(`Sell ${item.name}`, () => { Game.sellStashItem(item.id); this.closeModal(); this.showMarket('sell'); }, { sub: `${price}g · ${Equip.itemDesc(item)}` }));
+  }
+  rows.push(act('Try on / equip', () => { this.closeModal(); this.showInventory(ch(G.mcId)); }, { sub: 'open inventory' }));
   this.modal(rows, { title: 'Market', wide: true });
 };
 
@@ -1515,7 +1519,7 @@ UI.slotButton = function (c, slot, opts = {}) {
   const trying = opts.tryItem && opts.tryItem.slot === slot;
   const emptySrc = `assets/ui/${GD.EQ_SLOTS[slot].empty}.png`;
   const btn = h('button', {
-    class: 'eq-slot' + (item ? ' filled' : '') + (trying ? ' trying' : '') + (opts.selected === slot ? ' selected' : ''),
+    class: 'eq-slot' + (item ? ' filled rar-' + (item.rarity || 'common') : '') + (trying ? ' trying' : '') + (opts.selected === slot ? ' selected' : ''),
     title: item ? `${item.name} (${Equip.itemDesc(item)})` : `Empty ${Equip.slotLabel(c, slot)}`,
     onclick: opts.onclick || (() => {}),
   },
@@ -1527,7 +1531,7 @@ UI.slotButton = function (c, slot, opts = {}) {
       return cv;
     })() : null,
     h('small', { class: 'eq-slot-label' }, Equip.slotLabel(c, slot)),
-    item ? h('small', { class: 'eq-slot-name' }, item.name) : null,
+    item ? h('small', { class: 'eq-slot-name rar-' + (item.rarity || 'common') }, item.name) : null,
   );
   return btn;
 };
@@ -1642,7 +1646,7 @@ UI.showInventory = function (c, tryId) {
       onclick: () => rebuild(it.id),
     },
       (() => { const cv = document.createElement('canvas'); cv.width = 36; cv.height = 36; Equip.drawIcon(cv.getContext('2d'), it, 2, 2, 32); return cv; })(),
-      h('small', {}, it.name),
+      h('small', { class: 'rar-' + (it.rarity || 'common') }, it.name),
     );
 
     return h('div', { class: 'inv-screen' },

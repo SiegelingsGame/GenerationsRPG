@@ -23,6 +23,10 @@ function unitFromChar(c, side, slot, boss) {
     brave: c.trait === 'brave', alive: true,
     look: figLook(c),
     anim: null, flash: 0,
+    gearCrit: typeof Equip !== 'undefined' ? Equip.affixBonus(c, 'crit') : 0,
+    gearVenom: typeof Equip !== 'undefined' ? Equip.affixBonus(c, 'venom') : 0,
+    gearUndead: typeof Equip !== 'undefined' ? Equip.affixBonus(c, 'undead') : 0,
+    gearFocus: typeof Equip !== 'undefined' ? Equip.affixBonus(c, 'focus') : 0,
   };
   // the class shapes how this person fights
   const m = GD.CLASSES[u.cls].mods;
@@ -31,6 +35,7 @@ function unitFromChar(c, side, slot, boss) {
   if (side === 'party' && !boss && typeof battleSpirit === 'function') { const k = battleSpirit(); u.atk *= k; u.mag *= k; }
   // warlocks begin battle with their full pact (4 focus)
   if (u.cls === 'warlock') u.focus = Battle.maxFocus(u);
+  if (u.gearFocus) u.focus = Math.min(Battle.maxFocus(u), (u.focus || 1) + u.gearFocus);
 
   if (boss) {
     u.maxHp = Math.round(u.maxHp * 1.8); u.hp = u.maxHp;
@@ -264,6 +269,10 @@ Battle.damage = function (src, t, dmg, crit, label) {
     if (sh.v <= 0) delete t.st.shield;
   }
   t.hp = Math.max(0, t.hp - dmg);
+  if (src && src.gearVenom && t.alive && dmg > 0 && src.side !== t.side && typeof this.give === 'function') {
+    this.give(t, 'poison', 3, Math.max(2, Math.round((src.atk || 4) * 0.18)));
+    this.fx.push({ uid: t.uid, text: 'Venom', color: '#6a9a4a', t0: performance.now() + 40, small: true });
+  }
   // House lore: first strike on a foe teaches a little; finishing them teaches more
   if (src && src.side === 'party' && t.side === 'enemy' && t.type && dmg > 0 && !t._loreHit) {
     t._loreHit = true;

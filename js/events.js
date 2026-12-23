@@ -145,10 +145,12 @@ Events.ev_trader = function (ev) {
     act('Potion', buy(() => { G.house.gold -= 18; G.house.potions++; }), { sub: '18g, cheaper than town', disabled: G.house.gold < 18 }),
     offer ? act(`${offer.item.name} for ${who.name}`, buy(() => {
       G.house.gold -= gearCost;
-      const item = Equip.makeItem(offer.kind, offer.item.tier);
+      const item = Equip.migrateItem(offer.item);
       Equip.addToStash(item);
+      const old = who.equip[item.slot];
       Equip.equipItem(who, item, true);
       chron(`${mc.name} bought ${item.name} for ${who.name}.`, 'gear', [who.id, mc.id], 'gift');
+      if (old) UI.toast(`${old.name} went to the House stash.`);
     }), { sub: `${gearCost}g`, disabled: G.house.gold < gearCost }) : null,
     act(`Tonic of ${STAT_NAMES[tonicStat]}`, buy(() => { G.house.gold -= tonicCost; const c = R.pick(party); c.bonus[tonicStat] += 1; UI.toast(`${c.name} drinks it: +1 ${STAT_NAMES[tonicStat]} for life.`); }), { sub: `${tonicCost}g · +1 ${STAT_NAMES[tonicStat]} for life, to a random companion`, disabled: G.house.gold < tonicCost }),
     act('Buy a map of the area', buy(() => { G.house.gold -= 40; this.revealNearby(tile); }), { sub: '40g · marks a nearby cave or mine', disabled: G.house.gold < 40 }),
@@ -381,7 +383,7 @@ Crawl.room = function () {
             const cur = c.equip[slot];
             const next = (cur ? cur.tier : 0) + 1;
             if (next <= 5) {
-              const item = Equip.makeItem(kind, next);
+              const item = Equip.makeItem(kind, next, { rollRarity: true });
               if (cur) Equip.addToStash(cur);
               c.equip[slot] = item;
               Equip.syncLegacy(c);

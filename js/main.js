@@ -589,9 +589,10 @@ Game.deed = function (town, kind) {
   const finish = (pros, pres, text) => {
     town.deedYear = year();
     addProsperity(pros);
-    G.house.prestige += pres + hb + amb;
+    const relic = typeof Equip !== 'undefined' ? Equip.affixBonus(mc, 'prestige') : 0;
+    G.house.prestige += pres + hb + amb + relic;
     G.party.map(ch).forEach((c) => { addFormative(c, 2); c.loyalty = clamp(c.loyalty + 3, -100, 100); });
-    chron(`${text} Prosperity +${pros}, Prestige +${pres + hb + amb}.`, 'good', G.party.slice(), 'deed');
+    chron(`${text} Prosperity +${pros}, Prestige +${pres + hb + amb + relic}.`, 'good', G.party.slice(), 'deed');
     recordChoice('charity', 1, G.mcId);
     const q = G.world.doom.quest;
     if (q && q.type === 'rally' && !q.progress.includes(town.name)) {
@@ -886,7 +887,7 @@ Game.buyGear = function (c, slot, cost) {
   if (!kind) return;
   const cur = c.equip[eqSlot];
   const next = (cur ? cur.tier : 0) + 1;
-  const item = Equip.makeItem(kind, next);
+  const item = Equip.makeItem(kind, next, { rollRarity: true, maxRarity: 'rare' });
   G.house.gold -= cost;
   if (cur) Equip.addToStash(cur);
   c.equip[eqSlot] = item;
@@ -894,17 +895,68 @@ Game.buyGear = function (c, slot, cost) {
   this.after(true);
 };
 Game.buyEquipOffer = function (c, offer) {
-  if (!offer || G.house.gold < offer.cost) return;
+  // Road traders still pass a generated offer. Keep the offered piece so rarity survives.
+  if (!offer || !offer.item) return;
+  const town = Equip.hereTown();
+  const cost = offer.cost != null ? offer.cost : Equip.buyPrice(offer.item, town);
+  if (G.house.gold < cost) return;
   const mc = ch(G.mcId);
   Equip.ensureChar(c);
-  G.house.gold -= offer.cost;
-  const item = Equip.makeItem(offer.kind, offer.item.tier);
+  G.house.gold -= cost;
+  const item = Equip.migrateItem(offer.item);
   Equip.addToStash(item);
-  Equip.equipItem(c, item, true);
+  const wornBefore = c.equip[item.slot];
+  const equipped = Equip.canWear(c, item) && Equip.equipItem(c, item, true);
   chron(`${mc.name} bought ${item.name} for ${c.name}.`, 'gear', [c.id, mc.id], 'gift');
+  if (equipped && wornBefore) UI.toast(`${wornBefore.name} went to the House stash.`);
+  else UI.toast(`${item.name} went to the House stash.`);
   this.after(true);
 };
-Game.buyPotion = function () { if (G.house.gold < 25) return; G.house.gold -= 25; G.house.potions++; this.after(true); };
+Game.buyTownItem = function (itemId, wearerId) {
+  const town = Equip.hereTown();
+  if (!town) return false;
+  Equip.ensureTownMarket(town);
+  const stockItem = town.market.stock.find((it) => it && it.id === itemId);
+  if (!stockItem) return false;
+  const cost = Equip.buyPrice(stockItem, town);
+  if (G.house.gold < cost) return false;
+  const item = Equip.takeTownItem(town, itemId);
+  if (!item) return false;
+  G.house.gold -= cost;
+  Equip.addToStash(item);
+  const wearer = ch(wearerId) || G.party.map(ch).find((c) => c && Equip.canWear(c, item));
+  let stashedOld = null;
+  if (wearer && Equip.canWear(wearer, item)) {
+    stashedOld = wearer.equip[item.slot];
+    Equip.equipItem(wearer, item, true);
+  }
+  const mc = ch(G.mcId);
+  chron(`${mc.name} bought ${Equip.rarityInfo(item).name} ${item.name} in ${town.name}.`, 'gear', wearer ? [wearer.id, mc.id] : [mc.id], 'gift');
+  if (stashedOld) UI.toast(`${stashedOld.name} went to the House stash.`);
+  else UI.toast(`${item.name} went to the House stash.`);
+  this.after(true);
+  return true;
+};
+Game.sellStashItem = function (itemId) {
+  const town = Equip.hereTown();
+  if (!town) return false;
+  const item = Equip.findInStash(itemId);
+  if (!item) { UI.toast('Merchants buy from the House stash, not from worn gear.'); return false; }
+  const price = Equip.sellPrice(item, town);
+  Equip.removeFromStash(itemId);
+  G.house.gold += price;
+  chron(`Sold ${Equip.rarityInfo(item).name} ${item.name} in ${town.name} for ${price}g.`, 'gear', [G.mcId], 'gift');
+  UI.toast(`Sold ${item.name} for ${price}g.`);
+  this.after(true);
+  return true;
+};
+Game.buyPotion = function () {
+  const cost = Equip.potionPrice();
+  if (G.house.gold < cost) return;
+  G.house.gold -= cost;
+  G.house.potions++;
+  this.after(true);
+};
 Game.upgradeEstate = function () {
   const next = GD.ESTATE[G.house.tier + 1];
   G.house.gold -= next.cost;
@@ -982,10 +1034,11 @@ Game.succession = function () {
   const dead = ch(G.mcId);
   UI.closeAll();
   if (!heirCandidates().length) return this.lineEnd(dead);
+  const named = heirCandidates().find((x) => x.c.id === G.heirId) || heirCandidates()[0];
+  Equip.inheritHeadGear(dead, named && named.c);
   const startYear = year();
   const before = {};
   const watch = new Set();
-  if (opening && opts.random) { done(R.pick(cands)); return; }
   const note = (c) => { if (c && !before[c.id]) { before[c.id] = snapshot(c); watch.add(c.id); } };
   heirCandidates().slice(0, 2).forEach((x) => note(x.c));
   G.party.map(ch).forEach(note);

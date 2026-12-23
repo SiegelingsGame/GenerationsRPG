@@ -1,6 +1,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 test('city, church, nested pages and caves own the FAB until their activity ends',async()=>{
- const b=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});try{
+ const chrome=require('fs').existsSync('/usr/bin/chromium')?'/usr/bin/chromium':(require('fs').existsSync('/usr/local/bin/google-chrome')?'/usr/local/bin/google-chrome':undefined);
+ const b=await chromium.launch({headless:true,...(chrome?{executablePath:chrome}:{}),args:['--no-sandbox']});try{
  for(const width of [390,1280]){
  const p=await b.newPage({viewport:{width,height:844}});p.setDefaultTimeout(5000);const errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(process.env.GAME_TEST_URL||'http://127.0.0.1:8778');
  await p.evaluate(()=>{UI.closeAll();newGame();const c=makeChar({name:'Leader',house:G.house.name,status:'party'});G.mcId=G.founderId=c.id;G.party=[c.id];G.house.heroes=[c.id];G.house.heirloom=makeHeirloom();Game.enterWorld(false);const t=G.world.towns[0];G.pos={x:t.x,y:t.y};G.ppos={...G.pos};TownView.start(tileAt(t.x,t.y));});
