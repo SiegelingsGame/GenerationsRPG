@@ -482,3 +482,12 @@ body.fab-ui:has(.lineage-launch) #mobilebar { visibility:hidden; }
 .fab-ui .inv2-cell.rar-epic, .fab-ui .mk-offer.rar-epic, .fab-ui .eq-slot.rar-epic { border-color:#8a54b0; box-shadow:inset 0 0 0 1px rgba(192,132,232,.3); }
 .fab-ui .inv2-cell.rar-legendary, .fab-ui .mk-offer.rar-legendary, .fab-ui .eq-slot.rar-legendary { border-color:#b8913a; box-shadow:inset 0 0 10px rgba(224,184,76,.2); }
 .fab-ui .mk-smith .mk-offer.on { border-color:#e0b84c; background:#3a2f18; box-shadow:inset 0 0 0 1px #e0b84c; }
+.fab-ui .mk-smith .mk-offer.rar-rare.on { border-color:#5aa0e6; background:#1a2838; box-shadow:inset 0 0 0 1px #5aa0e6; }
+.fab-ui .mk-smith .mk-offer.rar-epic.on { border-color:#c084e8; background:#2a1e36; box-shadow:inset 0 0 0 1px #c084e8; }
+.fab-ui .mk-smith .mk-offer.rar-legendary.on { border-color:#e0b84c; background:#3a2f18; box-shadow:inset 0 0 0 1px #e0b84c; }
+.fab-ui .inv2-worn .inv2-doll.rar-rare { border-color:#5aa0e6; box-shadow:0 0 0 1px #5aa0e6, 0 0 14px rgba(90,160,230,.35); }
+.fab-ui .inv2-worn .inv2-doll.rar-epic { border-color:#c084e8; box-shadow:0 0 0 1px #c084e8, 0 0 14px rgba(192,132,232,.35); }
+.fab-ui .inv2-worn .inv2-doll.rar-legendary, .fab-ui .inv2-worn .inv2-doll.legendary { border-color:#e0b84c; box-shadow:0 0 0 1px #e0b84c, 0 0 14px rgba(224,184,76,.35); }
+.fab-ui .toast.rar-rare { border-color:#5aa0e6; color:#d6ebff; }
+.fab-ui .toast.rar-epic { border-color:#c084e8; color:#f0ddff; }
+.fab-ui .toast.rar-legendary { border-color:#e0b84c; color:#ffe9b0; }

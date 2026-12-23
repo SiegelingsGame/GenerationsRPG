@@ -258,7 +258,7 @@ UI.showChronicle = function (filter = 'all', who = '') {
 UI.showEquipment = function (c) { return this.showInventory(c, null, 'worn'); };
 UI.showInventory = function (c, tryId, tab, opts = {}) {
   Equip.loadUi(); Equip.ensureHouse(); Equip.ensureChar(c);
-  if (!tab && G.pendingHeirStash && (G.house.stash || []).length) { tab = 'stash'; G.pendingHeirStash = false; }
+  if (!tab && G.pendingHeirStash && (G.house.stash || []).length) { tab = 'stash'; G.pendingHeirStash = false; G.pendingHeirCount = 0; }
   const tItem = tryId ? Equip.findInStash(tryId) : null;
   const ok = tItem && Equip.canWear(c, tItem);
   const overlay = ok ? Equip.tryOverlay(c, tItem) : null;
@@ -270,9 +270,11 @@ UI.showInventory = function (c, tryId, tab, opts = {}) {
   const reopen = (id, t) => this.showInventory(c, id, t);
   const party = G.party.map(ch).filter(Boolean);
   const icon = (it, n = 36) => { const cv = document.createElement('canvas'); cv.width = n; cv.height = n; Equip.drawIcon(cv.getContext('2d'), it, 2, 2, n - 4); return cv; };
-  const legendaryLook = Equip.worn(c).some((it) => it && it.rarity === 'legendary') || (ok && tItem.rarity === 'legendary');
+  const lookItems = ok ? Object.values(overlay).filter(Boolean) : Equip.worn(c);
+  const dollRarity = Equip.bestRarity(lookItems);
+  const dollRare = Equip.isRarePlus(dollRarity);
   const wornPane = h('div', { class: 'inv2-worn' },
-    h('div', { class: 'inv2-doll' + (ok ? ' trying' : '') + (legendaryLook ? ' legendary' : '') }, this.equipPortrait(c, ok ? tItem : null, 120)),
+    h('div', { class: 'inv2-doll' + (ok ? ' trying' : '') + (dollRare ? ' rar-' + dollRarity : '') + (dollRarity === 'legendary' ? ' legendary' : '') }, this.equipPortrait(c, ok ? tItem : null, 120), dollRare ? h('i', { class: 'rar-pip rar-' + dollRarity, 'aria-hidden': 'true' }) : null),
     h('div', { class: 'inv2-side' },
       h('div', { class: 'inv2-bonus' },
         this.chip(`⚔ +${sum('atk')}${delta('atk')}`, 'atk'), this.chip(`🛡 +${sum('def')}${delta('def')}`, 'def'), this.chip(`✦ +${sum('mag')}${delta('mag')}`, 'mag')),
@@ -393,34 +395,41 @@ UI.showMarket = function (tab) {
       this.chip(`You have ${G.house.potions}`, 'blue'),
       h('button', { class: 'fd-btn go', disabled: G.house.gold < potionCost, onclick: () => { Game.buyPotion(); this.showMarket('potions'); } }, `Buy · ${potionCost}g`)),
     h('small', { class: 'dim' }, `Smiths sell gear up to tier ${Equip.maxShopTier()}. An armory and a bigger estate bring better smiths.`));
-  const stock = town && town.market ? town.market.stock : [];
+  const stock = town && town.market ? town.market.stock.slice().sort((a, b) => Equip.rarityOrder(b) - Equip.rarityOrder(a)) : [];
   const chipsFit = window.innerWidth >= 390;
+  const favor = Equip.stallFavor(stock);
+  const stallReason = `${town ? town.name + ' stall · ' : ''}${Equip.priceReason(town)}${favor ? ' · ' + favor : ''}`;
+  const stallBanner = () => h('div', { class: 'es-art mk-banner' }, WorldArt.room('market', WorldArt.seedHere()));
+  const openTab = tab || (this.scrTabs && this.scrTabs.market) || 'potions';
   const buyPane = h('div', { class: 'mk-smith' },
-    h('p', { class: 'mk-reason' }, Equip.priceReason(town)),
+    openTab === 'buy' ? stallBanner() : null,
+    h('p', { class: 'mk-reason' }, stallReason),
     this.pager(stock, 4, (item) => {
       const cost = Equip.buyPrice(item, town);
       const wearer = wearerFor(item);
       const selected = this.marketSel.buy === item.id;
       const eligible = party.filter((c) => Equip.canWear(c, item));
+      const rareName = Equip.isRarePlus(item) ? `${Equip.rarityInfo(item).name} ${item.name}` : item.name;
       return h('div', { class: 'mk-offer rar-' + (item.rarity || 'common') + (selected ? ' on' : ''), onclick: () => { this.marketSel.buy = item.id; this.marketSel.wearer = wearer ? wearer.id : null; this.showMarket('buy'); } },
         icon(item),
-        h('div', {}, h('b', { class: 'rar-' + (item.rarity || 'common') }, item.name), selected ? h('small', { class: 'mk-picked' }, 'Selected') : null, h('small', {}, `${wearer ? wearer.name + ' wears this' : 'Goes to stash'} · ${Equip.itemDesc(item)}`),
+        h('div', {}, h('b', { class: 'rar-' + (item.rarity || 'common') }, rareName), selected ? h('small', { class: 'mk-picked' }, 'Selected') : null, h('small', {}, `${wearer ? wearer.name + ' wears this' : 'Goes to stash'} · ${Equip.itemDesc(item)}`),
           selected && chipsFit && eligible.length > 1 ? h('div', { class: 'mk-wearers' }, eligible.map((c) => h('button', { class: 'inv2-who' + (wearer && wearer.id === c.id ? ' on' : ''), title: c.name, onclick: (e) => { e.stopPropagation(); this.marketSel.buy = item.id; this.marketSel.wearer = c.id; this.showMarket('buy'); } }, portrait(c, 28)))) : null),
         h('button', { class: 'es-buy', disabled: G.house.gold < cost, onclick: (e) => { e.stopPropagation(); Game.buyTownItem(item.id, wearer && wearer.id); this.showMarket('buy'); } }, `${cost}g`));
     }, { cls: 'one', empty: h('p', { class: 'dim scr-empty' }, 'The stalls are empty until the next season.') }),
     h('button', { class: 'fd-btn ghost wide', onclick: () => this.openMarketTryOn() }, '🧥 Try on & equip'));
   const sellables = (G.house.stash || []).filter(Boolean);
   const sellPane = h('div', { class: 'mk-smith' },
+    openTab === 'sell' ? stallBanner() : null,
     h('p', { class: 'mk-reason' }, 'Merchants buy stash pieces only. Worn gear and the House heirloom stay with you.'),
     this.pager(sellables, 4, (item) => {
       const price = Equip.sellPrice(item, town);
       const selected = this.marketSel.sell === item.id;
+      const rareName = Equip.isRarePlus(item) ? `${Equip.rarityInfo(item).name} ${item.name}` : item.name;
       return h('div', { class: 'mk-offer rar-' + (item.rarity || 'common') + (selected ? ' on' : ''), onclick: () => { this.marketSel.sell = item.id; this.showMarket('sell'); } },
         icon(item),
-        h('div', {}, h('b', { class: 'rar-' + (item.rarity || 'common') }, item.name), selected ? h('small', { class: 'mk-picked' }, 'Selected') : null, h('small', {}, Equip.itemDesc(item))),
+        h('div', {}, h('b', { class: 'rar-' + (item.rarity || 'common') }, rareName), selected ? h('small', { class: 'mk-picked' }, 'Selected') : null, h('small', {}, Equip.itemDesc(item))),
         h('button', { class: 'es-buy', onclick: (e) => { e.stopPropagation(); Game.sellStashItem(item.id); this.marketSel.sell = null; this.showMarket('sell'); } }, `Sell · ${price}g`));
     }, { cls: 'one', empty: h('p', { class: 'dim scr-empty' }, 'The House stash is empty.') }));
-  const openTab = tab || (this.scrTabs && this.scrTabs.market) || 'potions';
   if (tab) { this.scrTabs = this.scrTabs || {}; this.scrTabs.market = tab; }
   this.screen({ key: 'market', title: town ? `${town.name} Market` : 'Market', icon: '⚖', sub: 'Buy, sell, and potions', accent: '#62b86c', tab: openTab, extra: this.goldPill(),
     tray: () => this.marketTray(town),
@@ -430,6 +439,32 @@ UI.showMarket = function (tab) {
       { k: 'buy', icon: '⚖', label: 'Buy', badge: stock.length || null, body: buyPane },
       { k: 'sell', icon: '💰', label: 'Sell', badge: sellables.length || null, body: sellPane },
     ] });
+  this.fitMarketBanner();
+};
+UI.fitMarketBanner = function () {
+  const pane = document.querySelector('.scr-wrap .mk-smith');
+  if (!pane) return;
+  const banner = pane.querySelector('.mk-banner');
+  const reason = pane.querySelector('.mk-reason');
+  const offers = [...pane.querySelectorAll('.mk-offer')];
+  const body = pane.closest('.modal-body') || pane;
+  const fits = () => {
+    if (!offers.length) return true;
+    const tryOn = pane.querySelector('.fd-btn.wide');
+    const limit = (tryOn || body).getBoundingClientRect().top;
+    const need = Math.min(4, offers.length);
+    const rowsOk = offers.length >= need && offers[need - 1].getBoundingClientRect().bottom <= limit - 2;
+    const affixOk = offers.every((row) => {
+      const small = [...row.querySelectorAll('small')].find((s) => /tier/.test(s.textContent || ''));
+      return !small || small.scrollWidth <= small.clientWidth + 1;
+    });
+    const priceOk = offers.every((row) => row.querySelector('.es-buy') && row.querySelector('.es-buy').getClientRects().length);
+    return rowsOk && affixOk && priceOk;
+  };
+  if (reason && /This stall favors/.test(reason.textContent) && (reason.scrollWidth > reason.clientWidth + 1 || reason.getBoundingClientRect().height > 22)) {
+    reason.textContent = reason.textContent.replace(/ · This stall favors [^·]+$/, '');
+  }
+  if (banner && !fits()) banner.remove();
 };
 
 // ---------------------------------------------------------------- menu

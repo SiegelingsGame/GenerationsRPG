@@ -908,7 +908,7 @@ Game.buyEquipOffer = function (c, offer) {
   const wornBefore = c.equip[item.slot];
   const equipped = Equip.canWear(c, item) && Equip.equipItem(c, item, true);
   chron(`${mc.name} bought ${item.name} for ${c.name}.`, 'gear', [c.id, mc.id], 'gift');
-  UI.toast(Equip.buyToast(item, equipped ? c : null, equipped ? wornBefore : null));
+  UI.toast(Equip.buyToast(item, equipped ? c : null, equipped ? wornBefore : null), item.rarity);
   this.after(true);
 };
 Game.buyTownItem = function (itemId, wearerId) {
@@ -932,7 +932,7 @@ Game.buyTownItem = function (itemId, wearerId) {
   }
   const mc = ch(G.mcId);
   chron(`${mc.name} bought ${Equip.rarityInfo(item).name} ${item.name} in ${town.name}.`, 'gear', wearer ? [wearer.id, mc.id] : [mc.id], 'gift');
-  UI.toast(Equip.buyToast(item, worn ? wearer : null, worn ? stashedOld : null));
+  UI.toast(Equip.buyToast(item, worn ? wearer : null, worn ? stashedOld : null), item.rarity);
   this.lastMarketBuy = { itemId: item.id, wearerId: worn ? wearer.id : null, worn, replaced: !!(worn && stashedOld) };
   UI.marketSel = UI.marketSel || {};
   UI.marketSel.buy = null;
@@ -1025,9 +1025,18 @@ Game.after = function (quiet) {
   if (G.world.doom && !G.world.doom.quest && !G.world.doom.ended) newQuest();
   UI.refresh();
   if (!quiet && !Battle.active && G.newsQueue && G.newsQueue.length) {
-    return UI.showNews(() => { if (!quiet) saveGame(); UI.refresh(); });
+    return UI.showNews(() => { if (!quiet) saveGame(); UI.refresh(); this.flushHeirToast(); });
   }
   if (!quiet) saveGame();
+  this.flushHeirToast();
+};
+Game.flushHeirToast = function () {
+  if (!G || !G.pendingHeirToast || UI.modalStack.length || Battle.active) return;
+  G.pendingHeirToast = false;
+  const heir = ch(G.mcId);
+  const n = (this.inheritedGear || []).length || G.pendingHeirCount || 0;
+  if (heir && n) UI.toast(`${heir.name} leads House ${G.house.name}. ${n} pieces wait in the House stash.`);
+  UI.updateChip();
 };
 
 // The head of House is dead: no choosing, no regency. The heir is named by
@@ -1074,6 +1083,8 @@ Game.succession = function () {
     if (lineEnded) return this.lineEnd(dead);
     Render.camInit = false;
     G.pendingHeirStash = !!(this.inheritedGear && this.inheritedGear.length);
+    G.pendingHeirCount = (this.inheritedGear || []).length;
+    G.pendingHeirToast = G.pendingHeirStash;
     if (!spouseOf(heir) && isAdult(heir)) this.choosePartner(false);
     else this.after();
   });

@@ -1811,6 +1811,10 @@ Render.drawBattle = function () {
       c.globalAlpha = 1;
     }
     c.restore();
+    if (u.kind === 'char' && u.alive && u.gearRarity && typeof Equip !== 'undefined' && Equip.isRarePlus && Equip.isRarePlus(u.gearRarity)) {
+      c.fillStyle = Equip.rarityColor(u.gearRarity);
+      c.beginPath(); c.arc(p.x + 14, p.y - 42, 3, 0, Math.PI * 2); c.fill();
+    }
     // hp bar
     if (u.alive) {
       const bw = u.giant ? 72 : 50, bx = p.x - bw / 2, byy = p.y - this.unitBarLift(u);

@@ -1528,9 +1528,24 @@ button.act.quest-go small { color: #4a3812; }
 .inv2-cell b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .inv2-cell small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.25; }
 .inv2-cell b { font-size: 13px; } .inv2-cell small { font-size: 11px; color: var(--dim); }
-.inv2-doll.legendary { border-color: #e0b84c; box-shadow: 0 0 0 1px #e0b84c, 0 0 14px rgba(224, 184, 76, .35); }
+.inv2-doll { position: relative; }
+.inv2-doll.legendary, .inv2-doll.rar-legendary { border-color: #e0b84c; box-shadow: 0 0 0 1px #e0b84c, 0 0 14px rgba(224, 184, 76, .35); }
+.inv2-doll.rar-rare { border-color: #5aa0e6; box-shadow: 0 0 0 1px #5aa0e6, 0 0 14px rgba(90, 160, 230, .35); }
+.inv2-doll.rar-epic { border-color: #c084e8; box-shadow: 0 0 0 1px #c084e8, 0 0 14px rgba(192, 132, 232, .35); }
+.rar-pip { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 1px #1a1620; }
+.mk-banner { max-height: 52px; }
+.mk-banner > * { max-height: 52px; }
 .mk-offer.on { border-color: #e0b84c; background: #3a2f18; box-shadow: inset 0 0 0 1px #e0b84c; }
+.mk-offer.rar-rare.on { border-color: #5aa0e6; background: #1a2838; box-shadow: inset 0 0 0 1px #5aa0e6; }
+.mk-offer.rar-epic.on { border-color: #c084e8; background: #2a1e36; box-shadow: inset 0 0 0 1px #c084e8; }
+.mk-offer.rar-legendary.on { border-color: #e0b84c; background: #3a2f18; box-shadow: inset 0 0 0 1px #e0b84c; }
 .mk-picked { color: #e0b84c; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.mk-offer.rar-rare.on .mk-picked { color: #5aa0e6; }
+.mk-offer.rar-epic.on .mk-picked { color: #c084e8; }
+.toast.rar-rare { border-color: #5aa0e6; color: #d6ebff; }
+.toast.rar-epic { border-color: #c084e8; color: #f0ddff; }
+.toast.rar-legendary { border-color: #e0b84c; color: #ffe9b0; }
+.bt-gear { display: block; margin-top: 2px; font-size: 12px; line-height: 1.25; white-space: normal; }
 .mk-offer small { white-space: normal; }
 .mk-wearers { display: flex; gap: 4px; margin-top: 4px; }
 .tl-left { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; }

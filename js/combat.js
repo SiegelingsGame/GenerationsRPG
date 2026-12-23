@@ -27,6 +27,7 @@ function unitFromChar(c, side, slot, boss) {
     gearVenom: typeof Equip !== 'undefined' ? Equip.affixBonus(c, 'venom') : 0,
     gearUndead: typeof Equip !== 'undefined' ? Equip.affixBonus(c, 'undead') : 0,
     gearFocus: typeof Equip !== 'undefined' ? Equip.affixBonus(c, 'focus') : 0,
+    gearRarity: typeof Equip !== 'undefined' && Equip.bestRarity ? Equip.bestRarity(Equip.worn(c)) : 'common',
   };
   // the class shapes how this person fights
   const m = GD.CLASSES[u.cls].mods;
@@ -269,6 +270,9 @@ Battle.damage = function (src, t, dmg, crit, label) {
     if (sh.v <= 0) delete t.st.shield;
   }
   t.hp = Math.max(0, t.hp - dmg);
+  if (src && src.gearUndead && t && t.type && typeof UNDEAD !== 'undefined' && UNDEAD[t.type] && dmg > 0) {
+    this.fx.push({ uid: t.uid, text: 'vs undead', color: '#c9b6ff', t0: performance.now() + 20, small: true });
+  }
   if (src && src.gearVenom && t.alive && dmg > 0 && src.side !== t.side && typeof this.give === 'function') {
     this.give(t, 'poison', 3, Math.max(2, Math.round((src.atk || 4) * 0.18)));
     this.fx.push({ uid: t.uid, text: 'Venom', color: '#6a9a4a', t0: performance.now() + 40, small: true });

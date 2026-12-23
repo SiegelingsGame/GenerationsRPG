@@ -110,6 +110,7 @@
    if(Living.moving)return Living.cancel('You halt on the road.');
    if(Escort.active().length)return Escort.navigate(Escort.active()[0]);
    if(typeof Notices!=='undefined'&&Notices.active().length)return Notices.navigate(Notices.active()[0]);
+   if(G.pendingHeirStash&&(G.house.stash||[]).length)return this.showInventory(ch(G.mcId),null,'stash');
    if(G.world.doom.quest?.x!=null)return Game.goQuest();
    this.showWorld('prophecy');
   }});
@@ -128,11 +129,12 @@
   if(this.mob.sigCenter.dataset.key!==key){this.mob.sigCenter.dataset.key=key;const face=this.signatureMedallion(null,()=>this.trayRoot());if(context&&!['house','launch'].includes(context.kind))face.replaceChildren(this.contextGlyph(context),h('span',{class:'medallion-rim','aria-hidden':'true'}));face.setAttribute('aria-label',context?'Open '+context.title+' menu':'View House');this.mob.sigCenter.replaceChildren(face);}
   let target=Living.dest;
   const q=G.world.doom.quest,escort=Escort.active()[0],notice=typeof Notices!=='undefined'?Notices.active()[0]:null;
-  const title=Living.moving?'Stop':escort?'Escort':notice?'Contract':q?'Quest':'Chronicle';
-  let sub=Living.moving?'Travelling':escort?escort.townName:notice?(notice.tag||'Notice'):q?'Follow the beacon':'Your legacy';
+  const stashWait=!context&&G.pendingHeirStash&&(G.house.stash||[]).length;
+  const title=Living.moving?'Stop':escort?'Escort':notice?'Contract':stashWait?'House stash':q?'Quest':'Chronicle';
+  let sub=Living.moving?'Travelling':escort?escort.townName:notice?(notice.tag||'Notice'):stashWait?'Inherited gear':q?'Follow the beacon':'Your legacy';
   if(target){const t=tileAt(Math.round(target.x),Math.round(target.y));sub=t.feature?LocationPrompt.name(t):'Following your marker';}
   this.mob.sigRight.replaceChildren(...label(sub,title));
-  this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:notice?`Continue contract: ${notice.title}`:'Travel to quest');
+  this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:notice?`Continue contract: ${notice.title}`:stashWait?'Open House stash':'Travel to quest');
   this.mob.signature.classList.toggle('has-context',!!context);
   here.disabled=!!context?.locked;
   if(context?.scene||context?.entry){here.setAttribute('aria-expanded',String(!context.collapsed));}else here.removeAttribute('aria-expanded');

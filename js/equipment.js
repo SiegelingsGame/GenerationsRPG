@@ -107,6 +107,42 @@ Equip.rarityInfo = function (itemOrKey) {
 
 Equip.rarityColor = function (item) { return this.rarityInfo(item).color; };
 
+Equip.rarityOrder = function (itemOrKey) {
+  const key = typeof itemOrKey === 'string' ? itemOrKey : (itemOrKey && itemOrKey.rarity) || 'common';
+  return (GD.RARITY[key] || GD.RARITY.common).order;
+};
+
+Equip.isRarePlus = function (item) { return this.rarityOrder(item) >= 2; };
+
+Equip.bestRarity = function (items) {
+  let best = 'common';
+  for (const it of items || []) {
+    if (it && this.rarityOrder(it) > this.rarityOrder(best)) best = it.rarity;
+  }
+  return best;
+};
+
+Equip.fightPiece = function (c) {
+  this.ensureChar(c);
+  const pieces = this.worn(c).filter((it) => this.isRarePlus(it));
+  pieces.sort((a, b) => this.rarityOrder(b) - this.rarityOrder(a) || ((b.affixes || []).length - (a.affixes || []).length));
+  return { piece: pieces[0] || null, extra: Math.max(0, pieces.length - 1) };
+};
+
+Equip.stallFavor = function (stock) {
+  const counts = {};
+  for (const it of stock || []) {
+    if (!it || !it.kind) continue;
+    counts[it.kind] = (counts[it.kind] || 0) + 1;
+  }
+  const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+  if (!ranked.length || ranked[0][1] < 2) return '';
+  if (ranked[1] && ranked[1][1] === ranked[0][1]) return '';
+  const kind = GD.ITEM_KINDS[ranked[0][0]];
+  const word = kind && kind.slot === 'hand' ? 'blades' : kind && kind.slot === 'body' ? 'armour' : kind && kind.slot === 'head' ? 'helms' : kind && kind.slot === 'feet' ? 'boots' : ranked[0][0] + 's';
+  return `This stall favors ${word}`;
+};
+
 Equip.migrateItem = function (item) {
   if (!item) return item;
   if (!item.rarity || !GD.RARITY[item.rarity]) item.rarity = 'common';

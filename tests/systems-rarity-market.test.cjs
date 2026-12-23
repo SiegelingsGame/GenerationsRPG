@@ -241,21 +241,27 @@ test('market tray shows potions, buy, and sell with rarity color', async () => {
     await p.screenshot({ path: '/opt/cursor/artifacts/manager/market-buy.png' });
     const buyFab = await p.evaluate(() => UI.signatureContext() && UI.signatureContext().right);
     assert.equal(buyFab, 'Try on');
-    await p.locator('.mk-offer').first().click();
+    await p.evaluate(() => {
+      const common = [...document.querySelectorAll('.mk-offer')].find((row) => row.classList.contains('rar-common') || row.classList.contains('rar-uncommon'));
+      (common || document.querySelector('.mk-offer')).click();
+    });
     const selectedFab = await p.evaluate(() => {
       const row = document.querySelector('.mk-offer.on');
       const border = row && getComputedStyle(row).borderColor;
+      const rarePlus = row && (row.classList.contains('rar-rare') || row.classList.contains('rar-epic') || row.classList.contains('rar-legendary'));
       return {
         right: UI.signatureContext() && UI.signatureContext().right,
         selected: document.querySelectorAll('.mk-offer.on').length,
         picked: !!(document.querySelector('.mk-offer.on .mk-picked')),
         gold: !!(border && /224,\s*184,\s*76/.test(border)),
+        rarePlus,
+        border,
       };
     });
     assert.match(selectedFab.right, /^Buy · \d+g$/);
     assert.equal(selectedFab.selected, 1);
     assert.equal(selectedFab.picked, true);
-    assert.equal(selectedFab.gold, true);
+    if (!selectedFab.rarePlus) assert.equal(selectedFab.gold, true);
     await p.screenshot({ path: '/opt/cursor/artifacts/manager/market-buy-fab.png' });
     await p.evaluate(() => UI.showMarket('sell'));
     await p.screenshot({ path: '/opt/cursor/artifacts/manager/market-sell.png' });

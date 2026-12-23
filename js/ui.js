@@ -734,8 +734,8 @@ UI.closeModal = function () {
 };
 UI.closeAll = function () { while (this.modalStack.length) { const m = this.modalStack.pop(); m.el.remove(); } };
 UI.replaceModal = function (content, opts = {}) { const m = this.modalStack.pop(); if (m) m.el.remove(); return this.modal(content, {...opts,onback:opts.onback||m?.onback}); };
-UI.toast = function (text) {
-  const t = h('div', { class: 'toast' }, text);
+UI.toast = function (text, rarity) {
+  const t = h('div', { class: 'toast' + (rarity && Equip.isRarePlus && Equip.isRarePlus(rarity) ? ' rar-' + rarity : '') }, text);
   document.body.append(t);
   setTimeout(() => t.classList.add('show'), 10);
   setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2600);
@@ -1110,7 +1110,7 @@ UI.battleChanged = function () {
     const focusMax = Battle.maxFocus(u);
     // one line: whose turn, their class, focus as pips, and the auto toggle
     kids.push(h('div', { class: 'bt-head' },
-      h('div', {}, h('b', {}, `${u.name}'s turn`), h('small', { class: 'dim' }, ` ${cl ? cl.icon + ' ' + cl.name : ''}${st.length ? ' · ' + st.join(', ') : ''}`)),
+      h('div', {}, h('b', {}, `${u.name}'s turn`), h('small', { class: 'dim' }, ` ${cl ? cl.icon + ' ' + cl.name : ''}${st.length ? ' · ' + st.join(', ') : ''}`), this.rareGearLine(u)),
       h('span', { class: 'bt-focus', title: `Focus ${u.focus}/${focusMax}` }, Array.from({ length: focusMax }, (_, i) => h('i', { class: i < u.focus ? 'on' : '' }))),
       auto));
     const grid = h('div', { class: 'bt-acts' });
@@ -1151,6 +1151,15 @@ UI.battleChanged = function () {
   // Keep the battle canvas full-bleed; the tray overlays it. Inset is measured for the dock, not for arena fitting.
   if (this.isMobile() && this.mob) $('#stage').style.bottom = '';
   if (!(typeof UI.measureBattleTray === 'function' && document.body.classList.contains('fab-ui'))) Render.battleInset = 0;
+};
+UI.rareGearLine = function (u) {
+  const c = u && u.charId ? ch(u.charId) : null;
+  if (!c || typeof Equip === 'undefined' || !Equip.fightPiece) return null;
+  const found = Equip.fightPiece(c);
+  if (!found.piece) return null;
+  const aff = (found.piece.affixes || []).map((a) => Equip.affixText(a)).find(Boolean);
+  const extra = found.extra ? ` · +${found.extra} more` : '';
+  return h('small', { class: 'bt-gear rar-' + found.piece.rarity }, `${Equip.rarityInfo(found.piece).name} ${found.piece.name}${aff ? ' · ' + aff : ''}${extra}`);
 };
 UI.beginTarget = function (kind) {
   this.targeting = kind;
@@ -1926,6 +1935,10 @@ UI.timeline = function (d, onDone) {
     if (scroller) scroller.scrollTop = 0;
     const box = finishBox.getBoundingClientRect();
     if (box.bottom > window.innerHeight - 4 || box.top < 4) finishBox.scrollIntoView({ block: 'nearest' });
+    const leadLabel = d.lineEnded ? 'See the history of your House' : `Lead as ${d.heir.name}`;
+    const entry = this.modalStack[this.modalStack.length - 1];
+    if (entry) entry.tray = { kind: 'succession', title: 'The Years Turn', action: { label: leadLabel, run: () => { this.closeModal(); onDone(); } } };
+    if (this.updateChip) this.updateChip();
   };
   requestAnimationFrame(frame);
 };

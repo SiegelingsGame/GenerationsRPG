@@ -150,7 +150,7 @@ Events.ev_trader = function (ev) {
       const old = who.equip[item.slot];
       const worn = Equip.canWear(who, item) && Equip.equipItem(who, item, true);
       chron(`${mc.name} bought ${item.name} for ${who.name}.`, 'gear', [who.id, mc.id], 'gift');
-      UI.toast(Equip.buyToast(item, worn ? who : null, worn ? old : null));
+      UI.toast(Equip.buyToast(item, worn ? who : null, worn ? old : null), item.rarity);
     }), { sub: `${gearCost}g`, disabled: G.house.gold < gearCost }) : null,
     act(`Tonic of ${STAT_NAMES[tonicStat]}`, buy(() => { G.house.gold -= tonicCost; const c = R.pick(party); c.bonus[tonicStat] += 1; UI.toast(`${c.name} drinks it: +1 ${STAT_NAMES[tonicStat]} for life.`); }), { sub: `${tonicCost}g · +1 ${STAT_NAMES[tonicStat]} for life, to a random companion`, disabled: G.house.gold < tonicCost }),
     act('Buy a map of the area', buy(() => { G.house.gold -= 40; this.revealNearby(tile); }), { sub: '40g · marks a nearby cave or mine', disabled: G.house.gold < 40 }),
