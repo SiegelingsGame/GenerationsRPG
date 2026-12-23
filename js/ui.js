@@ -1850,7 +1850,7 @@ UI.timeline = function (d, onDone) {
   const yearEl = h('div', { class: 'tl-year' }, d.startYear);
   const fill = h('div', { class: 'tl-fill' });
   const track = h('div', { class: 'tl-track' }, fill,
-    events.filter((e) => ['death', 'birth', 'marriage', 'injury', 'head'].includes(e.kind)).map((e) => h('span', { class: 'tl-dot k-' + e.kind, style: `left:${((e.year - d.startYear) / span) * 100}%`, title: e.text })));
+    events.filter((e) => ['death', 'birth', 'marriage', 'injury', 'head', 'gear'].includes(e.kind)).map((e) => h('span', { class: 'tl-dot k-' + e.kind, style: `left:${((e.year - d.startYear) / span) * 100}%`, title: e.text })));
   const feed = h('div', { class: 'tl-feed' });
   const roster = h('div', { class: 'tl-roster' });
   const drawRoster = (yr) => {
@@ -1865,7 +1865,7 @@ UI.timeline = function (d, onDone) {
   };
   const skipBtn = act('Skip ▸▸', () => { t0 = -1e9; });
   const body = h('div', { class: 'timeline' },
-    h('div', { class: 'row' }, portrait(d.dead, 70), h('div', {},
+    h('div', { class: 'row tl-dead' }, portrait(d.dead, 70), h('div', {},
       h('p', { class: 'big' }, `† ${d.dead.name}`),
       h('p', { class: 'dim' }, `Head of House ${G.house.name}, died ${year(d.dead.died)} aged ${ageStr(d.dead)}: ${d.dead.cause}.`),
       h('p', {}, `The House waits for its heir to come of age. The years turn…`))),
@@ -1904,8 +1904,28 @@ UI.timeline = function (d, onDone) {
         h('td', {}, c.name), h('td', {}, c.alive ? `${b.age} → ${ageStr(c)}` : `† at ${ageStr(c)}`), h('td', {}, `L${b.level} → L${c.level}`),
         h('td', { class: 'dim' }, c.alive ? (changes.join(' · ') || 'a quiet life') : c.cause));
     }).filter(Boolean);
-    feed.after(h('div', {}, h('h4', {}, 'How the years treated them'), h('div', { class: 'tablewrap' }, h('table', { class: 'stats sum' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Age'), h('th', {}, 'Level'), h('th', {}, 'Changes')), rows)),
-      act(d.lineEnded ? 'See the history of your House' : `Lead as ${d.heir.name}`, () => { this.closeModal(); onDone(); }, { cls: 'hl' })));
+    const left = (d.inherited || []).map((it) => h('p', { class: 'tl-inherit rar-' + (it.rarity || 'common') }, `${Equip.rarityInfo(it).name} ${it.name}`));
+    const finishBox = h('div', { class: 'tl-finish' },
+      left.length ? h('h4', {}, 'What the last head left') : null,
+      left.length ? h('div', { class: 'tl-left' }, left) : null,
+      h('h4', {}, 'How the years treated them'), h('div', { class: 'tablewrap' }, h('table', { class: 'stats sum' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Age'), h('th', {}, 'Level'), h('th', {}, 'Changes')), rows)),
+      act(d.lineEnded ? 'See the history of your House' : `Lead as ${d.heir.name}`, () => { this.closeModal(); onDone(); }, { cls: 'hl' }));
+    feed.after(finishBox);
+    feed.classList.add('done');
+    body.classList.add('done');
+    const inheritRows = [...feed.querySelectorAll('.lrow')].filter((row) => / inherited /.test(row.textContent || ''));
+    for (let i = inheritRows.length - 1; i >= 0; i--) feed.prepend(inheritRows[i]);
+    feed.querySelectorAll('.lrow.pop').forEach((row) => row.classList.remove('pop'));
+    feed.scrollTop = 0;
+    if (inheritRows.length) {
+      const last = inheritRows[inheritRows.length - 1];
+      const borderBottom = parseFloat(getComputedStyle(feed).borderBottomWidth) || 0;
+      feed.style.maxHeight = `${Math.ceil(last.offsetTop + last.offsetHeight + borderBottom)}px`;
+    }
+    const scroller = finishBox.closest('.modal-body');
+    if (scroller) scroller.scrollTop = 0;
+    const box = finishBox.getBoundingClientRect();
+    if (box.bottom > window.innerHeight - 4 || box.top < 4) finishBox.scrollIntoView({ block: 'nearest' });
   };
   requestAnimationFrame(frame);
 };

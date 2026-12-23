@@ -481,3 +481,4 @@ body.fab-ui:has(.lineage-launch) #mobilebar { visibility:hidden; }
 .fab-ui .inv2-cell.rar-rare, .fab-ui .mk-offer.rar-rare, .fab-ui .eq-slot.rar-rare { border-color:#3d78b5; box-shadow:inset 0 0 0 1px rgba(90,160,230,.28); }
 .fab-ui .inv2-cell.rar-epic, .fab-ui .mk-offer.rar-epic, .fab-ui .eq-slot.rar-epic { border-color:#8a54b0; box-shadow:inset 0 0 0 1px rgba(192,132,232,.3); }
 .fab-ui .inv2-cell.rar-legendary, .fab-ui .mk-offer.rar-legendary, .fab-ui .eq-slot.rar-legendary { border-color:#b8913a; box-shadow:inset 0 0 10px rgba(224,184,76,.2); }
+.fab-ui .mk-smith .mk-offer.on { border-color:#e0b84c; background:#3a2f18; box-shadow:inset 0 0 0 1px #e0b84c; }

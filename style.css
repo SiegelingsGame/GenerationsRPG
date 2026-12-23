@@ -322,7 +322,7 @@ table.stats td:first-child { color: var(--gold); }
   .hud-log-feed .le { padding: 6px 0; border-bottom: 1px solid #3a3544; font-size: 13px; line-height: 1.35; }
   .hud-log-sec { margin: 10px 0 4px; color: var(--gold); font-size: 12px; letter-spacing: 0.6px; text-transform: uppercase; font-weight: normal; }
   .hud-item-summary { display: flex; gap: 12px; flex-wrap: wrap; color: var(--hud-muted); font-size: 13px; padding: 4px 0 8px; border-bottom: 1px solid #3a3544; }
-  .hud-item-row { display: grid; gap: 2px; padding: 7px 0; border-bottom: 1px solid #2e2a38; font-size: 13px; }
+  .hud-item-row { display: flex; flex-direction: column; gap: 2px; padding: 7px 0; border-bottom: 1px solid #2e2a38; font-size: 13px; }
   .hud-item-slot { color: var(--gold); font-size: 11px; }
   .hud-item-name { color: var(--text); }
   .hud-item-name.rar-common { color: #c8c0b0; }
@@ -411,7 +411,8 @@ select { background: var(--bg); color: var(--text); border: 1px solid var(--line
 .ledger { max-height: 55vh; overflow-y: auto; background: var(--bg); border-radius: 6px; padding: 6px 10px; }
 .ledger.small { max-height: 220px; }
 .lyhead { display: flex; gap: 8px; align-items: baseline; border-bottom: 1px solid var(--line); margin: 8px 0 4px; padding-bottom: 2px; color: var(--gold); }
-.lrow { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: 13px; }
+.lrow { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; font-size: 13px; }
+.lrow .ltext { white-space: normal; overflow: visible; line-height: 1.3; }
 .lrow .portrait { width: 28px; height: 28px; }
 .lspace { width: 28px; flex-shrink: 0; }
 .lyear { color: var(--dim); font-size: 11px; width: 32px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
@@ -441,7 +442,15 @@ details.life summary { cursor: pointer; color: var(--accent); }
 .tl-person small { color: var(--dim); font-variant-numeric: tabular-nums; }
 .tl-person.dead { opacity: 0.35; }
 .tl-person.heir .portrait { box-shadow: 0 0 0 2px var(--gold); }
-.tl-feed { max-height: 240px; overflow-y: auto; background: var(--bg); border-radius: 6px; padding: 6px 10px; min-height: 80px; }
+.tl-feed { position: relative; max-height: 240px; overflow-y: auto; background: var(--bg); border-radius: 6px; padding: 6px 10px; min-height: 80px; }
+.tl-feed.done { max-height: 168px; }
+.tl-feed .lrow .ltext { white-space: normal; overflow: visible; }
+.timeline.done .tl-dead { display: none; }
+.timeline.done .tl-year { font-size: 32px; letter-spacing: 2px; margin: 2px 0; }
+.timeline.done .tl-track { margin-bottom: 8px; }
+.timeline.done .tl-roster { margin-bottom: 8px; }
+.tl-finish { margin-top: 8px; }
+.tl-inherit { margin: 0; font-size: 15px; white-space: normal; overflow: visible; }
 .lrow.pop { animation: pop 0.45s ease-out; }
 @keyframes pop { from { opacity: 0; transform: translateY(-6px); background: rgba(230, 192, 106, 0.15); } to { opacity: 1; transform: none; } }
 .tl-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
@@ -1516,8 +1525,16 @@ button.act.quest-go small { color: #4a3812; }
 .inv2-cell { display: grid; grid-template-columns: 40px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; min-width: 0;
   background: #1d1a26; border: 1px solid var(--line); color: var(--text); font: inherit; text-align: left; }
 .inv2-cell canvas { grid-row: 1 / 3; }
-.inv2-cell b, .inv2-cell small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv2-cell b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inv2-cell small { overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; line-height: 1.25; }
 .inv2-cell b { font-size: 13px; } .inv2-cell small { font-size: 11px; color: var(--dim); }
+.inv2-doll.legendary { border-color: #e0b84c; box-shadow: 0 0 0 1px #e0b84c, 0 0 14px rgba(224, 184, 76, .35); }
+.mk-offer.on { border-color: #e0b84c; background: #3a2f18; box-shadow: inset 0 0 0 1px #e0b84c; }
+.mk-picked { color: #e0b84c; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+.mk-offer small { white-space: normal; }
+.mk-wearers { display: flex; gap: 4px; margin-top: 4px; }
+.tl-left { display: flex; flex-direction: column; gap: 4px; margin: 0 0 8px; }
+.tl-inherit { margin: 0; font-size: 14px; }
 .inv2-cell.locked { opacity: .5; } .inv2-cell.on { border-color: #62b86c; background: #1a2a1d; }
 
 /* estate and market */
@@ -1569,3 +1586,9 @@ button.act.quest-go small { color: #4a3812; }
 .notice-panel { border-color: #4a6a82; }
 .quest-here.notice-here { border-color: #7ec8ff; box-shadow: 0 0 14px rgba(126, 200, 255, .18); background: linear-gradient(180deg, #152030, #14181f); }
 .quest-here.notice-here .quest-here-tag { color: #9fd4ff; }
+.hud-item-row { display: flex; flex-direction: column; gap: 2px; }
+.hud-item-slot { display: block; color: var(--gold); font-size: 11px; }
+@media (min-width: 901px) {
+  .fab-ui .hud-log-panel { min-width: 320px; max-width: 440px; max-height: min(58vh, 480px); }
+  .hud-item-row small { white-space: normal; }
+}

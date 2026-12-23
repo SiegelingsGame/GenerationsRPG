@@ -82,8 +82,10 @@ test('town market buys and sells, sell is cheaper, worn gear is refused', async 
       const gold0 = G.house.gold;
       G.house.gold = buy + 50;
       const id = item.id;
+      const wearer = Equip.defaultWearer(item);
       const bought = Game.buyTownItem(id);
-      const inStashOrWorn = G.house.stash.some((it) => it.id === id) || Object.values(ch(G.mcId).equip).some((it) => it && it.id === id);
+      const toast = document.querySelector('.toast') && document.querySelector('.toast').textContent;
+      const inStashOrWorn = G.house.stash.some((it) => it.id === id) || Object.values((wearer || ch(G.mcId)).equip).some((it) => it && it.id === id);
       const goldAfterBuy = G.house.gold;
       const worn = Object.values(ch(G.mcId).equip).find((it) => it && it.id === id);
       let sellWorn = false;
@@ -99,6 +101,10 @@ test('town market buys and sells, sell is cheaper, worn gear is refused', async 
         gone: !Equip.findInStash(id),
         reason: Equip.priceReason(town),
         potion: Equip.potionPrice(),
+        toast,
+        wearerName: wearer && wearer.name,
+        headId: G.mcId,
+        wearerId: wearer && wearer.id,
       };
     });
     assert.ok(r.stock >= 3, 'town keeps a handful of stock');
@@ -110,6 +116,8 @@ test('town market buys and sells, sell is cheaper, worn gear is refused', async 
     assert.equal(r.gone, true);
     assert.match(r.reason, /prices|House|smith/i);
     assert.equal(r.potion, 25);
+    assert.equal(r.wearerId, r.headId);
+    assert.match(r.toast || '', /wears|went to the House stash/);
     assert.deepEqual(errors, []);
   } finally {
     await b.close();
@@ -149,14 +157,57 @@ test('succession stashes the dead head worn gear and old saves keep rarity', asy
         loadedRarity: loaded && loaded.rarity,
         version: G.version,
         chron: (G.log || []).some((e) => /inherited/i.test(e.text || '')),
+        inherited: (Game.inheritedGear || []).some((it) => it.id === wornId),
+        heirEmpty: !Object.values(ch(G.mcId).equip || {}).some((it) => it && it.id === wornId),
       };
     });
+    await p.locator('button.act', { hasText: 'Skip' }).click();
+    const left = p.getByText('What the last head left');
+    await left.waitFor();
+    const seen = await p.evaluate(() => {
+      const inView = (el) => {
+        const r = el.getBoundingClientRect();
+        return r.top >= 0 && r.bottom <= window.innerHeight && r.height > 0;
+      };
+      const h = [...document.querySelectorAll('h4')].find((e) => e.textContent.includes('What the last head left'));
+      const lines = [...document.querySelectorAll('.tl-inherit')];
+      const feed = document.querySelector('.tl-feed');
+      const fr = feed && feed.getBoundingClientRect();
+      const inheritRows = [...document.querySelectorAll('.tl-feed .lrow')].filter((row) => / inherited /.test(row.textContent || ''));
+      const year = document.querySelector('.tl-year');
+      return {
+        heading: !!(h && inView(h)),
+        items: lines.length > 0 && lines.every((line) => inView(line) && line.scrollWidth <= line.clientWidth + 1),
+        rare: lines.some((line) => /Rare/.test(line.textContent) && /Fine Blade|Blade/.test(line.textContent)),
+        feedInherit: inheritRows.length > 0 && inheritRows.every((row) => {
+          const r = row.getBoundingClientRect();
+          const text = row.querySelector('.ltext');
+          return fr && r.top >= fr.top - 1 && r.bottom <= fr.bottom + 1 && text && text.scrollWidth <= text.clientWidth + 1 && /inherited/.test(text.textContent);
+        }) && ![...feed.querySelectorAll('.lrow')].some((row) => {
+          const r = row.getBoundingClientRect();
+          const overlaps = fr && r.bottom > fr.top + 1 && r.top < fr.bottom - 1;
+          const fully = fr && r.top >= fr.top - 1 && r.bottom <= fr.bottom + 1;
+          return overlaps && !fully;
+        }),
+        yearWhole: !!(year && inView(year) && /^\d{3,4}$/.test(year.textContent.trim())),
+        lead: !![...document.querySelectorAll('button')].find((b) => /Lead as/.test(b.textContent) && inView(b)),
+      };
+    });
+    assert.equal(seen.heading, true);
+    assert.equal(seen.items, true);
+    assert.equal(seen.rare, true);
+    assert.equal(seen.feedInherit, true);
+    assert.equal(seen.yearWhole, true);
+    assert.equal(seen.lead, true);
+    await p.screenshot({ path: '/opt/cursor/artifacts/manager/years-turn-inherit.png' });
     assert.equal(r.stashed, true);
     assert.equal(r.stillWorn, false);
     assert.equal(r.savedRarity, 'rare');
     assert.equal(r.loadedRarity, 'rare');
     assert.equal(r.version, 2);
     assert.equal(r.chron, true);
+    assert.equal(r.inherited, true);
+    assert.equal(r.heirEmpty, true);
     assert.deepEqual(errors, []);
   } finally {
     await b.close();
@@ -188,8 +239,29 @@ test('market tray shows potions, buy, and sell with rarity color', async () => {
     });
     assert.ok(color && color !== 'rgb(236, 228, 212)', 'rarity name is not the default body color');
     await p.screenshot({ path: '/opt/cursor/artifacts/manager/market-buy.png' });
+    const buyFab = await p.evaluate(() => UI.signatureContext() && UI.signatureContext().right);
+    assert.equal(buyFab, 'Try on');
+    await p.locator('.mk-offer').first().click();
+    const selectedFab = await p.evaluate(() => {
+      const row = document.querySelector('.mk-offer.on');
+      const border = row && getComputedStyle(row).borderColor;
+      return {
+        right: UI.signatureContext() && UI.signatureContext().right,
+        selected: document.querySelectorAll('.mk-offer.on').length,
+        picked: !!(document.querySelector('.mk-offer.on .mk-picked')),
+        gold: !!(border && /224,\s*184,\s*76/.test(border)),
+      };
+    });
+    assert.match(selectedFab.right, /^Buy · \d+g$/);
+    assert.equal(selectedFab.selected, 1);
+    assert.equal(selectedFab.picked, true);
+    assert.equal(selectedFab.gold, true);
+    await p.screenshot({ path: '/opt/cursor/artifacts/manager/market-buy-fab.png' });
     await p.evaluate(() => UI.showMarket('sell'));
     await p.screenshot({ path: '/opt/cursor/artifacts/manager/market-sell.png' });
+    const sellFab = await p.evaluate(() => UI.signatureContext());
+    assert.equal(sellFab.right, 'Sell');
+    assert.equal(sellFab.disabled, true);
     await p.evaluate(() => {
       Equip.addToStash(Equip.makeItem('blade', 3, { rarity: 'rare', affixes: [{ key: 'crit', n: 6 }] }));
       Equip.addToStash(Equip.makeItem('armor', 2, { rarity: 'uncommon' }));
@@ -197,18 +269,30 @@ test('market tray shows potions, buy, and sell with rarity color', async () => {
       UI.showMarket('buy');
     });
     await p.getByRole('button', { name: '🧥 Try on & equip' }).click();
-    await p.locator('.inv2-stash').waitFor();
+    await p.locator('.inv2-worn').waitFor();
     const stacked = await p.evaluate(() => ({
       screens: document.querySelectorAll('.scr-wrap').length,
       marketText: [...document.querySelectorAll('.scr-title b, .mk-reason')].map((el) => el.textContent).join(' | '),
-      stashTitle: document.querySelector('.scr-title b') && document.querySelector('.scr-title b').textContent,
+      title: document.querySelector('.scr-title b') && document.querySelector('.scr-title b').textContent,
+      wearing: !!document.querySelector('.inv2-worn'),
     }));
     assert.equal(stacked.screens, 1, 'Market must close before inventory opens');
     assert.equal(/Market|Merchants buy/.test(stacked.marketText), false, stacked.marketText);
-    assert.equal(stacked.stashTitle, 'Tobias');
+    assert.equal(stacked.title, 'Tobias');
+    assert.equal(stacked.wearing, true);
+    await p.screenshot({ path: '/opt/cursor/artifacts/manager/tryon-from-market.png' });
+    await p.evaluate(() => UI.showInventory(ch(G.mcId), null, 'stash'));
+    await p.locator('.inv2-stash').waitFor();
+    const wrap = await p.evaluate(() => {
+      const small = document.querySelector('.inv2-cell small');
+      const cs = small ? getComputedStyle(small) : null;
+      return { text: small && small.textContent, wrap: cs && cs.whiteSpace, clamp: cs && cs.webkitLineClamp };
+    });
+    assert.match(wrap.text, /Rare|Uncommon|Epic/);
+    assert.equal(wrap.wrap, 'normal');
     await p.screenshot({ path: '/opt/cursor/artifacts/manager/stash-rarity.png' });
     await p.getByRole('button', { name: 'Back', exact: true }).click();
-    await p.locator('.mk-offer, .mk-smith').first().waitFor();
+    await p.locator('.mk-offer, .mk-smith, .inv2-worn').first().waitFor();
     assert.deepEqual(errors, []);
   } finally {
     await b.close();

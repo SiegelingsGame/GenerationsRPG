@@ -80,7 +80,7 @@
   return null;
  };
  const originalModal=UI.modal;
- UI.modal=function(content,opts={}){if(document.body.classList.contains('drawer-open')){const tab=this.houseTab;opts={...opts,onback:opts.onback||this.nextMenuBack||(()=>{this.houseTab=tab;this.openDrawer();})};this.closeDrawer();}const wrap=originalModal.call(this,content,opts);const entry=this.modalStack[this.modalStack.length-1];entry.tray=opts.tray||{};if(G?.mcId&&!opts.cls?.includes('founding'))wrap.classList.add('signature-context');this.updateChip();return wrap;};
+ UI.modal=function(content,opts={}){if(document.body.classList.contains('drawer-open')){const tab=this.houseTab;opts={...opts,onback:opts.onback||this.nextMenuBack||(()=>{this.houseTab=tab;this.openDrawer();})};this.closeDrawer();}const wrap=originalModal.call(this,content,opts);const entry=this.modalStack[this.modalStack.length-1];entry.tray=opts.tray||entry.tray||{};if(G?.mcId&&!opts.cls?.includes('founding'))wrap.classList.add('signature-context');this.updateChip();return wrap;};
  for(const name of ['closeAll','closeModalQuiet']){const original=UI[name];UI[name]=function(...args){const result=original.apply(this,args);this.updateChip();return result;};}
  for(const scene of [Campfire,TownView,ChurchView]){
   const start=scene.start,render=scene.renderButtons;

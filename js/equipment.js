@@ -347,6 +347,20 @@ Equip.statBonus = function (c, key) {
   return this.affixBonus(c, key);
 };
 
+Equip.defaultWearer = function (item) {
+  const head = typeof ch === 'function' ? ch(G.mcId) : null;
+  if (head && this.canWear(head, item)) return head;
+  return (G.party || []).map(ch).find((c) => c && this.canWear(c, item)) || null;
+};
+
+Equip.buyToast = function (item, wearer, old) {
+  if (wearer && this.canWear(wearer, item)) {
+    const worn = `${wearer.name} wears ${this.rarityInfo(item).name} ${item.name}.`;
+    return old ? `${wearer.name} wears ${item.name}. ${old.name} went to the House stash.` : worn;
+  }
+  return `${item.name} went to the House stash.`;
+};
+
 Equip.weaponLook = function (c) {
   this.ensureChar(c);
   if (c.equip.hand && c.equip.hand.weapon) return c.equip.hand.weapon;

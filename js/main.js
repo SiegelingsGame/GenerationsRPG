@@ -908,8 +908,7 @@ Game.buyEquipOffer = function (c, offer) {
   const wornBefore = c.equip[item.slot];
   const equipped = Equip.canWear(c, item) && Equip.equipItem(c, item, true);
   chron(`${mc.name} bought ${item.name} for ${c.name}.`, 'gear', [c.id, mc.id], 'gift');
-  if (equipped && wornBefore) UI.toast(`${wornBefore.name} went to the House stash.`);
-  else UI.toast(`${item.name} went to the House stash.`);
+  UI.toast(Equip.buyToast(item, equipped ? c : null, equipped ? wornBefore : null));
   this.after(true);
 };
 Game.buyTownItem = function (itemId, wearerId) {
@@ -924,16 +923,19 @@ Game.buyTownItem = function (itemId, wearerId) {
   if (!item) return false;
   G.house.gold -= cost;
   Equip.addToStash(item);
-  const wearer = ch(wearerId) || G.party.map(ch).find((c) => c && Equip.canWear(c, item));
+  const wearer = ch(wearerId) || Equip.defaultWearer(item);
   let stashedOld = null;
+  let worn = false;
   if (wearer && Equip.canWear(wearer, item)) {
     stashedOld = wearer.equip[item.slot];
-    Equip.equipItem(wearer, item, true);
+    worn = Equip.equipItem(wearer, item, true);
   }
   const mc = ch(G.mcId);
   chron(`${mc.name} bought ${Equip.rarityInfo(item).name} ${item.name} in ${town.name}.`, 'gear', wearer ? [wearer.id, mc.id] : [mc.id], 'gift');
-  if (stashedOld) UI.toast(`${stashedOld.name} went to the House stash.`);
-  else UI.toast(`${item.name} went to the House stash.`);
+  UI.toast(Equip.buyToast(item, worn ? wearer : null, worn ? stashedOld : null));
+  this.lastMarketBuy = { itemId: item.id, wearerId: worn ? wearer.id : null, worn, replaced: !!(worn && stashedOld) };
+  UI.marketSel = UI.marketSel || {};
+  UI.marketSel.buy = null;
   this.after(true);
   return true;
 };
@@ -1035,7 +1037,8 @@ Game.succession = function () {
   UI.closeAll();
   if (!heirCandidates().length) return this.lineEnd(dead);
   const named = heirCandidates().find((x) => x.c.id === G.heirId) || heirCandidates()[0];
-  Equip.inheritHeadGear(dead, named && named.c);
+  const inherited = Equip.inheritHeadGear(dead, named && named.c);
+  this.inheritedGear = inherited;
   const startYear = year();
   const before = {};
   const watch = new Set();
@@ -1062,9 +1065,15 @@ Game.succession = function () {
     .slice(0, 10);
   G.mode = 'world';
   saveGame();
-  UI.timeline({ dead, heir, startYear, endYear: year(), events, before, people: people.map((c) => c.id), lineEnded }, () => {
+  const inheritEvents = (this.inheritedGear || []).map((it) => ({
+    year: startYear, day: G.day, kind: 'gear', type: 'gear',
+    text: `${heir.name} inherited ${dead.name}'s ${Equip.rarityInfo(it).name} ${it.name}.`,
+    ids: [heir.id, dead.id],
+  }));
+  UI.timeline({ dead, heir, startYear, endYear: year(), events: inheritEvents.concat(events), before, people: people.map((c) => c.id), lineEnded, inherited: this.inheritedGear || [] }, () => {
     if (lineEnded) return this.lineEnd(dead);
     Render.camInit = false;
+    G.pendingHeirStash = !!(this.inheritedGear && this.inheritedGear.length);
     if (!spouseOf(heir) && isAdult(heir)) this.choosePartner(false);
     else this.after();
   });
