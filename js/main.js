@@ -337,7 +337,7 @@ Game.enterWorld = function (fresh) {
   if (!G.ppos) G.ppos = { x: G.pos.x, y: G.pos.y }; // the map draws the party from here
   if (fresh) {
     chron(`${ch(G.mcId).name} founds House ${G.house.name} in the ${era().name}. The ${G.house.heirloom.name} is its first heirloom.`, 'head', [G.mcId], 'head');
-    Log.add('Tip: click land or roads to travel — a gold path previews the route. Esc stops. Towns for recruits, ruins for prestige, estate for investment.', 'dim');
+    Log.add('The party walks the world on its own. Hold them, or click a road, whenever you want to take the journey yourself.', 'dim');
   }
   // Founding / load chronicle lines should not linger as the next news popup.
   G.newsQueue = [];
@@ -353,7 +353,9 @@ Game.enterWorld = function (fresh) {
   if (typeof Notices !== 'undefined') Notices.ensure();
   if(G.world.doom.quest?.type==='beacon')describeBeaconQuest(G.world.doom.quest);
   UI.refresh();
+  if (typeof Idle !== 'undefined') Idle.boot();
   saveGame();
+  if (G.pendingSuccession || G.pendingDoom || G.pendingVictory || G.pendingWorldEnd) this.after();
   if (fresh) Guide.welcome();
 };
 
@@ -476,6 +478,7 @@ Game.battle = function (enemies, opts) {
   if (typeof EstateView !== 'undefined' && EstateView.open) EstateView.close();
   // the battle waits for its transition: no one acts, and the menu stays hidden, until the screen is clear
   document.body.classList.add('battle-intro');
+  if (typeof Idle !== 'undefined' && Idle.running()) Battle.auto = true;
   Battle.start({
     enemies, kind: opts.kind, title: opts.title,
     intro: opts.intro, hold: true,
@@ -989,15 +992,18 @@ Game.after = function (quiet) {
     UI.endScreen({
       title: 'A Golden Age',
       text: `Through ${G.house.generation} generation(s), House ${G.house.name} has healed the land. Prosperity has reached ${Math.round(G.world.prosperity)}, and a Golden Age begins. This is the story of your line so far.`,
-      actions: act('Continue the line', () => { UI.closeModal(); this.after(); }, { cls: 'hl' }),
+      actions:       act('Continue the line', () => { UI.closeModal(); this.after(); }, { cls: 'hl' }),
     });
+    if (typeof Idle !== 'undefined') Idle.armContinue();
     return;
   }
   if (G.pendingSaved) {
     G.pendingSaved = false;
     UI.closeAll();
-    return UI.endScreen({ title: 'The World Endures', text: `${GD.VILLAIN.name} is destroyed in the year ${year()}, after ${G.house.generation} generation(s) of House ${G.house.name} and ${G.world.doom.wards} wards raised against the dark. This is the story of your line.`,
+    UI.endScreen({ title: 'The World Endures', text: `${GD.VILLAIN.name} is destroyed in the year ${year()}, after ${G.house.generation} generation(s) of House ${G.house.name} and ${G.world.doom.wards} wards raised against the dark. This is the story of your line.`,
       actions: act('Live on in the saved world', () => { UI.closeModal(); this.after(); }, { cls: 'hl' }) });
+    if (typeof Idle !== 'undefined') Idle.armContinue();
+    return;
   }
   if (G.pendingWorldEnd) {
     G.pendingWorldEnd = false;
@@ -1013,6 +1019,7 @@ Game.after = function (quiet) {
     UI.modal(h('div', { class: 'title' }, h('h1', {}, 'The Thousand Years Are Over'),
       h('p', {}, `${GD.VILLAIN.name} comes forth from ${GD.VILLAIN.seat} to end the world. House ${G.house.name} must stand now, with ${G.world.doom.wards} of ${GD.WARDS_NEEDED} wards.`),
       act('Face the end', () => { UI.closeModal(); this.finalBattle(true); }, { cls: 'hl' })), { locked: true });
+    if (typeof Idle !== 'undefined') Idle.armContinue();
     return;
   }
   TownView.sync();
@@ -1107,6 +1114,7 @@ Game.showHeirHandover = function (heir, next) {
     ...lines.map((text) => h('p', {}, text)),
     act('Continue', go, { cls: 'hl' }),
   ], { title: 'House stash', locked: true, tray: { kind: 'handover', title: 'House stash', action: { label: 'Continue', run: go } } });
+  if (typeof Idle !== 'undefined') Idle.armContinue();
 };
 
 Game.lineEnd = function (dead) {

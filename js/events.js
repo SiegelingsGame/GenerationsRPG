@@ -115,6 +115,7 @@ Events.frame = function (kind, tile, title, text, options, extra = {}) {
     this.vignette(kind, tile),
     h('p', {}, text),
     h('div', { class: 'ev-opts' }, options.filter(Boolean))), { title, wide: true, locked: true, tray: { kind: 'event', title, primary: options.find(Boolean) }, ...extra });
+  if (typeof Idle !== 'undefined') Idle.armEvent();
 };
 Events.done = function (msg, kind = 'good') {
   UI.closeAll();

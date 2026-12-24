@@ -73,14 +73,16 @@ Living.snapTarget = function (pt) {
   if (t && t.feature && Math.hypot(pt.x - t.x, pt.y - t.y) < 0.75) return { x: t.x, y: t.y, feature: t };
   return { x: pt.x, y: pt.y };
 };
-Living.goPoint = function (pt, agent) {
+Living.goPoint = function (pt, agent, opts) {
   this.suspended = null; this.pendingResume = null;
   LocationPrompt.pending = null;
+  this.idleMarch = !!(opts && opts.idle);
+  if (typeof Idle !== 'undefined' && !(opts && opts.idle)) Idle.notePlayerTrip();
   if (!this.ensure() || Battle.active || UI.modalStack.length || TownView.open || ChurchView.open || Campfire.open) return;
   if (!LS.ensure()) return;
   // tap near the party while walking: halt without a new destination
   if (this.moving && !agent && Math.hypot(pt.x - G.ppos.x, pt.y - G.ppos.y) < 0.85) {
-    this.cancel('You halt on the road.');
+    this.cancel('The party holds.');
     return;
   }
   const snapped = this.snapTarget(pt);
@@ -120,7 +122,7 @@ Living.stop = function (preserveJourney = false) {
 // Keep the travel intent, not stale path corners: combat advances the world.
 Living.captureJourney = function () {
   if(this.suspended)return this.suspended;
-  if(this.moving && this.dest)return {dest:{...this.dest},targetId:this.targetId,location:LocationPrompt.pending&&{...LocationPrompt.pending},world:G.world,leader:G.mcId};
+  if(this.moving && this.dest)return {dest:{...this.dest},targetId:this.targetId,location:LocationPrompt.pending&&{...LocationPrompt.pending},world:G.world,leader:G.mcId,idle:!!this.idleMarch};
   return this.pendingResume || this.suspended || null;
 };
 Living.pauseForEncounter = function () {
@@ -136,7 +138,7 @@ Living.resumeJourney = function () {
   this.pendingResume=null;
   if(!agent && Math.hypot(G.ppos.x-journey.dest.x,G.ppos.y-journey.dest.y)<0.35)return;
   // A fresh route respects changed terrain, bridges, and the party's post-battle position.
-  this.goPoint(agent?{x:agent.x,y:agent.y}:journey.dest,agent||undefined);
+  this.goPoint(agent?{x:agent.x,y:agent.y}:journey.dest,agent||undefined,journey.idle?{idle:true}:undefined);
   if(this.moving){
     LocationPrompt.pending=journey.location;
     const dest=this.dest || journey.dest;
@@ -150,11 +152,13 @@ Living.resumeJourney = function () {
   }
 };
 Living.cancel = function (msg) {
-  if (!this.moving) { this.suspended=null; this.pendingResume=null; return false; }
+  if (typeof Idle !== 'undefined' && !Idle.holding()) Idle.state().hold = true;
+  if (!this.moving) { this.suspended=null; this.pendingResume=null; if (typeof Idle !== 'undefined') Idle.syncControls(); return false; }
   this.stop();
   this.settleAt();
   UI.refresh();
   if (msg) UI.toast(msg);
+  if (typeof Idle !== 'undefined') Idle.syncControls();
   return true;
 };
 // days it takes to cross one tile-width of ground at a point
@@ -208,6 +212,7 @@ Living.frame = function (ts) {
     else if(!this._resumeIdleAt)this._resumeIdleAt=ts;
     else if(ts-this._resumeIdleAt>=120){this._resumeIdleAt=0;this.resumeJourney();}
   }
+  if (typeof Idle !== 'undefined') Idle.tick(ts);
   if (!this.moving || !G || G.mode !== 'world' || Battle.active || UI.modalStack.length || TownView.open || ChurchView.open || Campfire.open || Game.busy) return;
   if (!this.ensure() || !LS.ensure()) return;
   if (this.targetId) {
@@ -226,11 +231,14 @@ Living.frame = function (ts) {
     this.stop(!!this.suspended);
     this.settleAt();
     UI.refresh();
-    return Game.arrive();
+    Game.arrive();
+    if (typeof Idle !== 'undefined') Idle.arrived();
+    return;
   }
   // walk straight toward the next corner of the route, slower over rough ground
   const c = LS.costAt(G.ppos.x, G.ppos.y);
-  const speed = 2.6 / Math.sqrt(isFinite(c) ? Math.max(0.6, c) : 1.5);
+  const pace = (typeof Idle !== 'undefined' && Idle.slow()) ? 0.16 : 2.6;
+  const speed = pace / Math.sqrt(isFinite(c) ? Math.max(0.6, c) : 1.5);
   const dx = next.x - G.ppos.x, dy = next.y - G.ppos.y;
   const rem = Math.hypot(dx, dy);
   const step = Math.min(rem, speed * dt);

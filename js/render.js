@@ -115,10 +115,10 @@ Render.init = function (canvas) {
   const btn = (label, title, fn) => { const b = document.createElement('button'); b.textContent = label; b.title = title; b.addEventListener('click', fn); return b; };
   this.ctl = document.createElement('div');
   this.ctl.className = 'mapctl';
-  this.stopBtn = btn('■', 'Stop travelling (Esc)', () => Living.cancel('You halt on the road.'));
+  this.stopBtn = btn('■', 'Hold the party (Esc)', () => { if (typeof Idle !== 'undefined') Idle.toggle(); else Living.cancel('You halt on the road.'); });
   this.stopBtn.classList.add('stop-travel');
   this.stopBtn.hidden = true;
-  this.mobileStopBtn = btn('Stop', 'Stop travelling (Esc)', () => Living.cancel('You halt on the road.'));
+  this.mobileStopBtn = btn('Hold', 'Hold the party (Esc)', () => { if (typeof Idle !== 'undefined') Idle.toggle(); else Living.cancel('You halt on the road.'); });
   this.mobileStopBtn.className = 'hud-stop';
   this.mobileStopBtn.hidden = true;
   this.ctl.append(
@@ -134,9 +134,19 @@ Render.init = function (canvas) {
   requestAnimationFrame(loop);
 };
 Render.updateTravelCtl = function () {
+  const inWorld = !!(G && G.mode === 'world' && G.mcId && !Battle.active);
+  const holding = typeof Idle !== 'undefined' && Idle.holding();
   const moving = !!(Living && Living.moving);
-  if (this.stopBtn) this.stopBtn.hidden = !moving;
-  if (this.mobileStopBtn) this.mobileStopBtn.hidden = !moving;
+  if (this.stopBtn) {
+    this.stopBtn.hidden = !inWorld && !moving;
+    this.stopBtn.textContent = holding ? '▶' : '■';
+    this.stopBtn.title = holding ? 'Let the party wander' : 'Hold the party (Esc)';
+  }
+  if (this.mobileStopBtn) {
+    this.mobileStopBtn.hidden = !inWorld && !moving;
+    this.mobileStopBtn.textContent = holding ? 'Wander' : 'Hold';
+    this.mobileStopBtn.title = holding ? 'Let the party wander' : 'Hold the party (Esc)';
+  }
 };
 
 Render.rotate = function (dir) { this.rot = (this.rot + dir + 4) % 4; this.spin = this.t; this.lastHover = null; };
