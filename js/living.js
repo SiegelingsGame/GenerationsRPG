@@ -105,6 +105,7 @@ Living.goPoint = function (pt, agent) {
   this.targetId = agent ? agent.id : null;
   this.repath = 0.4;
   this.moving = true;
+  if (typeof Render !== 'undefined') Render.camPan = { x: 0, y: 0 };
   if (typeof Render !== 'undefined' && Render.updateTravelCtl) Render.updateTravelCtl();
   if (typeof UI !== 'undefined' && UI.renderPanel) UI.renderPanel();
 };

@@ -63,27 +63,42 @@ Render.init = function (canvas) {
       const t = this.pickTile(p); if (t) Game.clickTile(t);
     }
   });
-  // touch: pinch with two fingers to zoom the world map (a tap still travels)
-  let pinch = null;
+  // Two fingers pinch to zoom and drag to move the world map. A double tap does not zoom.
+  let gesture = null;
+  const touchMid = (a, b) => ({ x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 });
+  const beginPinch = (e) => {
+    const [a, b] = e.touches;
+    const mid = touchMid(a, b);
+    gesture = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: this.zoomTarget, x: mid.x, y: mid.y };
+    this.pinching = true;
+  };
   canvas.addEventListener('touchstart', (e) => {
-    if (e.touches.length === 2) {
-      const [a, b] = e.touches;
-      pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: this.zoomTarget };
-      this.pinching = true;
-    }
+    if (e.touches.length === 2 && G && G.mode === 'world' && !Battle.active) beginPinch(e);
   }, { passive: true });
   canvas.addEventListener('touchmove', (e) => {
-    if (pinch && e.touches.length === 2 && !Battle.active) {
-      e.preventDefault();
-      const [a, b] = e.touches;
-      const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
-      this.setZoom(pinch.z * d / pinch.d);
-      this.zoom = this.zoomTarget;
-    }
+    if (!gesture || e.touches.length !== 2 || Battle.active || !G || G.mode !== 'world') return;
+    e.preventDefault();
+    const [a, b] = e.touches;
+    const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const mid = touchMid(a, b);
+    if (gesture.d > 8) this.setZoom(gesture.z * d / gesture.d);
+    this.zoom = this.zoomTarget;
+    const zoom = this.zoom || 1;
+    this.camPan = this.camPan || { x: 0, y: 0 };
+    this.camPan.x += (mid.x - gesture.x) / zoom;
+    this.camPan.y += (mid.y - gesture.y) / zoom;
+    gesture.x = mid.x;
+    gesture.y = mid.y;
   }, { passive: false });
-  canvas.addEventListener('touchend', (e) => {
-    if (e.touches.length < 2 && pinch) { pinch = null; setTimeout(() => { this.pinching = false; }, 350); }
-  });
+  const endPinch = (e) => {
+    if (e.touches.length >= 2) return;
+    if (!gesture) return;
+    gesture = null;
+    setTimeout(() => { this.pinching = false; }, 350);
+  };
+  canvas.addEventListener('touchend', endPinch);
+  canvas.addEventListener('touchcancel', endPinch);
+  canvas.addEventListener('dblclick', (e) => { e.preventDefault(); });
   canvas.addEventListener('wheel', (e) => {
     if (Battle.active) return;
     e.preventDefault();
@@ -112,7 +127,7 @@ Render.init = function (canvas) {
     btn('⟳', 'Rotate right (E)', () => this.rotate(1)),
     btn('+', 'Zoom in (+ or mouse wheel)', () => this.setZoom(this.zoomTarget * 1.25)),
     btn('−', 'Zoom out (−)', () => this.setZoom(this.zoomTarget / 1.25)),
-    btn('⌂', 'Reset view', () => { this.rot = 0; this.setZoom(1); }),
+    btn('⌂', 'Reset view', () => { this.rot = 0; this.camPan = { x: 0, y: 0 }; this.setZoom(1); }),
   );
   canvas.parentElement.append(this.ctl);
   const loop = (ts) => { this.t = ts; try { this.frame(); } catch (err) { console.error(err); } requestAnimationFrame(loop); };
@@ -324,8 +339,9 @@ Render.drawLandscape = function () {
   const pp = this.partyWorldPos();
   const camSrc = spiritCam ? OpeningCutscene.spirit : pp;
   const [prx, pry] = this.rotXY(camSrc.x, camSrc.y);
-  const tx = this.w / 2 - (prx - pry) * TW / 2;
-  const ty = this.h / 2 - (prx + pry) * TH / 2;
+  const pan = spiritCam ? { x: 0, y: 0 } : (this.camPan || { x: 0, y: 0 });
+  const tx = this.w / 2 - (prx - pry) * TW / 2 + pan.x;
+  const ty = this.h / 2 - (prx + pry) * TH / 2 + pan.y;
   if (!this.camInit) { this.cam.x = tx; this.cam.y = ty; this.camInit = true; }
   const camLerp = spiritCam ? 0.28 : 0.15;
   this.cam.x += (tx - this.cam.x) * camLerp;
@@ -774,8 +790,9 @@ Render.drawWorldTiles = function () {
   const pp = this.partyWorldPos();
   const camSrc = spiritCam ? OpeningCutscene.spirit : pp;
   const [prx, pry] = this.rotXY(camSrc.x, camSrc.y);
-  const tx = this.w / 2 - (prx - pry) * TW / 2;
-  const ty = this.h / 2 - (prx + pry) * TH / 2 + (spiritCam ? 0 : pp.h * HSTEP);
+  const pan = spiritCam ? { x: 0, y: 0 } : (this.camPan || { x: 0, y: 0 });
+  const tx = this.w / 2 - (prx - pry) * TW / 2 + pan.x;
+  const ty = this.h / 2 - (prx + pry) * TH / 2 + (spiritCam ? 0 : pp.h * HSTEP) + pan.y;
   this.cam.x += (tx - this.cam.x) * (spiritCam ? 0.28 : 0.12);
   this.cam.y += (ty - this.cam.y) * (spiritCam ? 0.28 : 0.12);
   if (!this.camInit) { this.cam.x = tx; this.cam.y = ty; this.camInit = true; }

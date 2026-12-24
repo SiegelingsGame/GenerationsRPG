@@ -15,7 +15,7 @@
   --font: Georgia, 'Times New Roman', serif;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; overflow: hidden; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; overflow: hidden; touch-action: manipulation; }
 button { font-family: var(--font); }
 a { color: var(--gold); }
 .dim { color: var(--dim); }
@@ -42,7 +42,7 @@ body { display: flex; flex-direction: column; }
 #party { width: 250px; background: var(--panel); border-right: 1px solid var(--line); overflow-y: auto; padding: 8px; }
 #panel { width: 280px; background: var(--panel); border-left: 1px solid var(--line); overflow-y: auto; padding: 12px; }
 #stage { flex: 1; position: relative; min-width: 0; }
-#view { width: 100%; height: 100%; display: block; cursor: pointer; }
+#view { width: 100%; height: 100%; display: block; cursor: pointer; touch-action: none; }
 #log { position: absolute; left: 10px; bottom: 10px; width: min(520px, 70%); max-height: 220px; overflow-y: auto; background: rgba(15, 13, 20, 0.78); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-size: 12px; }
 .le { padding: 1px 0; }
 .le .ly { color: var(--dim); font-size: 10px; margin-right: 4px; }
