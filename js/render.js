@@ -1024,6 +1024,9 @@ Render.drawQueuedPlaceLabels = function () {
     w: prompt.width + 16,
     h: prompt.height + 16,
   } : null;
+  const canvasMini = !(typeof UI !== 'undefined' && UI.isMobile && UI.isMobile());
+  const miniSize = Math.min(150, this.w * (this.w < 500 ? 0.26 : 0.22));
+  const miniBox = canvasMini ? { x: 4, y: 4, w: miniSize + 18, h: miniSize + 18 } : null;
   const drawLaid = (laid) => {
     c.save();
     c.setTransform(window.devicePixelRatio || 1, 0, 0, window.devicePixelRatio || 1, 0, 0);
@@ -1055,7 +1058,8 @@ Render.drawQueuedPlaceLabels = function () {
   const essential = (feature) => feature === 'estate' || feature === 'town' || feature === 'spire' || feature === 'church' || feature === 'coach';
   const overlaps = (a, b, gap) => a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
   const hitsChip = (box) => chipBox && box.x < chipBox.x + chipBox.w && box.x + box.w > chipBox.x && box.y < chipBox.y + chipBox.h && box.y + box.h > chipBox.y;
-  const inBounds = (box) => box.x >= leftSafe && box.y >= topSafe && box.x + box.w <= rightSafe && box.y + box.h <= botSafe && !hitsChip(box);
+  const hitsMini = (box) => miniBox && box.x < miniBox.x + miniBox.w && box.x + box.w > miniBox.x && box.y < miniBox.y + miniBox.h && box.y + box.h > miniBox.y;
+  const inBounds = (box) => box.x >= leftSafe && box.y >= topSafe && box.x + box.w <= rightSafe && box.y + box.h <= botSafe && !hitsChip(box) && !hitsMini(box);
   const measure = (lines, size) => {
     c.font = `600 ${size}px Georgia, serif`;
     let tw = 10;
