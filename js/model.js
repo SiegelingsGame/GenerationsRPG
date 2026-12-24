@@ -543,6 +543,7 @@ function newGame() {
     founderId: null,
     log: [],
     ledger: [],
+    idle: { hold: false, seenAt: 0 },
     house: {
       name: 'Ashford', color: GD.HOUSE_COLORS[0], prestige: 0, gold: 150, tier: 0,
       up: { horses: 0, livestock: 0, yard: 0, library: 0, chapel: 0, armory: 0 },
@@ -1038,6 +1039,7 @@ function householdCount() { return Object.values(G.chars).filter((c) => c.alive 
 // ---------------------------------------------------------------- save / load
 const SAVE_KEY = 'generations-rpg-save-v1';
 function saveGame() {
+  if (G && G.idle) G.idle.seenAt = Date.now();
   Heraldry.ensureAll();
   WorldArt.ensure();
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G)); return true; } catch (e) { return false; }
@@ -1058,6 +1060,7 @@ function loadGame() {
     G.house.stash = G.house.stash || [];
     G.house.lore = G.house.lore || {};
     G.notices = G.notices || { jobs: [], boards: {} };
+    G.idle = G.idle || { hold: false, seenAt: 0 };
     for (const c of Object.values(G.chars)) ensureInjuryLedger(c);
     Equip.ensureHouse();
     if (G.world && Array.isArray(G.world.towns)) for (const town of G.world.towns) Equip.ensureTownMarket(town);

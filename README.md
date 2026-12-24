@@ -6,7 +6,7 @@ A 2.5D roguelike, turn-based RPG about a family line. You play the head of a Hou
 
 **Play locally:** open `index.html` in a browser. No build step and no dependencies. Everything is drawn procedurally with Canvas 2D.
 
-**Controls:** click a tile to travel; mouse wheel or + / − to zoom; Q / E or the on-screen buttons to rotate the map.
+**Controls:** the party walks the world on its own. Click a road to send them yourself, Hold or Esc to pause, mouse wheel or + / − to zoom, and Q / E or the on-screen buttons to rotate the map. On a phone, two fingers pinch to zoom and drag the map.
 
 **Design:** see [`docs/DESIGN.md`](docs/DESIGN.md) for the full concept (pillars, systems, numbers and roadmap).
 

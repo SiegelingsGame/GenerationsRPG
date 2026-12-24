@@ -61,7 +61,7 @@ UI.init = function () {
     if (this.modalStack.length && !this.modalStack[this.modalStack.length - 1].locked) return this.closeModal();
     if (this.mob && this.mob.camera && this.mob.camera.open) { this.mob.camera.open = false; return; }
     if (this.mob && this.mob.logPanel && this.mob.logPanel.open) { this.closeLog(); return; }
-    if (Living.moving && !Battle.active && !TownView.open && !ChurchView.open && !Campfire.open) Living.cancel('You halt on the road.');
+    if (Living.moving && !Battle.active && !TownView.open && !ChurchView.open && !Campfire.open) Living.cancel('The party holds.');
   });
 };
 
@@ -798,6 +798,7 @@ UI.showNews = function (done) {
     }, { cls: 'hl', sub: 'return to the map' }),
   );
   this.modal(body, { title, locked: true });
+  if (typeof Idle !== 'undefined') Idle.armContinue();
 };
 
 // ---------------------------------------------------------------- HUD
@@ -827,6 +828,7 @@ UI.renderTop = function () {
     h('div', { class: 'tb' }, h('small', {}, 'Gold'), h('b', { class: 'gold' }, Math.round(hs.gold))),
     h('div', { class: 'tb' }, h('small', {}, 'Potions'), h('b', {}, hs.potions)),
     h('div', { class: 'tb-tools' },
+      typeof Idle !== 'undefined' ? h('button', { class: 'small idle-toggle', onclick: () => Idle.toggle() }, Idle.holding() ? 'Wander' : 'Hold') : null,
       h('button', { class: 'small', onclick: () => this.showTree() }, 'Family Tree'),
       h('button', { class: 'small', onclick: () => this.showChronicle() }, 'Chronicle'),
       h('button', { class: 'small', onclick: () => this.showWorld() }, 'World'),
@@ -956,20 +958,28 @@ UI.locationActs = function () {
       nj.type === 'vigil' ? act('Make camp for the vigil', () => Campfire.start(), { cls: 'quest-go', sub: `${nj.nightsDone || 0}/${nj.nights} nights · rest here` })
         : act('Resolve here', () => { Notices.onArrive(tileAt(Math.round(G.pos.x), Math.round(G.pos.y))); UI.refresh(); }, { cls: 'quest-go', sub: Notices.statusLine(nj) })));
   }
-  if (Living.moving) {
+  if (typeof Idle !== 'undefined') {
+    body.push(
+      h('h3', {}, Idle.holding() ? 'Holding here' : 'On the road'),
+      h('p', { class: 'dim' }, 'The party walks on its own, and time advances with the road. Hold them, or click a destination, whenever you want to choose.'),
+      act(Idle.holding() ? 'Let them wander' : 'Hold the party', () => Idle.toggle(), { sub: 'pause the wandering, or send them out again', cls: 'hl' }),
+    );
+  } else if (Living.moving) {
     body.push(
       h('h3', {}, 'On the road'),
       h('p', { class: 'dim' }, 'Time advances while you walk. Escape or Stop cancels the march; click near your party to halt.'),
       act('Stop travelling', () => Living.cancel('You halt on the road.'), { sub: 'cancel this journey · stay where you are', cls: 'hl' }),
     );
-  } else if (t.feature === 'estate') body.push(...this.estatePanel());
+  }
+  if (Living.moving) { /* place actions wait until the party holds */ }
+  else if (t.feature === 'estate') body.push(...this.estatePanel());
   else if (t.feature === 'town') body.push(...this.townPanel(t));
   else if (t.feature === 'ruins') body.push(...this.ruinsPanel(t));
   else if (t.feature === 'spire') body.push(...this.spirePanel());
   else if (t.feature === 'church') body.push(...this.churchPanel(t));
   else if (Events.panel(t)) body.push(...Events.panel(t));
   else if (t.feature === 'shrine') body.push(h('h3', {}, 'Beacon Shrine'), h('p', { class: 'dim' }, t.lit ? 'The beacon burns again, a ward against the dark.' : 'A cold beacon from an older age.'));
-  else body.push(h('h3', {}, isWater(t) ? 'At Sea' : GD.BIOMES[t.type].name), h('p', { class: 'dim' }, isWater(t) ? 'Your boat rides the waves.' : 'Click land or roads to travel. A gold path previews your route; red means no way through. Time passes only while you move.'));
+  else body.push(h('h3', {}, isWater(t) ? 'At Sea' : GD.BIOMES[t.type].name), h('p', { class: 'dim' }, isWater(t) ? 'Your boat rides the waves.' : 'The party walks these roads on its own. Click land to send them, or Hold to keep them here.'));
   if (!Living.moving && !isWater(t) && t.feature !== 'town' && t.feature !== 'estate') body.push(act('Make camp', () => Campfire.start(), { sub: 'sit by the fire with your party · rest the night', cls: 'hl' }));
   body.push(this.questBox());
   return body.filter(Boolean);
@@ -978,8 +988,8 @@ UI.renderPanel = function () {
   const p = $('#panel');
   const body = this.locationActs();
   body.push(h('div', { class: 'hint' }, this.isMobile()
-    ? `Tap land or roads to travel${hasTech('flight') ? ' (or fly far)' : ''}. Gold path = route. Stop / Esc cancels. Use Here for place actions.`
-    : `Click land or roads to travel${hasTech('flight') ? ' (or fly far)' : ''}. Hover for the path · Esc stops · Wheel zooms · Q/E rotates.`));
+    ? `The party wanders on its own. Tap land to send them, Hold to pause${hasTech('flight') ? ', or fly far' : ''}. Here opens place actions.`
+    : `The party wanders on its own. Click land to send them${hasTech('flight') ? ' (or fly far)' : ''}. Hold or Esc pauses · Wheel zooms · Q/E rotates.`));
   p.replaceChildren(...body);
 };
 
@@ -1232,6 +1242,7 @@ UI.battleResults = function (res, done) {
   for (const c of res.dead) rows.push(h('div', { class: 'row bad' }, portrait(c, 32), `${c.name} has died at ${ageStr(c)}.`));
   rows.push(act('Continue', () => { this.closeModal(); done(); }));
   this.modal(rows, { title: 'Battle Over', locked: true });
+  if (typeof Idle !== 'undefined') Idle.armContinue();
 };
 
 // ---------------------------------------------------------------- character sheet
@@ -1941,6 +1952,7 @@ UI.timeline = function (d, onDone) {
       left.length ? h('div', { class: 'tl-left' }, left) : null,
       h('h4', {}, 'How the years treated them'), h('div', { class: 'tablewrap' }, h('table', { class: 'stats sum' }, h('tr', {}, h('th', {}, 'Name'), h('th', {}, 'Age'), h('th', {}, 'Level'), h('th', {}, 'Changes')), rows)),
       act(d.lineEnded ? 'See the history of your House' : `Lead as ${d.heir.name}`, () => { this.closeModal(); onDone(); }, { cls: 'hl' }));
+    if (typeof Idle !== 'undefined') Idle.armContinue();
     feed.after(finishBox);
     feed.classList.add('done');
     body.classList.add('done');
@@ -2101,6 +2113,7 @@ UI.showHelp = function () {
       <li><b>Races</b> mature and age at different speeds. An elf heir takes 30 years to come of age; an orc heir takes 11.</li>
       <li><b>Death:</b> fallen fighters may die for good. When your head of House dies, your named heir (or the eldest of the blood) takes over and the years turn until they come of age. Everyone lives those years: they level up, marry, have children, gain scars, lose limbs, learn skills and sometimes die.</li>
       <li><b>Chronicle:</b> every birth, death, marriage, injury and succession is kept in the House ledger. When your line ends you get its full family tree and timeline.</li>
+      <li><b>The road:</b> your party walks the world on its own, fights, and grows as the years pass. Hold them, or click a road or a place, whenever you want to take an action yourself. Two fingers pinch to zoom and drag the map.</li>
       <li><b>Map:</b> drag the wheel or use + and − to zoom, and Q / E or the buttons to rotate.</li>
       <li><b>Birth:</b> Highborn, Lowborn, Bastard and Orphan each carry bonuses and drawbacks. Research unknown lineages in taverns.</li>
       <li><b>Prestige</b> unlocks better partners, recruits and estate tiers. Invest gold in your estate. Upgrades and the heirloom pass down.</li>

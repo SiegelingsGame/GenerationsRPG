@@ -408,6 +408,7 @@ table.stats td:first-child { color: var(--gold); }
 .mapctl button:hover { border-color: var(--gold); }
 .mapctl button:focus-visible, button.act:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
 .mapctl button.stop-travel { color: #ffd76a; border-color: #c9a24a; background: rgba(60, 40, 18, 0.95); }
+#topbar button.idle-toggle { border-color: #c9a24a; color: #ffd76a; }
 .mapctl button.stop-travel[hidden] { display: none; }
 
 /* chronicle */

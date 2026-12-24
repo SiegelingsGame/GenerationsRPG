@@ -111,6 +111,7 @@
   const here=h('button',{id:'hereBtn',class:'signature-wing signature-left',onclick:()=>{const ctx=this.signatureContext();if(ctx){if(!ctx.locked)ctx.close();}else this.openHere();}});$('#hereBtn').replaceWith(here);
   this.mob.sigRight=h('button',{class:'signature-wing signature-right','aria-label':'Travel action',onclick:()=>{
    const ctx=this.signatureContext();if(ctx)return ctx.primary();
+   if(typeof Idle!=='undefined')return Idle.toggle();
    if(Living.moving)return Living.cancel('You halt on the road.');
    if(Escort.active().length)return Escort.navigate(Escort.active()[0]);
    if(typeof Notices!=='undefined'&&Notices.active().length)return Notices.navigate(Notices.active()[0]);
@@ -134,11 +135,12 @@
   let target=Living.dest;
   const q=G.world.doom.quest,escort=Escort.active()[0],notice=typeof Notices!=='undefined'?Notices.active()[0]:null;
   const stashWait=!context&&G.pendingHeirStash&&(G.house.stash||[]).length;
-  const title=Living.moving?'Stop':escort?'Escort':notice?'Contract':stashWait?'House stash':q?'Quest':'Chronicle';
-  let sub=Living.moving?'Travelling':escort?escort.townName:notice?(notice.tag||'Notice'):stashWait?'Inherited gear':q?'Follow the beacon':'Your legacy';
-  if(target){const t=tileAt(Math.round(target.x),Math.round(target.y));sub=t.feature?LocationPrompt.name(t):'Following your marker';}
+  const holding=typeof Idle!=='undefined'&&Idle.holding();
+  const title=typeof Idle!=='undefined'?(holding?'Wander':'Hold'):Living.moving?'Stop':escort?'Escort':notice?'Contract':stashWait?'House stash':q?'Quest':'Chronicle';
+  let sub=typeof Idle!=='undefined'?(holding?'Set them walking':Living.moving?'Walking the roads':'Pause the party'):Living.moving?'Travelling':escort?escort.townName:notice?(notice.tag||'Notice'):stashWait?'Inherited gear':q?'Follow the beacon':'Your legacy';
+  if(target&&typeof Idle==='undefined'){const t=tileAt(Math.round(target.x),Math.round(target.y));sub=t.feature?LocationPrompt.name(t):'Following your marker';}
   this.mob.sigRight.replaceChildren(...label(sub,title));
-  this.mob.sigRight.setAttribute('aria-label',Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:notice?`Continue contract: ${notice.title}`:stashWait?'Open House stash':'Travel to quest');
+  this.mob.sigRight.setAttribute('aria-label',typeof Idle!=='undefined'?(holding?'Let the party wander':'Hold the party'):Living.moving?'Stop travelling':escort?`Continue escort to ${escort.townName}`:notice?`Continue contract: ${notice.title}`:stashWait?'Open House stash':'Travel to quest');
   this.mob.signature.classList.toggle('has-context',!!context);
   here.disabled=!!context?.locked;
   if(context?.scene||context?.entry){here.setAttribute('aria-expanded',String(!context.collapsed));}else here.removeAttribute('aria-expanded');
