@@ -103,6 +103,8 @@ OpeningCutscene.heroUnit = function (opts, slot) {
 
 OpeningCutscene.setupBattle = function () {
   if (!G || !G.world || !G.world.map) newGame();
+  // Random Lineage opens this battle before the House is founded, and the battle tray draws the House seal.
+  if (typeof Heraldry !== 'undefined') Heraldry.ensureAll();
   const heroes = [
     this.heroUnit({ name: 'Ser Calen', cls: 'knight', race: 'human', gender: 'man', beard: true, tunic: '#4a5568', hair: '#2a2a2a' }, 0),
     this.heroUnit({ name: 'Maera the Star', cls: 'sorcerer', race: 'elf', gender: 'woman', hairStyle: 'long', hair: '#c8d8f0', tunic: '#5a3a8a' }, 1),

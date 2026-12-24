@@ -69,7 +69,13 @@ const Heraldry = {
     this.sprite(ctx,flag.sigil,flag.shape===3?14:28,12,40,flag.original?null:this.color(flag.ink));ctx.restore();
   },
   canvas(flag, width=192) {
-    const cv=h('canvas',{width,height:Math.round(width*2/3),class:'house-flag',role:'img','aria-label':`House flag: ${this.patterns[flag.pattern]}, ${SIGILS[flag.sigil].name}`});
+    if (!flag || flag.pattern == null || !flag.primary) {
+      this.ensureAll();
+      flag = (flag && flag.pattern != null && flag.primary) ? flag : (typeof G !== 'undefined' && G && G.house && G.house.heraldry) || this.random();
+    }
+    const pattern = this.patterns[flag.pattern] || this.patterns[0];
+    const sigil = SIGILS[flag.sigil] || SIGILS[0];
+    const cv=h('canvas',{width,height:Math.round(width*2/3),class:'house-flag',role:'img','aria-label':`House flag: ${pattern}, ${sigil.name}`});
     this.paint(cv.getContext('2d'),flag,0,0,cv.width,cv.height);return cv;
   },
   editor(initial, onChange) {
